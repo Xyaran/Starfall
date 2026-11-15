@@ -20,7 +20,7 @@ services:
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_PID: Express
-      MSSQL_MEMORY_LIMIT_MB: "2048"
+      MSSQL_MEMORY_LIMIT_MB: "4096"
       MSSQL_SA_PASSWORD: ${STARLIGHTS_SA_PASSWORD}
     volumes:
       - ./data/mssql:/var/opt/mssql
