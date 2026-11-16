@@ -4,6 +4,7 @@ import type { SheetData, SheetFeature, SheetSpell } from "@/lib/api/sheet";
 import { spellLevelLine } from "@/lib/spell-level-line";
 import { canvasJpeg, context2d, loadPicture, newCanvas, renderFramed } from "@/lib/portrait-render";
 import { parseFrame } from "@/lib/rules/portrait-frame";
+import type { SheetLanguage } from "@/lib/sheet-language";
 
 /*
  * The character sheet as Aurora Builder makes it: Aurora's own sheet templates (taken from its installer, built into
@@ -13,10 +14,19 @@ import { parseFrame } from "@/lib/rules/portrait-frame";
  * get Aurora's cards, nine to a page.
  */
 
-/** The templates and fonts by file name, as the URLs the build gives them; fetched on first use. */
+/**
+ * The templates and fonts by file name, as the URLs the build gives them; fetched on first use. Translated templates
+ * sit in a folder per language ("fr/Page.details_2.pdf").
+ */
 const ASSET_URLS = Object.fromEntries(
-  Object.entries(import.meta.glob<string>("../assets/sheet/*.{pdf,ttf}", { query: "?url", import: "default", eager: true })).map(([path, url]) => [path.split("/").pop()!, url]),
+  Object.entries(import.meta.glob<string>("../assets/sheet/**/*.{pdf,ttf}", { query: "?url", import: "default", eager: true })).map(([path, url]) => [path.split("assets/sheet/").pop()!, url]),
 );
+
+/** A template in the sheet's language: its translated copy where there is one, else Aurora's English one. */
+function localized(name: string, language: SheetLanguage): string {
+  const translated = `${language}/${name}`;
+  return language !== "en" && translated in ASSET_URLS ? translated : name;
+}
 const assets = new Map<string, Promise<ArrayBuffer>>();
 
 function asset(name: string): Promise<ArrayBuffer> {
@@ -85,14 +95,17 @@ class SheetBuilder {
   readonly fonts: Fonts;
   /** an HTML text's paragraphs: read beforehand when given, else here */
   readonly read: (html: string) => Paragraph[];
+  /** the language of the templates' printed labels */
+  readonly language: SheetLanguage;
 
-  private constructor(doc: PDFDocument, fonts: Fonts, read: (html: string) => Paragraph[]) {
+  private constructor(doc: PDFDocument, fonts: Fonts, read: (html: string) => Paragraph[], language: SheetLanguage) {
     this.doc = doc;
     this.fonts = fonts;
     this.read = read;
+    this.language = language;
   }
 
-  static async create(paragraphs?: SheetParagraphs): Promise<SheetBuilder> {
+  static async create(paragraphs?: SheetParagraphs, language: SheetLanguage = "en"): Promise<SheetBuilder> {
     const doc = await PDFDocument.create();
     doc.registerFontkit(fontkit);
     doc.setTitle("Character Sheet");
@@ -112,7 +125,7 @@ class SheetBuilder {
       boldItalic: await doc.embedFont(boldItalic, plain),
       dingbats: await doc.embedFont(StandardFonts.ZapfDingbats),
     };
-    return new SheetBuilder(doc, fonts, (html) => paragraphs?.[html] ?? htmlParagraphs(html));
+    return new SheetBuilder(doc, fonts, (html) => paragraphs?.[html] ?? htmlParagraphs(html), language);
   }
 
   /** A full-page template: the page drawing plus where its form fields are. */
@@ -121,7 +134,7 @@ class SheetBuilder {
       this.templates.set(
         name,
         (async () => {
-          const bytes = await asset(name);
+          const bytes = await asset(localized(name, this.language));
           const [page] = await this.doc.embedPdf(bytes, [0]);
           const source = await PDFDocument.load(bytes);
           const fields = new Map<string, FieldBox[]>();
@@ -161,7 +174,7 @@ class SheetBuilder {
     if (!this.partials.has(name)) {
       this.partials.set(
         name,
-        asset(name).then(async (bytes) => (await this.doc.embedPdf(bytes, [0]))[0]),
+        asset(localized(name, this.language)).then(async (bytes) => (await this.doc.embedPdf(bytes, [0]))[0]),
       );
     }
     return this.partials.get(name)!;
@@ -394,10 +407,38 @@ const ABILITY_KEYS: Record<string, string> = { STR: "str", DEX: "dex", CON: "con
 const skillKey = (name: string) => name.toLowerCase().replace(/[^a-z]/g, "");
 
 /**
+ * The French details page lists the skills in French alphabetical order. Its rows keep their form fields, named after
+ * the English skills in English order, so each skill is written into the row where its French name now stands:
+ * Arcanes (arcana) in the second row, whose fields are still called animalhandling, and so on.
+ */
+const SKILL_ROWS: Partial<Record<SheetLanguage, Record<string, string>>> = {
+  fr: {
+    acrobatics: "acrobatics", // Acrobaties
+    arcana: "animalhandling", // Arcanes
+    athletics: "arcana", // Athlétisme
+    stealth: "athletics", // Discrétion
+    animalhandling: "deception", // Dressage
+    sleightofhand: "history", // Escamotage
+    history: "insight", // Histoire
+    intimidation: "intimidation", // Intimidation
+    insight: "investigation", // Intuition
+    investigation: "medicine", // Investigation
+    medicine: "nature", // Médecine
+    nature: "perception", // Nature
+    perception: "performance", // Perception
+    persuasion: "persuasion", // Persuasion
+    religion: "religion", // Religion
+    performance: "sleightofhand", // Représentation
+    survival: "stealth", // Survie
+    deception: "survival", // Tromperie
+  },
+};
+
+/**
  * The details page's one-line fields and checkboxes under Aurora's field names ("Yes" ticks a box), as Aurora fills
  * them; the comparison with Aurora's own sheets reads these too.
  */
-export function detailsValues(data: SheetData): Record<string, string> {
+export function detailsValues(data: SheetData, language: SheetLanguage = "en"): Record<string, string> {
   const v: Record<string, string> = {};
   const set = (name: string, value: string | number | null | undefined) => {
     if (value !== null && value !== undefined && value !== "") v[name] = String(value);
@@ -426,8 +467,10 @@ export function detailsValues(data: SheetData): Record<string, string> {
     set(`details_${key}_save_total`, sign(save.calculatedBonus));
     if (save.proficiency !== "none") v[`details_${key}_save_proficiency`] = "Yes";
   }
+  // the rows are only reordered where the details page is translated
+  const rows = localized("Page.details_2.pdf", language) === "Page.details_2.pdf" ? undefined : SKILL_ROWS[language];
   for (const skill of data.skills) {
-    const key = skillKey(skill.name);
+    const key = rows?.[skillKey(skill.name)] ?? skillKey(skill.name);
     set(`details_${key}_total`, sign(skill.calculatedBonus));
     if (skill.proficiency !== "none") v[`details_${key}_proficiency`] = "Yes";
     if (skill.proficiency === "expertise") v[`details_${key}_expertise`] = "Yes";
@@ -477,7 +520,7 @@ function fillFields(page: PDFPage, fields: Map<string, FieldBox[]>, values: Reco
 
 async function detailsPage(b: SheetBuilder, data: SheetData) {
   const { page, fields } = await b.page("Page.details_2.pdf");
-  fillFields(page, fields, detailsValues(data), b.fonts);
+  fillFields(page, fields, detailsValues(data, b.language), b.fonts);
 
   // the text boxes Aurora fills with formatted text
   const box = (name: string) => field(fields, name);
@@ -845,9 +888,12 @@ export function sheetParagraphs(data: SheetData): SheetParagraphs {
   return Object.fromEntries(html.map((h) => [h, htmlParagraphs(h)]));
 }
 
-/** `paragraphs`: the HTML texts read beforehand (sheetParagraphs), where there is no HTML parser. */
-export async function buildAuroraSheet(data: SheetData, paragraphs?: SheetParagraphs): Promise<Uint8Array> {
-  const b = await SheetBuilder.create(paragraphs);
+/**
+ * `paragraphs`: the HTML texts read beforehand (sheetParagraphs), where there is no HTML parser. `language`: the
+ * printed labels' language, from the translated templates where there are some.
+ */
+export async function buildAuroraSheet(data: SheetData, paragraphs?: SheetParagraphs, language: SheetLanguage = "en"): Promise<Uint8Array> {
+  const b = await SheetBuilder.create(paragraphs, language);
   await detailsPage(b, data);
   const overflow = await backgroundPage(b, data);
   await equipmentPage(b, data);

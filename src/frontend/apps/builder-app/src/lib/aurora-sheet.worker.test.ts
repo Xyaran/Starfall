@@ -34,9 +34,9 @@ describe("PDF worker picture support", () => {
   it("renders with supported canvas APIs and transfers the PDF bytes", async () => {
     vi.stubGlobal("OffscreenCanvas", class { getContext() { return {}; } convertToBlob() {} });
     const data = { name: "Test character" };
-    receive({ data: { id: 8, data, paragraphs: {} } });
+    receive({ data: { id: 8, data, paragraphs: {}, language: "fr" } });
     await vi.waitFor(() => expect(reply).toHaveBeenCalled());
-    expect(build).toHaveBeenCalledWith(data, {});
+    expect(build).toHaveBeenCalledWith(data, {}, "fr");
     const [response, options] = reply.mock.calls[0];
     expect(response.id).toBe(8);
     expect(response.ok).toBe(true);

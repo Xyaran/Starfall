@@ -5,17 +5,19 @@
  */
 import type { SheetData } from "@/lib/api/sheet";
 import { buildAuroraSheet, type SheetParagraphs } from "@/lib/aurora-sheet";
+import type { SheetLanguage } from "@/lib/sheet-language";
 
 export interface SheetRequest {
   id: number;
   data: SheetData;
   paragraphs: SheetParagraphs;
+  language: SheetLanguage;
 }
 
 export type SheetResponse = { id: number; ok: true; bytes: ArrayBuffer } | { id: number; ok: false; error: string };
 
 self.addEventListener("message", (event: MessageEvent<SheetRequest>) => {
-  const { id, data, paragraphs } = event.data;
+  const { id, data, paragraphs, language } = event.data;
   const answer = (response: SheetResponse, transfer: ArrayBuffer[] = []) => self.postMessage(response, { transfer });
   Promise.resolve().then(() => {
     // Picture rendering deliberately skips unreadable images. Missing worker canvas support is different:
@@ -27,7 +29,7 @@ self.addEventListener("message", (event: MessageEvent<SheetRequest>) => {
     if (!canvas.getContext("2d") || typeof canvas.convertToBlob !== "function") {
       throw new Error("The sheet's worker cannot render pictures.");
     }
-    return buildAuroraSheet(data, paragraphs);
+    return buildAuroraSheet(data, paragraphs, language);
   }).then(
     (bytes) => {
       const buffer = (bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength ? bytes.buffer : bytes.slice().buffer) as ArrayBuffer;

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useSheetData } from "@/lib/api/sheet";
 import { renderPdfPages } from "@/lib/pdf-view";
+import { useSheetLanguage } from "@/lib/sheet-language";
 
 /*
  * The character sheet: Aurora's own sheet templates filled in (lib/aurora-sheet), shown page by page exactly as
@@ -21,8 +22,9 @@ const PAGE_RATIO = "612 / 792";
 export function CharacterSheetPage() {
   const { id = "" } = useParams();
   const { data, isLoading, error } = useSheetData(id);
-  // the sheet data is rebuilt on every render, so the PDF is made again only when its contents change
-  const signature = data ? JSON.stringify(data) : "";
+  const [language] = useSheetLanguage();
+  // the sheet data is rebuilt on every render, so the PDF is made again only when its contents or language change
+  const signature = data ? JSON.stringify([language, data]) : "";
   const [pdf, setPdf] = useState<{ signature: string; bytes?: Uint8Array; error?: string }>();
   const [pages, setPages] = useState<{ bytes: Uint8Array; urls: string[]; count: number }>();
 
@@ -30,7 +32,7 @@ export function CharacterSheetPage() {
     if (!data || pdf?.signature === signature) return;
     let current = true;
     // made in a worker, so the page can still be used meanwhile (lib/aurora-sheet-client)
-    makeSheetPdf(data).then(
+    makeSheetPdf(data, language).then(
       (bytes) => current && setPdf({ signature, bytes }),
       (e: Error) => current && setPdf({ signature, error: e.message }),
     );
@@ -87,7 +89,7 @@ export function CharacterSheetPage() {
 
   // ?fields: the values the PDF writes, by Aurora's field names, for comparing with Aurora's own sheets
   const fields = new URLSearchParams(window.location.search).has("fields")
-    ? JSON.stringify({ fields: { ...detailsValues(data), ...equipmentValues(data), details_resistances: defenseLines(data).map(([t, l]) => `${t}. ${l.join(", ")}`).join("\n") }, spellPages: data.spellPages, itemCards: data.itemCards.map((c) => ({ ...c, html: undefined })), cardSpells: data.cardSpells.map((s) => s.name) })
+    ? JSON.stringify({ fields: { ...detailsValues(data, language), ...equipmentValues(data), details_resistances: defenseLines(data).map(([t, l]) => `${t}. ${l.join(", ")}`).join("\n") }, spellPages: data.spellPages, itemCards: data.itemCards.map((c) => ({ ...c, html: undefined })), cardSpells: data.cardSpells.map((s) => s.name) })
     : null;
   const shown = pages && pages.bytes === bytes ? pages : undefined;
   const failed = pdf?.signature === signature ? pdf.error : undefined;

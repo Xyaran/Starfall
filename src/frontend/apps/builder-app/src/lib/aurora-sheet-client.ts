@@ -9,6 +9,7 @@
 import type { SheetData } from "@/lib/api/sheet";
 import { buildAuroraSheet, sheetParagraphs } from "@/lib/aurora-sheet";
 import type { SheetRequest, SheetResponse } from "@/lib/aurora-sheet.worker";
+import type { SheetLanguage } from "@/lib/sheet-language";
 
 let worker: Worker | null = null;
 // a worker that failed to load or broke is not started again on this page
@@ -52,16 +53,16 @@ function absolute(data: SheetData): SheetData {
   return { ...data, portraitUrl: data.portraitUrl && resolve(data.portraitUrl), story: symbol ? { ...data.story, organizationSymbol: resolve(symbol) } : data.story };
 }
 
-/** The sheet's PDF: in the worker, or on the page where there is none or it failed. */
-export async function makeSheetPdf(data: SheetData): Promise<Uint8Array> {
+/** The sheet's PDF, its labels in `language`: in the worker, or on the page where there is none or it failed. */
+export async function makeSheetPdf(data: SheetData, language: SheetLanguage = "en"): Promise<Uint8Array> {
   const w = started();
-  if (!w) return buildAuroraSheet(data);
+  if (!w) return buildAuroraSheet(data, undefined, language);
   try {
     return await new Promise<Uint8Array>((resolve, reject) => {
       const id = ++next;
       waiting.set(id, { resolve, reject });
       try {
-        w.postMessage({ id, data: absolute(data), paragraphs: sheetParagraphs(data) } satisfies SheetRequest);
+        w.postMessage({ id, data: absolute(data), paragraphs: sheetParagraphs(data), language } satisfies SheetRequest);
       } catch (error) {
         waiting.delete(id);
         reject(error as Error);
@@ -70,6 +71,6 @@ export async function makeSheetPdf(data: SheetData): Promise<Uint8Array> {
   } catch (error) {
     // made on the page instead: the same sheet, or the same error to show
     console.warn("The PDF sheet is made on the page:", (error as Error).message);
-    return buildAuroraSheet(data);
+    return buildAuroraSheet(data, undefined, language);
   }
 }
