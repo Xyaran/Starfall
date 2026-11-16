@@ -77,9 +77,15 @@ def embed(path, tag, scala):
     theirs = cap_height(scala.FontDescriptor.FontFile2.read_bytes()) or ours
     return font, widths, theirs / ours
 
+# Aurora's simple (WinAnsi) Scala Sans fonts by style; their resource names differ from page to page
+SCALA = {}
+for name, f in fonts.items():
+    if str(f.get("/Subtype")) == "/TrueType" and "ScalaSans" in str(f.BaseFont):
+        SCALA["bold" if "Bold" in str(f.BaseFont) else "regular"] = name
+
 metrics, scale = {}, {}
-for res, path, tag, scala in (("/FR0", os.path.join(FONT_DIR, "SourceSans3-Regular.ttf"), "STFRRG", "/TT0"),
-                              ("/FR1", os.path.join(FONT_DIR, "SourceSans3-Bold.ttf"), "STFRBD", "/TT1")):
+for res, path, tag, scala in (("/FR0", os.path.join(FONT_DIR, "SourceSans3-Regular.ttf"), "STFRRG", SCALA["regular"]),
+                              ("/FR1", os.path.join(FONT_DIR, "SourceSans3-Bold.ttf"), "STFRBD", SCALA["bold"])):
     font, widths, ratio = embed(path, tag, fonts[scala])
     fonts[res] = font
     metrics[res], scale[res] = widths, ratio
@@ -91,11 +97,13 @@ def width(font, text, size):
     return sum(metrics[font][b - 32] for b in text.encode("cp1252")) * size / 1000
 
 def scala_width(font, text, size):
+    """The English text's width in Aurora's font; None where the font's widths lack one of its characters."""
     f = fonts[font]
     first, w = int(f.FirstChar), f.Widths
-    return sum(float(w[b - first]) if 0 <= b - first < len(w) else 0 for b in text.encode("cp1252")) * size / 1000
+    ws = [float(w[b - first]) if 0 <= b - first < len(w) else 0 for b in text.encode("cp1252", "replace")]
+    return None if 0 in ws else sum(ws) * size / 1000
 
-FONT_OF = {"ScalaSans-Regular": ("/TT0", "/FR0"), "ScalaSans-Bold": ("/TT1", "/FR1")}
+FONT_OF = {"ScalaSans-Regular": (SCALA["regular"], "/FR0"), "ScalaSans-Bold": (SCALA["bold"], "/FR1")}
 
 # --- rewrite the content stream ---
 ops = pikepdf.parse_content_stream(page)
@@ -108,7 +116,7 @@ for operands, op in ops:
         font = str(operands[0]); fsize = float(operands[1])
     if o in ("Tj", "TJ", "'", '"'):
         text = dec.op_text(font, operands, o)
-        if len(text) == 1 and font == "/TT1" and out and str(out[-1][1]) == "Tm":
+        if len(text) == 1 and font == SCALA["bold"] and out and str(out[-1][1]) == "Tm":
             curved.append((len(out) - 1, len(out), text, fsize))
             out.append((operands, op))
         continue  # every other label is drawn again below
@@ -155,7 +163,7 @@ for w in words:
     d = 1 if phis[-1] > phis[0] else -1
     sc = math.hypot(mats[0][0], mats[0][1])
     delta = math.atan2(mats[0][1], mats[0][0]) - phis[0]  # glyph rotation relative to its position angle
-    w_en = [scala_width("/TT1", x[2], fs) * sc for x in w]
+    w_en = [scala_width(SCALA["bold"], x[2], fs) * sc for x in w]
     track = sum(r * abs(phis[i + 1] - phis[i]) - w_en[i] for i in range(n - 1)) / (n - 1)
     mid = (phis[0] + phis[-1] + d * w_en[-1] / r) / 2
     fsz = fs * scale["/FR1"]
@@ -171,7 +179,7 @@ for w in words:
         out[tm_i] = ([sc * math.cos(ang), sc * math.sin(ang), -sc * math.sin(ang), sc * math.cos(ang), e, f_], pikepdf.Operator("Tm"))
         out[tj_i] = [([pikepdf.Name("/FR1"), fsz], pikepdf.Operator("Tf")),
                      ([pikepdf.String(ch.encode("cp1252"))], pikepdf.Operator("Tj")),
-                     ([pikepdf.Name("/TT1"), fs], pikepdf.Operator("Tf"))]
+                     ([pikepdf.Name(SCALA["bold"]), fs], pikepdf.Operator("Tf"))]
     for tm_i, tj_i, *_ in w[m:]:
         drop.update((tm_i, tj_i))
 flat = []
@@ -203,7 +211,8 @@ for s in sorted(spans, key=lambda s: (round(s["origin"][1], 1), s["origin"][0]))
     key = en.strip()
     scala_font, font = FONT_OF[s["font"].split("+")[-1]]
     x0, y = s["origin"]
-    w_en = scala_width(scala_font, en, s["size"])
+    # text in a CID copy of the font (the footer of some pages) is measured by its box instead
+    w_en = scala_width(scala_font, en, s["size"]) or (s["bbox"][2] - s["bbox"][0])
     size = s["size"] * scale[font]
     if key in table.ABBREV:
         x, label = placed[round(y, 1)]
