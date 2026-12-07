@@ -303,7 +303,7 @@ export function InteractiveSheetPage() {
               {data.spellcasting.map((c, i) => (
                 <span key={c.name} className="inline-flex flex-wrap items-center">
                   {i > 0 && <span className="mx-2">·</span>}
-                  {c.name} : {t("play.spellAttack")} <strong className="ml-1">{signed(c.attackBonus)}</strong>
+                  {t("battle.colon", { a: c.name, b: t("play.spellAttack") })} <strong className="ml-1">{signed(c.attackBonus)}</strong>
                   {why(`spell-attack:${slugOf(c.name)}`, t("play.spellAttackOf", { name: c.name }), c.attackBonus)}, {t("play.saveDc")} <strong className="ml-1">{c.saveDc}</strong>
                   {why(`spell-save-dc:${slugOf(c.name)}`, t("play.saveDcOf", { name: c.name }), c.saveDc)}
                 </span>

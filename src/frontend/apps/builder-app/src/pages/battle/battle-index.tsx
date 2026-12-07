@@ -1,4 +1,5 @@
 /** The Battle Action Simulator's start: choose a character to take into a fight. */
+import { useTranslation } from "react-i18next";
 import { SwordsIcon } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -9,6 +10,7 @@ import { usePlayer } from "@/lib/player";
 import { cn } from "@/lib/utils";
 
 export function BattleIndexPage() {
+  const { t } = useTranslation();
   const { player } = usePlayer();
   const [everyone, setEveryone] = useState(!player);
   const list = useCharacterList(everyone ? null : player);
@@ -18,20 +20,20 @@ export function BattleIndexPage() {
     <div className="relative min-h-[calc(100vh-4rem)] overflow-hidden">
       <BattleBackdrop />
       <div className="relative mx-auto max-w-5xl px-4 py-10 sm:py-16 3xl:max-w-7xl">
-        <p className="text-sm font-semibold uppercase tracking-[0.3em] text-[var(--warning)]">Encounter helper</p>
-        <h1 className="mt-2 font-heading text-4xl tracking-wide text-foreground drop-shadow sm:text-5xl">Battle Action Simulator</h1>
+        <p className="text-sm font-semibold uppercase tracking-[0.3em] text-[var(--warning)]">{t("battle.index.kicker")}</p>
+        <h1 className="mt-2 font-heading text-4xl tracking-wide text-foreground drop-shadow sm:text-5xl">{t("battle.header.title")}</h1>
         <p className="mt-3 max-w-2xl text-sm text-muted-foreground sm:text-base">
-          Pick a character to see everything it can do on its turn: attacks with their real numbers, spells and what casting them higher does, the features it can use, and its hit points, slots and uses as the fight goes on.
+          {t("battle.index.intro")}
         </p>
 
         <div className="mt-8 flex flex-wrap items-center gap-2">
           {player && (
             <Button size="sm" variant={everyone ? "outline" : "secondary"} onClick={() => setEveryone(false)}>
-              {player}'s characters
+              {t("battle.index.mine", { name: player })}
             </Button>
           )}
           <Button size="sm" variant={everyone ? "secondary" : "outline"} onClick={() => setEveryone(true)}>
-            Everyone's
+            {t("battle.index.everyone")}
           </Button>
         </div>
 
@@ -39,9 +41,9 @@ export function BattleIndexPage() {
           <Spinner className="mx-auto my-16 size-6 text-foreground" />
         ) : characters.length === 0 ? (
           <p className="mt-10 rounded-lg border border-border bg-muted p-6 text-muted-foreground backdrop-blur">
-            No characters yet.{" "}
+            {t("battle.index.none")}{" "}
             <Link to="/characters/create" className="underline">
-              Make one in the character builder
+              {t("battle.index.make")}
             </Link>
             .
           </p>
@@ -66,7 +68,7 @@ export function BattleIndexPage() {
                   <span className="min-w-0">
                     <span className="block truncate font-heading text-lg tracking-wide group-hover:text-[var(--warning)]">{c.name}</span>
                     <span className="block truncate text-sm text-muted-foreground">
-                      Level {c.level} {c.build}
+                      {t("battle.index.level", { level: c.level, build: c.build })}
                     </span>
                     {everyone && <span className="block truncate text-sm text-muted-foreground">{c.playerName}</span>}
                   </span>

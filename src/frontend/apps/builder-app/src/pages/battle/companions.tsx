@@ -4,6 +4,7 @@
  * from the Compendium of Lore's bestiary. Each keeps its own hit points with the character's fight state, and shows
  * its stat block from the compendium.
  */
+import { useTranslation } from "react-i18next";
 import { CatIcon, PawPrintIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { CompendiumPicker } from "@/components/lore/compendium-picker";
@@ -55,6 +56,7 @@ export function Companions({
   spellNames: string[];
   update: (change: (c: CombatState) => CombatState) => void;
 }) {
+  const { t } = useTranslation();
   const lookup = useLoreLookup();
   const [picking, setPicking] = useState(false);
   const [custom, setCustom] = useState("");
@@ -84,28 +86,28 @@ export function Companions({
       <section className="rounded-xl border border-border bg-card p-3 shadow-sm sm:p-4">
         <header className="mb-2 flex items-center gap-2">
           <PawPrintIcon className="size-4 text-[var(--warning)]" />
-          <h2 className="font-heading text-base font-semibold text-[var(--warning)]">Add a familiar or companion</h2>
+          <h2 className="font-heading text-base font-semibold text-[var(--warning)]">{t("battle.companions.add")}</h2>
         </header>
         {hasFamiliar && (
           <div className="mb-3">
             <p className="mb-1.5 text-sm text-muted-foreground">
-              Find Familiar{chain ? " with Pact of the Chain" : ""}: {edition === "2024" ? "a Celestial, Fey or Fiend in one of these shapes (or another CR 0 beast)" : "a celestial, fey or fiend in one of these shapes"}.
+              {t("battle.colon", { a: chain ? t("battle.companions.findFamiliarChain") : t("battle.companions.findFamiliar"), b: edition === "2024" ? t("battle.companions.forms2024") : t("battle.companions.forms2014") })}
             </p>
             <div className="flex flex-wrap gap-1.5">{familiarForms(edition, chain).map(quick)}</div>
           </div>
         )}
         {suggested.length > 0 && (
           <div className="mb-3">
-            <p className="mb-1.5 text-sm text-muted-foreground">From your features and spells:</p>
+            <p className="mb-1.5 text-sm text-muted-foreground">{t("battle.companions.fromFeatures")}</p>
             <div className="flex flex-wrap gap-1.5">{[...new Set(suggested)].map(quick)}</div>
           </div>
         )}
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" variant="secondary" onClick={() => setPicking(true)}>
-            <CatIcon /> Any creature from the bestiary
+            <CatIcon /> {t("battle.companions.anyCreature")}
           </Button>
-          <span className="text-sm text-muted-foreground">or</span>
-          <Input value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="A name of your own" aria-label="Companion name" className="h-8 w-48 border-border bg-muted text-foreground" />
+          <span className="text-sm text-muted-foreground">{t("battle.companions.or")}</span>
+          <Input value={custom} onChange={(e) => setCustom(e.target.value)} placeholder={t("battle.companions.ownName")} aria-label={t("battle.companions.nameLabel")} className="h-8 w-48 border-border bg-muted text-foreground" />
           <Button
             size="sm"
             variant="ghost"
@@ -116,14 +118,14 @@ export function Companions({
               setCustom("");
             }}
           >
-            <PlusIcon /> Add
+            <PlusIcon /> {t("favorites.addShort")}
           </Button>
         </div>
         <CompendiumPicker open={picking} onOpenChange={setPicking} mode="creatures" onPick={(link) => add(link.name, link.key)} />
       </section>
 
       {companions.length === 0 ? (
-        <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">No familiar or companion in this fight yet.</p>
+        <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">{t("battle.companions.none")}</p>
       ) : (
         <div className="grid gap-3 lg:grid-cols-2">
           {companions.map((c) => (
@@ -134,8 +136,8 @@ export function Companions({
       {hasFamiliar && (
         <p className="text-sm text-muted-foreground">
           {edition === "2024"
-            ? "A familiar acts on its own initiative and can't attack (with Pact of the Chain, when you take the Attack action you can give up one attack so it attacks with its Reaction). It can deliver your touch spells, and you can see and hear through it."
-            : "A familiar acts independently and can't attack (with Pact of the Chain, you can give up one of your attacks so it attacks with its reaction). It can deliver your touch spells, and you can see through its eyes as an action."}
+            ? t("battle.companions.familiar2024")
+            : t("battle.companions.familiar2014")}
         </p>
       )}
     </div>
@@ -143,6 +145,7 @@ export function Companions({
 }
 
 function CompanionCard({ companion: c, onChange, onRemove }: { companion: Companion; onChange: (fn: (c: Companion) => Companion) => void; onRemove: () => void }) {
+  const { t } = useTranslation();
   const meta = useLoreMeta();
   const entry = useLoreEntry(meta.data, "bestiary", c.key);
   const [amount, setAmount] = useState("");
@@ -166,17 +169,17 @@ function CompanionCard({ companion: c, onChange, onRemove }: { companion: Compan
             <span>/</span>
             <Input
               inputMode="numeric"
-              aria-label={`${c.name}'s hit point maximum`}
+              aria-label={t("battle.companions.maxHp", { name: c.name })}
               value={c.maxHitPoints || ""}
-              placeholder="max"
+              placeholder={t("battle.companions.max")}
               onChange={(e) => onChange((x) => ({ ...x, maxHitPoints: Math.min(10_000, Number(e.target.value.replace(/\D/g, "")) || 0) }))}
               className="h-7 w-16 border-border bg-muted px-1 text-center text-foreground"
             />
-            <span className="text-sm text-muted-foreground">hit points</span>
-            {c.temporaryHitPoints > 0 && <span className="text-sm text-[var(--info)]">+{c.temporaryHitPoints} temp</span>}
+            <span className="text-sm text-muted-foreground">{t("battle.companions.hitPoints")}</span>
+            {c.temporaryHitPoints > 0 && <span className="text-sm text-[var(--info)]">{t("battle.hud.temp", { n: c.temporaryHitPoints })}</span>}
           </div>
         </div>
-        <Button size="icon" variant="ghost" className="size-7 text-muted-foreground" aria-label={`Remove ${c.name}`} onClick={onRemove}>
+        <Button size="icon" variant="ghost" className="size-7 text-muted-foreground" aria-label={t("status.remove", { name: c.name })} onClick={onRemove}>
           <Trash2Icon />
         </Button>
       </div>
@@ -184,28 +187,28 @@ function CompanionCard({ companion: c, onChange, onRemove }: { companion: Compan
         <div className={cn("h-full rounded-full", ratio > 0.5 ? "bg-emerald-400" : ratio > 0.25 ? "bg-amber-400" : "bg-red-500")} style={{ width: `${Math.round(ratio * 100)}%` }} />
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <Input inputMode="numeric" aria-label={`Amount for ${c.name}`} placeholder="Amount" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))} className="h-8 w-20 border-border bg-muted text-foreground" />
+        <Input inputMode="numeric" aria-label={t("battle.companions.amountFor", { name: c.name })} placeholder={t("vitals.amount")} value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))} className="h-8 w-20 border-border bg-muted text-foreground" />
         <Button size="sm" variant="destructive" disabled={!n} onClick={() => (onChange((x) => hurtCompanion(x, n)), setAmount(""))}>
-          Damage
+          {t("vitals.damage")}
         </Button>
         <Button size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90" disabled={!n} onClick={() => (onChange((x) => hurtCompanion(x, -n)), setAmount(""))}>
-          Heal
+          {t("vitals.heal")}
         </Button>
         <Button size="sm" variant="secondary" disabled={!n} onClick={() => (onChange((x) => ({ ...x, temporaryHitPoints: Math.max(x.temporaryHitPoints, n) })), setAmount(""))}>
-          Temp HP
+          {t("vitals.tempHp")}
         </Button>
       </div>
       <Input
         value={notes}
         onChange={(e) => setNotes(e.target.value.slice(0, 2000))}
         onBlur={() => notes !== (c.notes ?? "") && onChange((x) => ({ ...x, notes: notes || null }))}
-        placeholder="Notes (shape, orders, conditions…)"
-        aria-label={`Notes on ${c.name}`}
+        placeholder={t("battle.companions.notes")}
+        aria-label={t("battle.companions.notesOn", { name: c.name })}
         className="mt-2 h-8 border-border bg-muted text-sm text-foreground"
       />
       {c.key && (
         <details className="mt-2">
-          <summary className="cursor-pointer text-sm text-muted-foreground">Stat block</summary>
+          <summary className="cursor-pointer text-sm text-muted-foreground">{t("battle.companions.statBlock")}</summary>
           <div className="mt-2 max-h-[28rem] overflow-y-auto rounded-lg bg-background p-3 text-foreground">
             <EntryPreview category="bestiary" k={c.key} />
           </div>

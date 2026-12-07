@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { SpellBrowser } from "@/components/spells/spell-browser";
 import { Button } from "@/components/ui/button";
@@ -6,11 +7,12 @@ import { isPrepared, prepareProblem, preparedCount, togglePrepared, type Caster,
 
 /** Same cards and filters as the builder; retain the simulator's explicit DM override. */
 export function PrepareSpells({ casters, magic, onChange }: { casters: Caster[]; magic: MagicState; onChange: (fn: (m: MagicState) => MagicState) => void }) {
+  const { t } = useTranslation();
   const index = useSpellIndex();
   const preparing = casters.filter((c) => c.prepares);
-  if (!preparing.length) return <p className="text-sm text-muted-foreground">Your known spells are always ready; you do not need to prepare them.</p>;
-  if (index.isLoading) return <p role="status">Loading spells…</p>;
-  if (index.error) return <p role="alert">Could not load spell details. Try reloading the page.</p>;
+  if (!preparing.length) return <p className="text-sm text-muted-foreground">{t("battle.prepare.notNeeded")}</p>;
+  if (index.isLoading) return <p role="status">{t("battle.prepare.loading")}</p>;
+  if (index.error) return <p role="alert">{t("battle.prepare.loadFailed")}</p>;
   return (
     <div className="space-y-5">
       {preparing.map((c) => {
@@ -23,17 +25,16 @@ export function PrepareSpells({ casters, magic, onChange }: { casters: Caster[];
               {c.name} · {c.edition}
             </h3>
             <p role="status" className="text-sm">
-              {count}
-              {max !== null ? ` / ${max}` : ""} prepared{max !== null ? ` · ${Math.max(0, max - count)} remaining` : ""}. Always-prepared spells do not count.
+              {max !== null ? t("battle.prepare.countMax", { count, max, left: Math.max(0, max - count) }) : t("battle.prepare.count", { count })}
             </p>
             <SpellBrowser
-              label={`${c.name} preparation`}
+              label={t("battle.prepare.label", { name: c.name })}
               entries={ids.flatMap((id) => {
                 const known = c.spells.find((s) => s.elementId === id);
                 const f = index.byId?.get(id);
                 if ((known?.level ?? f?.level ?? 0) === 0) return [];
                 const on = isPrepared(c, magic, id);
-                const name = known?.name ?? f?.name ?? "Unknown spell";
+                const name = known?.name ?? f?.name ?? t("battle.prepare.unknown");
                 const automatic = always.includes(id);
                 const problem = on ? null : prepareProblem(c, magic, id);
                 return [
@@ -42,7 +43,7 @@ export function PrepareSpells({ casters, magic, onChange }: { casters: Caster[];
                     name,
                     source: f?.source,
                     figures: f,
-                    status: automatic ? "Always prepared" : on ? "Prepared" : "Not prepared",
+                    status: automatic ? t("battle.prepare.always") : on ? t("battle.prepare.prepared") : t("battle.prepare.notPrepared"),
                     requirement: problem,
                     action: (
                       <Button
@@ -53,13 +54,13 @@ export function PrepareSpells({ casters, magic, onChange }: { casters: Caster[];
                             onChange((m) => togglePrepared(c, m, id));
                             return;
                           }
-                          if (max !== null && count >= max && window.confirm(`${problem}\n\nPrepare ${name} over the limit with your DM's permission?`)) {
+                          if (max !== null && count >= max && window.confirm(`${problem}\n\n${t("battle.prepare.overConfirm", { name })}`)) {
                             onChange((m) => ({ ...m, prepared: { ...m.prepared, [c.name]: [...new Set([...(m.prepared[c.name] ?? []), id])] } }));
-                            toast(`${name} prepared over the limit`, { description: "Unprepare another spell after the fight." });
+                            toast(t("battle.prepare.over", { name }), { description: t("battle.prepare.overHint") });
                           } else if (!(max !== null && count >= max)) toast.error(problem);
                         }}
                       >
-                        {automatic ? "Always prepared" : on ? "Unprepare" : problem && max !== null && count >= max ? "DM override…" : "Prepare"}
+                        {automatic ? t("battle.prepare.always") : on ? t("battle.prepare.unprepare") : problem && max !== null && count >= max ? t("battle.prepare.override") : t("battle.prepare.prepare")}
                       </Button>
                     ),
                   },

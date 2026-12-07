@@ -34,6 +34,7 @@ import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { LoreLink } from "@/components/lore/lore-link";
 import { useConditionTerms } from "@/i18n/game-terms";
+import { useOrdinal } from "@/i18n/ordinal";
 import { Peek } from "@/components/peek";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -96,7 +97,7 @@ import {
   type Advantage,
   type CombatState,
 } from "@/lib/rules/battle";
-import { expended, expendSlot, isCastable, longRest as slotsLong, ordinal, pactSlots, restoreSlot, setPactSpent, shortRest as slotsShort, spellSlots, type Caster, type MagicState } from "@/lib/rules/magic";
+import { expended, expendSlot, isCastable, longRest as slotsLong, pactSlots, restoreSlot, setPactSpent, shortRest as slotsShort, spellSlots, type Caster, type MagicState } from "@/lib/rules/magic";
 import { cn } from "@/lib/utils";
 import { BattleBackdrop } from "./battle-index";
 import { AddResource, ResourceControls } from "./custom-resources";
@@ -141,6 +142,9 @@ const SLOT_FIELD: Partial<Record<Slot, "action" | "bonus" | "reaction">> = { Act
 // ---- the page
 
 export function CharacterBattlePage() {
+  const { t } = useTranslation();
+  const ordinal = useOrdinal();
+  const cond = useConditionTerms();
   const { id = "" } = useParams();
   const sheet = useSheetData(id);
   const casting = useSpellcasting(id);
@@ -173,7 +177,7 @@ export function CharacterBattlePage() {
     return (
       <Shell>
         <p className="py-24 text-center text-muted-foreground">
-          {(sheet.error as { status?: number } | null)?.status === 401 ? "This character's player locked their characters with a password." : "This character could not be loaded."}
+          {(sheet.error as { status?: number } | null)?.status === 401 ? t("battle.page.locked") : t("battle.page.loadFailed")}
         </p>
       </Shell>
     );
@@ -184,7 +188,7 @@ export function CharacterBattlePage() {
   const model = buildBattleModel(data, state.resources);
   const magicState = magic.data;
   const casters = casting.data?.casters ?? [];
-  const failed = (e: Error) => toast.error("Could not save", { description: e.message });
+  const failed = (e: Error) => toast.error(t("battle.page.saveFailed"), { description: e.message });
   const updateCombat = (change: (c: CombatState) => CombatState) => saveCombat.update(change, failed);
   const updateMagic = (change: (m: MagicState) => MagicState) => saveMagic.update(change, failed);
 
@@ -232,7 +236,7 @@ export function CharacterBattlePage() {
     if (target && pickedFight) {
       markFight.mutate(
         { campaignId: pickedFight.campaignId, entryId: pickedFight.entryId, characterId: id, combatantId: target.id, condition: name, on },
-        { onError: (e) => toast.error(`Could not mark ${target.name}`, { description: e.message }) },
+        { onError: (e) => toast.error(t("battle.page.markFailed", { name: target.name }), { description: e.message }) },
       );
     } else {
       setManualTarget((list) => (on ? [...list.filter((n) => n !== name), name] : list.filter((n) => n !== name)));
@@ -242,8 +246,8 @@ export function CharacterBattlePage() {
   const offerMark = (spellName: string) => {
     const mark = SPELL_MARKS[spellName.toLowerCase()];
     if (!mark) return;
-    const who = target?.name ?? "the target";
-    toast(`${spellName}: mark ${who} ${mark.condition}?`, { description: mark.when, action: { label: `Mark ${mark.condition}`, onClick: () => toggleMark(mark.condition, true) }, duration: 12000 });
+    const who = target?.name ?? t("battle.page.theTarget");
+    toast(t("battle.page.markAsk", { spell: spellName, who, condition: cond.name(mark.condition) }), { description: t(`battle.marks.${mark.when}`), action: { label: t("battle.page.mark", { condition: cond.name(mark.condition) }), onClick: () => toggleMark(mark.condition, true) }, duration: 12000 });
   };
 
   // slots: the Magic tab's numbers, spent ones shared with it
@@ -258,7 +262,7 @@ export function CharacterBattlePage() {
   const castable = (s: BattleSpell) => !!s.item || !unprepared.has(s.name) || s.origin.startsWith("Prepared") || forgotten.includes(s.name);
   const castAnyway = (name: string) => {
     setForgotten((list) => [...list, name]);
-    toast(`${name} can be cast this session`, { description: "Not prepared: casting it anyway is your DM's call. Prepare it on the Spells tab to keep it." });
+    toast(t("battle.page.castAnyway", { name }), { description: t("battle.page.castAnywayHint") });
   };
 
   const markUsed = (slot: Slot) => {
@@ -272,13 +276,13 @@ export function CharacterBattlePage() {
     if (owner) {
       const key = usesKeyOf(owner);
       const left = usesLeft(owner.parsedUsage, state.uses, key) ?? 0;
-      if (left < amount) return toast.error(left > 0 ? `Only ${left} ${u?.kind === "pool" ? u.pool : `use${left === 1 ? "" : "s"} of ${f.title}`} left` : `No ${u?.kind === "pool" ? u.pool : `uses of ${f.title}`} left`);
+      if (left < amount) return toast.error(u?.kind === "pool" ? (left > 0 ? t("battle.page.onlyPool", { left, pool: u.pool }) : t("battle.page.noPool", { pool: u.pool })) : left > 0 ? t("battle.page.onlyUses", { count: left, name: f.title }) : t("battle.page.noUses", { name: f.title }));
       updateCombat((c) => ({ ...c, uses: { ...c.uses, [key]: (c.uses[key] ?? 0) + amount } }));
     }
     // a feature that changes the numbers while it lasts (Rage, Bladesong) starts its effect
     if (!f.resource && effectFor(f.title, effectCtx)) {
       setEffect(f.title, true);
-      toast.info(`${f.title}: ${effectFor(f.title, effectCtx)!.summary}`);
+      toast.info(t("battle.colon", { a: f.title, b: effectFor(f.title, effectCtx)!.summary }));
     }
     markUsed(f.slot);
   };
@@ -293,22 +297,22 @@ export function CharacterBattlePage() {
     const item = chargedItemOf(spell);
     // an item spell's charges for the level; a spell the item's rules gave (Enspelled Armor) one charge
     const charges = spell.item ? chargesFor(spell, level) : 1;
-    if (spell.item && item?.requiresAttunement && !item.attuned) return toast.error(`Attune to ${item.name} first (Equipment tab)`);
+    if (spell.item && item?.requiresAttunement && !item.attuned) return toast.error(t("battle.page.attuneFirst", { name: item.name }));
     if (item && (item.charges || spell.item)) {
       const left = Math.max(0, (item.charges ?? 0) - item.chargesUsed);
-      if (charges > left) return toast.error(left > 0 ? `${item.name} has only ${left} charge${left === 1 ? "" : "s"} left` : `${item.name} has no charges left`);
+      if (charges > left) return toast.error(left > 0 ? t("battle.page.onlyCharges", { name: item.name, count: left }) : t("battle.page.noCharges", { name: item.name }));
       if (charges > 0) saveInventory.updateEntry(item.entryId, { chargesUsed: item.chargesUsed + charges }, failed);
     } else if (spell.level > 0) {
       if (usePact) {
-        if (!pact || pactLeft <= 0) return toast.error("No pact slots left");
+        if (!pact || pactLeft <= 0) return toast.error(t("battle.page.noPactSlots"));
         updateMagic((m) => setPactSpent(m, m.expendedPactSlots + 1, pact.count));
       } else {
-        if (slotsLeft(level) <= 0) return toast.error(`No ${ordinal(level)}-level slots left`);
+        if (slotsLeft(level) <= 0) return toast.error(t("battle.page.noSlots", { level: ordinal(level) }));
         updateMagic((m) => expendSlot(m, level, slotTotals[level] ?? 0));
       }
     }
     if (spell.concentration) {
-      if (state.concentration && state.concentration !== spell.name) toast.info(`${state.concentration} ends: you can concentrate on one spell at a time.`);
+      if (state.concentration && state.concentration !== spell.name) toast.info(t("battle.page.concentrationEnds", { name: state.concentration }));
       // the spell concentrated on before ends, and its effect with it
       updateCombat((c) => ({ ...c, concentration: spell.name, effects: (c.effects ?? []).filter((k) => !c.concentration || k.split("@")[0].toLowerCase() !== c.concentration.toLowerCase()) }));
     }
@@ -316,14 +320,21 @@ export function CharacterBattlePage() {
     const key = /^(aid|magic weapon)$/i.test(spell.name) ? `${spell.name}@${level}` : spell.name;
     const effect = effectFor(key, { ...effectCtx, edition: /\(2024\)/.test(spell.source) ? "2024" : spell.source ? "2014" : edition });
     const done = spell.item
-      ? `${spell.name} cast from ${spell.item.name}${level > 0 ? ` at ${ordinal(level)} level` : ""} (${charges ? `${charges} charge${charges === 1 ? "" : "s"}` : "no charges"})`
-      : `${spell.name} cast${spell.level > 0 ? ` with a ${usePact ? `pact (${ordinal(level)}-level)` : `${ordinal(level)}-level`} slot` : ""}`;
+      ? t("battle.page.castFromItem", {
+          name: spell.name,
+          item: spell.item.name,
+          level: level > 0 ? t("battle.page.atLevel", { level: ordinal(level) }) : "",
+          charges: charges ? t("battle.page.charges", { count: charges }) : t("battle.page.noChargesShort"),
+        })
+      : spell.level > 0
+        ? t(usePact ? "battle.page.castPact" : "battle.page.castSlot", { name: spell.name, level: ordinal(level) })
+        : t("battle.page.cast", { name: spell.name });
     if (effect && SELF_SPELLS.has(spell.name.toLowerCase())) {
       setEffect(key, true);
-      toast.success(`${done}: ${effect.summary}`);
+      toast.success(t("battle.colon", { a: done, b: effect.summary }));
     } else if (effect) {
       // a buff that may be on someone else (Bless, Haste): the player says whether it is on them
-      toast.success(done, { description: effect.summary, action: { label: "It's on me too", onClick: () => setEffect(key, true) }, duration: 10000 });
+      toast.success(done, { description: effect.summary, action: { label: t("battle.page.onMeToo"), onClick: () => setEffect(key, true) }, duration: 10000 });
     } else {
       toast.success(done);
     }
@@ -334,7 +345,7 @@ export function CharacterBattlePage() {
     updateCombat((c) => takeDamage(c, amount, maxHp));
     if (state.concentration && amount > 0) {
       const con = data.saves.find((s) => s.abilityScoreAbbreviation === "CON")?.calculatedBonus ?? model.mod("CON");
-      toast.warning(`Concentration on ${state.concentration}: Constitution save DC ${Math.min(30, Math.max(10, Math.floor(amount / 2)))} (your save ${signed(con)})`, { duration: 8000 });
+      toast.warning(t("battle.page.concentrationSave", { name: state.concentration, dc: Math.min(30, Math.max(10, Math.floor(amount / 2))), bonus: signed(con) }), { duration: 8000 });
     }
   };
 
@@ -444,7 +455,7 @@ export function CharacterBattlePage() {
         busy={markFight.isPending}
       />
       {combat.data && (
-        <Panel title="Favorite rolls" icon={<DicesIcon className="size-4 text-primary-text" />}>
+        <Panel title={t("favorites.title")} icon={<DicesIcon className="size-4 text-primary-text" />}>
           <FavoriteRolls rolls={state.favoriteRolls ?? []} onSave={(r) => updateCombat((c) => saveFavoriteRoll(c, r))} onRemove={(rollId) => updateCombat((c) => removeFavoriteRoll(c, rollId))} />
         </Panel>
       )}
@@ -561,10 +572,11 @@ function Chip({ children, tone = "neutral", className }: { children: ReactNode; 
 }
 
 function Header({ id, data, model, onRest }: { id: string; data: SheetData; model: BattleModel; onRest: (k: RestKind) => void }) {
+  const { t } = useTranslation();
   return (
     <div className="flex flex-wrap items-end gap-4 pt-2">
       <Link to="/battle" className="absolute left-3 top-2 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground sm:left-4">
-        <ArrowLeftIcon className="size-3.5" /> All characters
+        <ArrowLeftIcon className="size-3.5" /> {t("battle.header.all")}
       </Link>
       {data.portraitUrl ? (
         <img src={data.portraitUrl} alt="" className="mt-4 size-20 rounded-xl border-2 border-amber-200/40 object-cover shadow-2xl sm:size-24" />
@@ -574,34 +586,34 @@ function Header({ id, data, model, onRest }: { id: string; data: SheetData; mode
         </div>
       )}
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[var(--warning)] sm:tracking-[0.3em]">Battle Action Simulator</p>
+        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[var(--warning)] sm:tracking-[0.3em]">{t("battle.header.title")}</p>
         <h1 className="line-clamp-2 break-words font-heading text-3xl tracking-wide text-foreground drop-shadow sm:text-4xl">{data.name}</h1>
         <p className="truncate text-sm text-muted-foreground">
           {data.classLine}
           {data.player ? ` · ${data.player}` : ""}
         </p>
         <div className="mt-1 flex flex-wrap gap-1.5">
-          <Chip tone="gold">{model.edition} rules</Chip>
-          {data.attacksPerAction > 1 && <Chip>{data.attacksPerAction} attacks per Attack action</Chip>}
-          {data.defenses.resistances.length > 0 && <Chip tone="blue">Resists {data.defenses.resistances.join(", ")}</Chip>}
-          {data.defenses.immunities.length > 0 && <Chip tone="green">Immune to {data.defenses.immunities.join(", ")}</Chip>}
-          {data.defenses.vulnerabilities.length > 0 && <Chip tone="red">Vulnerable to {data.defenses.vulnerabilities.join(", ")}</Chip>}
+          <Chip tone="gold">{t("battle.header.rules", { edition: model.edition })}</Chip>
+          {data.attacksPerAction > 1 && <Chip>{t("battle.header.attacks", { count: data.attacksPerAction })}</Chip>}
+          {data.defenses.resistances.length > 0 && <Chip tone="blue">{t("battle.header.resists", { list: data.defenses.resistances.join(", ") })}</Chip>}
+          {data.defenses.immunities.length > 0 && <Chip tone="green">{t("battle.header.immune", { list: data.defenses.immunities.join(", ") })}</Chip>}
+          {data.defenses.vulnerabilities.length > 0 && <Chip tone="red">{t("battle.header.vulnerable", { list: data.defenses.vulnerabilities.join(", ") })}</Chip>}
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="secondary" asChild>
           <Link to={`/characters/${id}/play`}>
-            <FileTextIcon /> Sheet
+            <FileTextIcon /> {t("battle.header.sheet")}
           </Link>
         </Button>
         <Button size="sm" variant="secondary" onClick={() => onRest("short")}>
-          <CoffeeIcon /> Short rest
+          <CoffeeIcon /> {t("play.shortRest")}
         </Button>
         <Button size="sm" onClick={() => onRest("long")} className="bg-primary text-primary-foreground hover:bg-primary/90">
-          <BedDoubleIcon /> Long rest
+          <BedDoubleIcon /> {t("play.longRest")}
         </Button>
         <Button size="sm" variant="secondary" onClick={() => onRest("dawn")}>
-          <SunriseIcon /> Dawn
+          <SunriseIcon /> {t("play.dawn")}
         </Button>
       </div>
     </div>
@@ -796,6 +808,7 @@ export function Status({ data, state, edition, exhaustionText, updateCombat, hp 
 
 /** What is in effect on the character (from its own spells and features, allies' spells, cover) and adding more. */
 function Effects({ ctx }: { ctx: Ctx }) {
+  const { t } = useTranslation();
   const [adding, setAdding] = useState(false);
   const active = new Set((ctx.state.effects ?? []).map((k) => k.split("@")[0].toLowerCase()));
   // what it could have: its own spells and features that change numbers, and what allies or the table bring
@@ -803,30 +816,30 @@ function Effects({ ctx }: { ctx: Ctx }) {
   const choices = [...new Set([...own, ...PICKABLE_EFFECTS])].filter((k) => !active.has(k.split("@")[0].toLowerCase()));
   return (
     <Panel
-      title="In effect"
+      title={t("battle.effects.title")}
       icon={<SparklesIcon className="size-4 text-[var(--info)]" />}
       action={
         <Button size="sm" variant="ghost" className="h-7 text-muted-foreground" onClick={() => setAdding((a) => !a)}>
-          {adding ? "Done" : "Add an effect…"}
+          {adding ? t("status.done") : t("battle.effects.add")}
         </Button>
       }
     >
       {ctx.effects.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          Nothing yet.<span className="hidden sm:inline"> Casting a spell or using a feature that changes your numbers (Shield, Mage Armor, Bladesong, Rage) turns it on here; so can you.</span>
+          {t("battle.effects.none")}<span className="hidden sm:inline"> {t("battle.effects.noneHint")}</span>
         </p>
       ) : (
         <ul className="space-y-1.5">
           {ctx.effects.map((e) => (
             <li key={e.key} className="flex flex-wrap items-center gap-2 text-sm">
-              <Chip tone={e.kind === "situation" ? "neutral" : "blue"}>{e.key.replace("@", " at level ")}</Chip>
+              <Chip tone={e.kind === "situation" ? "neutral" : "blue"}>{e.key.replace("@", t("battle.effects.atLevel"))}</Chip>
               <span className="text-sm text-muted-foreground">{e.summary}</span>
-              {e.untilNextTurn && <span className="text-sm text-muted-foreground">ends at the start of your next turn</span>}
-              {e.concentration && <span className="text-sm text-muted-foreground">concentration</span>}
+              {e.untilNextTurn && <span className="text-sm text-muted-foreground">{t("battle.effects.untilNextTurn")}</span>}
+              {e.concentration && <span className="text-sm text-muted-foreground">{t("battle.effects.concentration")}</span>}
               {e.notes && <span className="text-sm text-muted-foreground">{e.notes}</span>}
               <span className="flex-1" />
-              <Button size="sm" variant="ghost" className="h-6 text-muted-foreground" aria-label={`End ${e.name}`} onClick={() => ctx.setEffect(e.key, false)}>
-                End
+              <Button size="sm" variant="ghost" className="h-6 text-muted-foreground" aria-label={t("battle.effects.endName", { name: e.name })} onClick={() => ctx.setEffect(e.key, false)}>
+                {t("battle.effects.end")}
               </Button>
             </li>
           ))}
@@ -893,6 +906,8 @@ function Hud({
   conditions: string[];
 }) {
   const u = useUnits();
+  const { t } = useTranslation();
+  const cond = useConditionTerms();
   const ratio = maxHp > 0 ? Math.min(1, hp / maxHp) : 0;
   const total = speed * (1 + turn.dashes);
   const left = Math.max(0, total - turn.moved);
@@ -902,7 +917,7 @@ function Hud({
       <button
         type="button"
         aria-pressed={used}
-        aria-label={`${label}: ${disabled ? "not possible" : used ? "used" : "ready"}`}
+        aria-label={t("battle.colon", { a: label, b: disabled ? t("battle.turn.notPossible") : used ? t("battle.turn.used") : t("battle.turn.ready") })}
         disabled={disabled}
         onClick={() => setTurn((t) => ({ ...t, [field]: !t[field] }))}
         className={cn(
@@ -924,39 +939,39 @@ function Hud({
           <div className="flex items-baseline gap-1.5 text-sm">
             <span className="font-heading text-xl leading-none text-foreground">{hp}</span>
             <span className="text-muted-foreground">/ {maxHp}</span>
-            {temp > 0 && <span className="rounded bg-sky-400/20 px-1.5 text-sm text-[var(--info)]">+{temp} temp</span>}
+            {temp > 0 && <span className="rounded bg-sky-400/20 px-1.5 text-sm text-[var(--info)]">{t("battle.hud.temp", { n: temp })}</span>}
           </div>
-          <div className="mt-1 h-2 overflow-hidden rounded-full bg-muted" role="meter" aria-label="Hit points" aria-valuemin={0} aria-valuemax={maxHp} aria-valuenow={hp}>
+          <div className="mt-1 h-2 overflow-hidden rounded-full bg-muted" role="meter" aria-label={t("vitals.hp")} aria-valuemin={0} aria-valuemax={maxHp} aria-valuenow={hp}>
             <div className={cn("h-full rounded-full transition-all", ratio > 0.5 ? "bg-emerald-400" : ratio > 0.25 ? "bg-amber-400" : "bg-red-500")} style={{ width: `${Math.round(ratio * 100)}%` }} />
           </div>
         </div>
-        <span className="flex shrink-0 items-center gap-1 text-sm text-foreground" title="Armor class">
+        <span className="flex shrink-0 items-center gap-1 text-sm text-foreground" title={t("vitals.ac")}>
           <ShieldIcon className="size-4 text-[var(--info)]" />
           <span className="font-heading text-lg">{ac}</span>
         </span>
-        <span className="flex shrink-0 items-center gap-1 text-sm text-foreground" title="Movement left this turn">
+        <span className="flex shrink-0 items-center gap-1 text-sm text-foreground" title={t("battle.hud.movementLeft")}>
           <FootprintsIcon className="size-4 text-muted-foreground" />
           {u.distanceNumber(left)}
           <span className="text-muted-foreground">{u.distanceUnit}</span>
         </span>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
-        {gem("Action", "Action", "action", incapacitated)}
-        {gem("Bonus action", "Bonus", "bonus", incapacitated)}
-        {gem("Reaction", "React", "reaction", noReactions)}
+        {gem(t("battle.turn.action"), t("battle.turn.actionShort"), "action", incapacitated)}
+        {gem(t("battle.turn.bonus"), t("battle.turn.bonusShort"), "bonus", incapacitated)}
+        {gem(t("battle.turn.reaction"), t("battle.turn.reactionShort"), "reaction", noReactions)}
         <span className="flex-1" />
-        <span className="hidden text-sm text-muted-foreground sm:inline">Round {turn.round}</span>
-        <Button size="sm" onClick={onNextTurn} className="h-9 shrink-0 bg-primary px-2.5 text-primary-foreground hover:bg-primary/90" aria-label="Next turn">
+        <span className="hidden text-sm text-muted-foreground sm:inline">{t("battle.turn.round", { n: turn.round })}</span>
+        <Button size="sm" onClick={onNextTurn} className="h-9 shrink-0 bg-primary px-2.5 text-primary-foreground hover:bg-primary/90" aria-label={t("battle.turn.next")}>
           <RotateCcwIcon />
-          <span className="sm:hidden">Next</span>
-          <span className="hidden sm:inline">Next turn</span>
+          <span className="sm:hidden">{t("battle.turn.nextShort")}</span>
+          <span className="hidden sm:inline">{t("battle.turn.next")}</span>
         </Button>
       </div>
       {conditions.length > 0 && (
         <div className="mt-1.5 flex flex-wrap gap-1">
           {conditions.map((c) => (
             <span key={c} className="rounded-full border border-violet-300/40 bg-violet-400/15 px-2 py-0.5 text-sm text-[var(--info)]">
-              {c}
+              {cond.name(c)}
             </span>
           ))}
         </div>
@@ -979,30 +994,31 @@ function ActionTab({ value, icon, label, ready }: { value: string; icon: ReactNo
 /** What a spell does, for its name's tooltip: level, casting time, range, duration, what the simulator reads from it, its text. */
 function SpellInfo({ spell, effect, spellKey }: { spell: BattleSpell; effect: ReturnType<typeof spellEffect>; spellKey: string | null }) {
   const u = useUnits();
+  const { t } = useTranslation();
   const reads = [
-    effect.attack && `${effect.attack} spell attack`,
-    effect.save && `${effect.save} saving throw${effect.halfOnSave ? ", half damage on a success" : ""}`,
-    ...effect.damage.map((r) => `${effect.beams > 1 ? `${effect.beams} × ` : ""}${formatRoll(r)} (${average(r)} on average)`),
-    effect.healing && `heals ${formatRoll(effect.healing, false)} (${average(effect.healing)} on average)`,
-    effect.temporary && `${formatRoll(effect.temporary, false)} temporary hit points`,
+    effect.attack && t("battle.spell.attack", { kind: effect.attack }),
+    effect.save && (effect.halfOnSave ? t("battle.spell.saveHalf", { ability: effect.save }) : t("battle.spell.save", { ability: effect.save })),
+    ...effect.damage.map((r) => t("battle.spell.damage", { beams: effect.beams > 1 ? `${effect.beams} × ` : "", roll: formatRoll(r), avg: average(r) })),
+    effect.healing && t("battle.spell.heals", { roll: formatRoll(effect.healing, false), avg: average(effect.healing) }),
+    effect.temporary && t("battle.spell.temp", { roll: formatRoll(effect.temporary, false) }),
   ].filter(Boolean);
   return (
     <div className="space-y-2">
       <div>
         <p className="font-heading text-base font-semibold">{spell.name}</p>
         <p className="text-sm text-muted-foreground">
-          {spell.level === 0 ? "Cantrip" : `Level ${spell.level}`}
-          {spell.concentration ? " · Concentration" : ""}
-          {spell.ritual ? " · Ritual" : ""}
+          {spell.level === 0 ? t("battle.spell.cantrip") : t("battle.spell.level", { level: spell.level })}
+          {spell.concentration ? ` · ${t("battle.spell.concentration")}` : ""}
+          {spell.ritual ? ` · ${t("battle.spell.ritual")}` : ""}
         </p>
       </div>
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm">
         {(
           [
-            ["Casting time", spell.time],
-            ["Range", u.label(spell.range)],
-            ["Duration", spell.duration],
-            ["Components", spell.components],
+            [t("battle.spell.time"), spell.time],
+            [t("battle.spell.range"), u.label(spell.range)],
+            [t("battle.spell.duration"), spell.duration],
+            [t("battle.spell.components"), spell.components],
           ] as const
         )
           .filter(([, v]) => v)
@@ -1015,15 +1031,15 @@ function SpellInfo({ spell, effect, spellKey }: { spell: BattleSpell; effect: Re
       </dl>
       {reads.length > 0 && (
         <p className="rounded-md bg-muted px-2 py-1 text-sm">
-          In a fight: {reads.join(" · ")}
-          <span className="block text-xs text-muted-foreground">{effect.from === "mechanics" ? "From the spell's mechanics." : "Read from the spell's text."}</span>
+          {t("battle.spell.inFight", { list: reads.join(" · ") })}
+          <span className="block text-xs text-muted-foreground">{effect.from === "mechanics" ? t("battle.spell.fromMechanics") : t("battle.spell.fromText")}</span>
         </p>
       )}
       <p className="whitespace-pre-line text-sm leading-relaxed">{plainSpellText(spell.description)}</p>
       {spellKey && (
         <p className="text-sm">
           <LoreLink category="spells" k={spellKey}>
-            Open it in the Compendium
+            {t("battle.openCompendium")}
           </LoreLink>
         </p>
       )}
@@ -1032,33 +1048,36 @@ function SpellInfo({ spell, effect, spellKey }: { spell: BattleSpell; effect: Re
 }
 
 /** The weapon properties, in plain words (the same in both rules editions unless it says so). */
-const PROPERTY_TEXT: Record<string, string> = {
-  Finesse: "Uses your Strength or your Dexterity, whichever you choose, for its attack and damage rolls.",
-  Light: "Good for two-weapon fighting: after attacking with it, you can attack with a light weapon in your other hand.",
-  Heavy: "Hard to wield: disadvantage on its attacks for a Small creature (2014 rules), or without Strength 13 (Dexterity 13 for a ranged one) under the 2024 rules.",
-  "Two-Handed": "Needs both hands to attack with it.",
-  Versatile: "One hand or two; with two hands it deals the bigger damage.",
-  Thrown: "Can be thrown for a ranged attack, with the same ability as a melee attack with it.",
-  Reach: "Adds 5 feet to your reach when you attack with it, opportunity attacks included.",
-  Ammunition: "Needs a piece of ammunition for each attack; drawing it is part of the attack.",
-  Loading: "Fires only once when you use an action, bonus action or reaction to fire it, however many attacks you have.",
-  Special: "Has a rule of its own: see its description.",
-};
+const PROPERTY_KEYS = {
+  Finesse: "finesse",
+  Light: "light",
+  Heavy: "heavy",
+  "Two-Handed": "twoHanded",
+  Versatile: "versatile",
+  Thrown: "thrown",
+  Reach: "reach",
+  Ammunition: "ammunition",
+  Loading: "loading",
+  Special: "special",
+} as const;
+const propertyKey = (name: string) => (name in PROPERTY_KEYS ? PROPERTY_KEYS[name as keyof typeof PROPERTY_KEYS] : null);
 
 /** What a weapon does, for its name's tooltip: range, each property and its mastery in plain words. */
 function WeaponInfo({ weapon, itemKey, mastery }: { weapon: WeaponAttack; itemKey: string | null; mastery: boolean }) {
   const u = useUnits();
+  const { t } = useTranslation();
   return (
     <div className="space-y-2 text-sm">
       <p className="font-heading text-base font-semibold">{weapon.name}</p>
       <p>
-        {weapon.melee ? "Melee" : "Ranged"} · {u.range(weapon.range)} · {formatRoll(weapon.roll)}
+        {weapon.melee ? t("battle.weapon.melee") : t("battle.weapon.ranged")} · {u.range(weapon.range)} · {formatRoll(weapon.roll)}
       </p>
       {weapon.properties.length > 0 && (
         <ul className="space-y-1">
           {weapon.properties.map((p) => {
             const name = p.replace(/\s*\(.*\)$/, "");
-            const text = MASTERY[p] ? (mastery ? `Mastery: ${MASTERY[p]}` : `Its mastery (yours once you can use weapon masteries): ${MASTERY[p]}`) : PROPERTY_TEXT[name];
+            const pk = propertyKey(name);
+            const text = MASTERY[p] ? (mastery ? t("battle.weapon.mastery", { text: MASTERY[p] }) : t("battle.weapon.masteryLater", { text: MASTERY[p] })) : pk ? t(`battle.properties.${pk}`) : undefined;
             return (
               <li key={p}>
                 <span className="font-semibold">{p}.</span> {text ?? ""}
@@ -1067,10 +1086,10 @@ function WeaponInfo({ weapon, itemKey, mastery }: { weapon: WeaponAttack; itemKe
           })}
         </ul>
       )}
-      {!weapon.melee && <p className="text-muted-foreground">Beyond the first range number your attacks have disadvantage; beyond the second you cannot attack.</p>}
+      {!weapon.melee && <p className="text-muted-foreground">{t("battle.weapon.rangeNote")}</p>}
       {itemKey && (
         <LoreLink category="items" k={itemKey}>
-          Open it in the Compendium
+          {t("battle.openCompendium")}
         </LoreLink>
       )}
     </div>
@@ -1108,6 +1127,7 @@ function TurnBar({
   d20Penalty: number;
 }) {
   const u = useUnits();
+  const { t } = useTranslation();
   const total = speed * (1 + turn.dashes);
   const left = Math.max(0, total - turn.moved);
   const pip = (label: string, used: boolean, field: "action" | "bonus" | "reaction", disabled: boolean) => (
@@ -1126,32 +1146,32 @@ function TurnBar({
     </button>
   );
   return (
-    <Panel title={`Round ${turn.round} · this turn`} icon={<TimerIcon className="size-4 text-[var(--warning)]" />} action={
+    <Panel title={t("battle.turn.title", { n: turn.round })} icon={<TimerIcon className="size-4 text-[var(--warning)]" />} action={
       <Button size="sm" onClick={onNextTurn} className="h-7 bg-primary text-primary-foreground hover:bg-primary/90">
-        <RotateCcwIcon /> Next turn
+        <RotateCcwIcon /> {t("battle.turn.next")}
       </Button>
     }>
       <div className="flex flex-wrap items-center gap-2">
-        {pip("Action", turn.action, "action", incapacitated)}
-        {pip("Bonus action", turn.bonus, "bonus", incapacitated)}
-        {pip("Reaction", turn.reaction, "reaction", noReactions)}
+        {pip(t("battle.turn.action"), turn.action, "action", incapacitated)}
+        {pip(t("battle.turn.bonus"), turn.bonus, "bonus", incapacitated)}
+        {pip(t("battle.turn.reaction"), turn.reaction, "reaction", noReactions)}
         <div className="flex items-center gap-1.5 rounded-lg border border-border px-2 py-1.5 text-sm">
           <FootprintsIcon className="size-4 text-muted-foreground" />
           <span className="font-semibold">{u.distanceNumber(left)}</span>
           <span className="text-muted-foreground">/ {u.distance(total)}</span>
-          <Button size="icon" variant="ghost" className="size-6 text-foreground" aria-label={`Move ${u.distance(5)}`} onClick={() => setTurn((t) => ({ ...t, moved: Math.min(total, t.moved + 5) }))}>
+          <Button size="icon" variant="ghost" className="size-6 text-foreground" aria-label={t("battle.turn.move", { d: u.distance(5) })} onClick={() => setTurn((t) => ({ ...t, moved: Math.min(total, t.moved + 5) }))}>
             <MinusIcon />
           </Button>
-          <Button size="icon" variant="ghost" className="size-6 text-foreground" aria-label={`Give back ${u.distance(5)}`} onClick={() => setTurn((t) => ({ ...t, moved: Math.max(0, t.moved - 5) }))}>
+          <Button size="icon" variant="ghost" className="size-6 text-foreground" aria-label={t("battle.turn.giveBack", { d: u.distance(5) })} onClick={() => setTurn((t) => ({ ...t, moved: Math.max(0, t.moved - 5) }))}>
             <PlusIcon />
           </Button>
         </div>
       </div>
       {(incapacitated || forcedDisadvantage || d20Penalty > 0) && (
         <p className="mt-2 text-sm text-destructive">
-          {incapacitated && "You can't take actions or bonus actions right now. "}
-          {forcedDisadvantage && "Your conditions give your attacks disadvantage (counted in the target's roll below). "}
-          {d20Penalty > 0 && `Exhaustion: −${d20Penalty} to attack rolls (counted below).`}
+          {incapacitated && `${t("battle.turn.incapacitated")} `}
+          {forcedDisadvantage && `${t("battle.turn.disadvantage")} `}
+          {d20Penalty > 0 && t("battle.turn.exhaustion", { n: d20Penalty })}
         </p>
       )}
     </Panel>
@@ -1162,6 +1182,7 @@ function TurnBar({
 
 function Choices({ ctx, speed }: { ctx: Ctx; speed: number }) {
   const u = useUnits();
+  const { t } = useTranslation();
   const { model, data } = ctx;
   const bySlot = (slot: Slot) => model.features.filter((f) => f.slot === slot);
   const spellsBy = (slot: Slot) => model.spells.filter((s) => s.slot === slot && ctx.castable(s));
@@ -1185,18 +1206,18 @@ function Choices({ ctx, speed }: { ctx: Ctx; speed: number }) {
   return (
     <Tabs defaultValue="action" className="gap-3">
       <TabsList className="h-auto w-full justify-start gap-1 flex-wrap border border-border bg-card p-1 backdrop-blur [scrollbar-width:none] sm:flex-wrap">
-        <ActionTab value="action" icon={<SwordIcon />} label="Action" ready={!ctx.turn.action && !ctx.incapacitated} />
-        <ActionTab value="bonus" icon={<ZapIcon />} label="Bonus action" ready={!ctx.turn.bonus && !ctx.incapacitated} />
-        <ActionTab value="reaction" icon={<ShieldIcon />} label="Reaction" ready={!ctx.turn.reaction && !ctx.noReactions} />
-        <ActionTab value="spells" icon={<SparklesIcon />} label="Spells" />
-        <ActionTab value="resources" icon={<ListChecksIcon />} label="Resources" />
-        <ActionTab value="items" icon={<BackpackIcon />} label="Items" />
-        <ActionTab value="companions" icon={<PawPrintIcon />} label={`Familiars & companions${(ctx.state.companions ?? []).length ? ` (${ctx.state.companions.length})` : ""}`} />
-        <ActionTab value="move" icon={<FootprintsIcon />} label="Movement & free" />
+        <ActionTab value="action" icon={<SwordIcon />} label={t("battle.turn.action")} ready={!ctx.turn.action && !ctx.incapacitated} />
+        <ActionTab value="bonus" icon={<ZapIcon />} label={t("battle.turn.bonus")} ready={!ctx.turn.bonus && !ctx.incapacitated} />
+        <ActionTab value="reaction" icon={<ShieldIcon />} label={t("battle.turn.reaction")} ready={!ctx.turn.reaction && !ctx.noReactions} />
+        <ActionTab value="spells" icon={<SparklesIcon />} label={t("battle.tabs.spells")} />
+        <ActionTab value="resources" icon={<ListChecksIcon />} label={t("battle.tabs.resources")} />
+        <ActionTab value="items" icon={<BackpackIcon />} label={t("battle.tabs.items")} />
+        <ActionTab value="companions" icon={<PawPrintIcon />} label={`${t("battle.tabs.companions")}${(ctx.state.companions ?? []).length ? ` (${ctx.state.companions.length})` : ""}`} />
+        <ActionTab value="move" icon={<FootprintsIcon />} label={t("battle.tabs.move")} />
       </TabsList>
 
       <TabsContent value="action" className="space-y-3">
-        <Panel title={`Attack action${data.attacksPerAction > 1 ? ` · ${data.attacksPerAction} attacks` : ""}`} icon={<SwordIcon className="size-4 text-[var(--warning)]" />}>
+        <Panel title={data.attacksPerAction > 1 ? t("battle.choices.attackActionN", { count: data.attacksPerAction }) : t("battle.choices.attackAction")} icon={<SwordIcon className="size-4 text-[var(--warning)]" />}>
           <div className="grid gap-2 md:grid-cols-2 3xl:grid-cols-3">
             {[...model.weapons.filter((w) => w.equipped !== false), ...model.offHand.filter((w) => w.equipped !== false && model.offHandAction[w.name] === "Attack"), model.unarmed].map((w) => (
               <WeaponCard key={`${w.name}|${w.mode ?? ""}`} ctx={ctx} weapon={w} slot="Attack" attacks={w.mode === "Off hand" ? 1 : data.attacksPerAction} />
@@ -1213,27 +1234,27 @@ function Choices({ ctx, speed }: { ctx: Ctx; speed: number }) {
             </details>
           )}
           <p className="mt-2 text-sm text-muted-foreground">Grapple or shove: {model.grapple}</p>
-          {bySlot("Attack").length > 0 && <FeatureList ctx={ctx} features={bySlot("Attack")} note="Part of the Attack action" />}
+          {bySlot("Attack").length > 0 && <FeatureList ctx={ctx} features={bySlot("Attack")} note={t("battle.choices.partOfAttack")} />}
         </Panel>
         {spellsBy("Action").length > 0 && (
-          <Panel title="Cast a spell" icon={<ZapIcon className="size-4 text-[var(--info)]" />}>
+          <Panel title={t("battle.choices.castSpell")} icon={<ZapIcon className="size-4 text-[var(--info)]" />}>
             <SpellList ctx={ctx} spells={spellsBy("Action")} />
           </Panel>
         )}
         {bySlot("Action").length > 0 && (
-          <Panel title="Your features" icon={<SparklesIcon className="size-4 text-[var(--warning)]" />}>
+          <Panel title={t("battle.choices.yourFeatures")} icon={<SparklesIcon className="size-4 text-[var(--warning)]" />}>
             <FeatureList ctx={ctx} features={bySlot("Action")} />
           </Panel>
         )}
         {itemUsesFor("Action")}
-        <Panel title="Every creature can" icon={<ShieldIcon className="size-4 text-muted-foreground" />}>
+        <Panel title={t("battle.choices.everyCreature")} icon={<ShieldIcon className="size-4 text-muted-foreground" />}>
           <StandardList ctx={ctx} />
         </Panel>
       </TabsContent>
 
       <TabsContent value="bonus" className="space-y-3">
         {model.offHand.some((w) => w.equipped !== false && model.offHandAction[w.name] !== "Attack") && (
-          <Panel title="Two-weapon fighting" icon={<SwordIcon className="size-4 text-[var(--warning)]" />}>
+          <Panel title={t("battle.choices.twoWeapon")} icon={<SwordIcon className="size-4 text-[var(--warning)]" />}>
             <p className="mb-2 text-sm text-muted-foreground">After attacking with a light melee weapon, attack with the other one as a bonus action{model.edition === "2024" ? " (with the Nick mastery it is part of the Attack action instead)" : ""}. No ability modifier to its damage unless it is negative or you have the Two-Weapon Fighting style.</p>
             <div className="grid gap-2 md:grid-cols-2">
               {model.offHand.filter((w) => w.equipped !== false && model.offHandAction[w.name] !== "Attack").map((w) => (
@@ -1242,13 +1263,13 @@ function Choices({ ctx, speed }: { ctx: Ctx; speed: number }) {
             </div>
           </Panel>
         )}
-        <SlotSection ctx={ctx} features={bySlot("Bonus Action")} spells={spellsBy("Bonus Action")} empty="Nothing on the sheet uses a bonus action. Some spells and features may still give you one." />
+        <SlotSection ctx={ctx} features={bySlot("Bonus Action")} spells={spellsBy("Bonus Action")} empty={t("battle.choices.noBonus")} />
         {itemUsesFor("Bonus Action")}
       </TabsContent>
 
       <TabsContent value="reaction" className="space-y-3">
-        <Panel title="Opportunity attack" icon={<SwordIcon className="size-4 text-[var(--warning)]" />}>
-          <p className="mb-2 text-sm text-muted-foreground">When a creature you can see leaves your reach, make one melee attack against it.</p>
+        <Panel title={t("battle.choices.opportunity")} icon={<SwordIcon className="size-4 text-[var(--warning)]" />}>
+          <p className="mb-2 text-sm text-muted-foreground">{t("battle.choices.opportunityText")}</p>
           {model.opportunity && <WeaponCard ctx={ctx} weapon={model.opportunity} slot="Reaction" attacks={1} />}
         </Panel>
         <SlotSection ctx={ctx} features={bySlot("Reaction")} spells={spellsBy("Reaction")} empty="" />
@@ -1258,9 +1279,9 @@ function Choices({ ctx, speed }: { ctx: Ctx; speed: number }) {
       <TabsContent value="spells" className="space-y-3">
         <SlotsPanel ctx={ctx} />
         {ctx.magicState && ctx.casters.some((c) => c.prepares) && (
-          <Panel title="Prepare spells" icon={<ListChecksIcon className="size-4 text-[var(--info)]" />}>
+          <Panel title={t("battle.choices.prepare")} icon={<ListChecksIcon className="size-4 text-[var(--info)]" />}>
             <details open={ctx.casters.filter((c) => c.prepares).every((c) => (ctx.magicState!.prepared[c.name] ?? []).length === 0) || undefined}>
-              <summary className="cursor-pointer text-sm text-muted-foreground">Change what you have prepared (after a long rest). The same as the Magic tab.</summary>
+              <summary className="cursor-pointer text-sm text-muted-foreground">{t("battle.choices.prepareHint")}</summary>
               <div className="mt-3">
                 <PrepareSpells casters={ctx.casters} magic={ctx.magicState} onChange={ctx.updateMagic} />
               </div>
@@ -1269,10 +1290,10 @@ function Choices({ ctx, speed }: { ctx: Ctx; speed: number }) {
         )}
         {model.spells.length === 0 ? (
           <Panel>
-            <p className="text-sm text-muted-foreground">{data.name} has no spells.</p>
+            <p className="text-sm text-muted-foreground">{t("battle.choices.noSpells", { name: data.name })}</p>
           </Panel>
         ) : (
-          <Panel title="Spells" icon={<ZapIcon className="size-4 text-[var(--info)]" />}>
+          <Panel title={t("battle.tabs.spells")} icon={<ZapIcon className="size-4 text-[var(--info)]" />}>
             <SpellList ctx={ctx} spells={model.spells} grouped />
           </Panel>
         )}
@@ -1280,8 +1301,8 @@ function Choices({ ctx, speed }: { ctx: Ctx; speed: number }) {
 
       <TabsContent value="resources" className="space-y-3">
         <SlotsPanel ctx={ctx} />
-        <Panel title="Limited uses" icon={<SparklesIcon className="size-4 text-[var(--warning)]" />}>
-          {limited.length === 0 ? <p className="text-sm text-muted-foreground">No features with limited uses.</p> : <FeatureList ctx={ctx} features={limited} />}
+        <Panel title={t("battle.choices.limited")} icon={<SparklesIcon className="size-4 text-[var(--warning)]" />}>
+          {limited.length === 0 ? <p className="text-sm text-muted-foreground">{t("battle.choices.noLimited")}</p> : <FeatureList ctx={ctx} features={limited} />}
           <div className="mt-2">
             <AddResource data={data} features={model.features} onSave={(r) => ctx.updateCombat((c) => saveResource(c, r))} />
           </div>
@@ -1307,18 +1328,18 @@ function Choices({ ctx, speed }: { ctx: Ctx; speed: number }) {
       </TabsContent>
 
       <TabsContent value="move" className="space-y-3">
-        <Panel title="Movement" icon={<FootprintsIcon className="size-4 text-muted-foreground" />}>
+        <Panel title={t("battle.choices.movement")} icon={<FootprintsIcon className="size-4 text-muted-foreground" />}>
           <ul className="space-y-1 text-sm text-muted-foreground">
-            <li>Walk {u.distance(speed)}{data.speeds.fly ? `, fly ${u.distance(data.speeds.fly)}` : ""}{data.speeds.climb ? `, climb ${u.distance(data.speeds.climb)}` : ""}{data.speeds.swim ? `, swim ${u.distance(data.speeds.swim)}` : ""}. You can split it before and after your action.</li>
-            <li>Standing up from prone costs half your speed ({u.distance(Math.floor(speed / 2))}); dropping prone is free.</li>
-            <li>Difficult terrain costs 1 extra foot per foot. Climbing or swimming without a speed for it costs the same.</li>
-            <li>The Dash action adds your speed again (+{u.distance(speed)}).</li>
+            <li>{t("battle.choices.walk", { speeds: [t("battle.choices.walkSpeed", { d: u.distance(speed) }), data.speeds.fly && t("vitals.fly", { n: u.distance(data.speeds.fly) }), data.speeds.climb && t("vitals.climb", { n: u.distance(data.speeds.climb) }), data.speeds.swim && t("vitals.swim", { n: u.distance(data.speeds.swim) })].filter(Boolean).join(", ") })}</li>
+            <li>{t("battle.choices.standUp", { d: u.distance(Math.floor(speed / 2)) })}</li>
+            <li>{t("battle.choices.difficult")}</li>
+            <li>{t("battle.choices.dash", { d: u.distance(speed) })}</li>
           </ul>
         </Panel>
-        <Panel title="Free on your turn" icon={<SparklesIcon className="size-4 text-muted-foreground" />}>
+        <Panel title={t("battle.choices.free")} icon={<SparklesIcon className="size-4 text-muted-foreground" />}>
           <ul className="space-y-1 text-sm text-muted-foreground">
-            <li>One object interaction: draw or stow a weapon, open a door, pick up an item.</li>
-            <li>Speak a few words, gesture.</li>
+            <li>{t("battle.choices.object")}</li>
+            <li>{t("battle.choices.speak")}</li>
             {model.features.filter((f) => f.slot === "Other" && /\bfree\b|no action required/i.test(f.text)).map((f) => (
               <li key={f.title}>
                 <span className="font-semibold">{f.title}.</span> {f.text.slice(0, 200)}
@@ -1333,16 +1354,17 @@ function Choices({ ctx, speed }: { ctx: Ctx; speed: number }) {
 }
 
 function SlotSection({ ctx, features, spells, empty }: { ctx: Ctx; features: BattleFeature[]; spells: BattleSpell[]; empty: string }) {
+  const { t } = useTranslation();
   if (features.length === 0 && spells.length === 0) return empty ? <Panel><p className="text-sm text-muted-foreground">{empty}</p></Panel> : null;
   return (
     <>
       {features.length > 0 && (
-        <Panel title="Your features" icon={<SparklesIcon className="size-4 text-[var(--warning)]" />}>
+        <Panel title={t("battle.choices.yourFeatures")} icon={<SparklesIcon className="size-4 text-[var(--warning)]" />}>
           <FeatureList ctx={ctx} features={features} />
         </Panel>
       )}
       {spells.length > 0 && (
-        <Panel title="Spells" icon={<ZapIcon className="size-4 text-[var(--info)]" />}>
+        <Panel title={t("battle.tabs.spells")} icon={<ZapIcon className="size-4 text-[var(--info)]" />}>
           <SpellList ctx={ctx} spells={spells} />
         </Panel>
       )}
@@ -1352,6 +1374,7 @@ function SlotSection({ ctx, features, spells, empty }: { ctx: Ctx; features: Bat
 
 function WeaponCard({ ctx, weapon, slot, attacks }: { ctx: Ctx; weapon: WeaponAttack; slot: Slot; attacks: number }) {
   const u = useUnits();
+  const { t } = useTranslation();
   const lookup = useLoreLookup();
   const bonus = weapon.bonus - ctx.d20Penalty + ctx.fx.attackBonus;
   const roll = ctx.rollFor(weapon.melee);
@@ -1388,28 +1411,28 @@ function WeaponCard({ ctx, weapon, slot, attacks }: { ctx: Ctx; weapon: WeaponAt
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <Peek label={`${weapon.name}: what it does`} className="truncate font-semibold text-foreground" content={() => <WeaponInfo weapon={weapon} itemKey={itemKey} mastery={weapon.masteryKnown ?? ctx.model.hasWeaponMastery} />}>
+            <Peek label={t("battle.whatItDoes", { name: weapon.name })} className="truncate font-semibold text-foreground" content={() => <WeaponInfo weapon={weapon} itemKey={itemKey} mastery={weapon.masteryKnown ?? ctx.model.hasWeaponMastery} />}>
               {weapon.name}
             </Peek>
-            {weapon.mode && <Chip tone={weapon.current ? "gold" : "neutral"}>{weapon.mode}{weapon.current ? " · held now" : ""}</Chip>}
+            {weapon.mode && <Chip tone={weapon.current ? "gold" : "neutral"}>{weapon.mode}{weapon.current ? ` · ${t("battle.weaponCard.heldNow")}` : ""}</Chip>}
           </div>
           <div className="text-sm text-muted-foreground">{u.range(weapon.range)}{weapon.properties.length ? ` · ${weapon.properties.join(", ")}` : ""}</div>
         </div>
         <Button size="sm" variant="secondary" className="h-9 min-w-16 sm:h-7" disabled={(ctx.incapacitated && slot !== "Reaction") || spent} onClick={() => ctx.use(slot)}>
-          Use
+          {t("battle.use")}
         </Button>
       </div>
       <div className="mt-2 grid grid-cols-4 gap-1.5 text-center">
-        <Mini label="To hit" value={`${signed(bonus)}${ctx.fx.die ? `${ctx.fx.die.sign > 0 ? "+" : "−"}1d${ctx.fx.die.sides}` : ""}`} sub={ctx.fx.die ? ctx.fx.dieFrom : undefined} />
-        <Mini label="Damage" value={`${formatRoll(weapon.roll, false)}${on.map((p) => `+${formatRoll(p.roll, false)}`).join("")}`} sub={`${+avg.toFixed(1)} avg · ${lo}–${hi}${on.length ? "+" : ""}`} />
-        <Mini label="Critical" value={formatRoll(critical(weapon.roll), false)} sub={`${+critAvg.toFixed(1)} avg`} />
-        <Mini label={`vs AC ${ctx.targetAc}`} value={percent(hit)} sub={`${expected.toFixed(1)} dmg/attack`} />
+        <Mini label={t("battle.weaponCard.toHit")} value={`${signed(bonus)}${ctx.fx.die ? `${ctx.fx.die.sign > 0 ? "+" : "−"}1d${ctx.fx.die.sides}` : ""}`} sub={ctx.fx.die ? ctx.fx.dieFrom : undefined} />
+        <Mini label={t("battle.weaponCard.damage")} value={`${formatRoll(weapon.roll, false)}${on.map((p) => `+${formatRoll(p.roll, false)}`).join("")}`} sub={`${t("battle.weaponCard.avg", { n: +avg.toFixed(1) })} · ${lo}–${hi}${on.length ? "+" : ""}`} />
+        <Mini label={t("battle.weaponCard.critical")} value={formatRoll(critical(weapon.roll), false)} sub={t("battle.weaponCard.avg", { n: +critAvg.toFixed(1) })} />
+        <Mini label={t("battle.weaponCard.vsAc", { ac: ctx.targetAc })} value={percent(hit)} sub={t("battle.weaponCard.perAttack", { n: expected.toFixed(1) })} />
       </div>
       <RollNote roll={roll} />
       <p className="mt-1.5 text-sm text-muted-foreground">
         {weapon.roll.type}
-        {attacks > 1 ? ` · ${attacks} attacks: about ${(expected * attacks).toFixed(1)} damage per Attack action` : ""}
-        {crit > 0.05 ? ` · critical ${percent(crit)}` : ""}
+        {attacks > 1 ? ` · ${t("battle.weaponCard.perAction", { count: attacks, n: (expected * attacks).toFixed(1) })}` : ""}
+        {crit > 0.05 ? ` · ${t("battle.weaponCard.critChance", { p: percent(crit) })}` : ""}
       </p>
       {on.map((p) => (
         <p key={p.id} className="mt-1 text-sm text-destructive">
@@ -1423,7 +1446,7 @@ function WeaponCard({ ctx, weapon, slot, attacks }: { ctx: Ctx; weapon: WeaponAt
       ))}
       {(weapon.masteryKnown ?? ctx.model.hasWeaponMastery) && weapon.properties.filter((p) => MASTERY[p]).map((p) => (
         <p key={p} className="mt-1 text-sm text-[var(--warning)]">
-          <span className="font-semibold">Mastery: {p}.</span> {MASTERY[p]}
+          <span className="font-semibold">{t("battle.weaponCard.masteryOf", { name: p })}</span> {MASTERY[p]}
         </p>
       ))}
     </div>
@@ -1441,8 +1464,9 @@ function Mini({ label, value, sub }: { label: string; value: ReactNode; sub?: Re
 }
 
 function UsePips({ max, spent }: { max: number; spent: number }) {
+  const { t } = useTranslation();
   return (
-    <span className="inline-flex gap-0.5" role="img" aria-label={`${max - spent} of ${max} left`}>
+    <span className="inline-flex gap-0.5" role="img" aria-label={t("battle.pipsLeft", { left: max - spent, max })}>
       {Array.from({ length: Math.min(max, 20) }, (_, i) => (
         <span key={i} className={cn("size-2.5 rotate-45 border border-amber-300/60", i < max - spent ? "bg-amber-300" : "bg-transparent")} />
       ))}
@@ -1450,7 +1474,7 @@ function UsePips({ max, spent }: { max: number; spent: number }) {
   );
 }
 
-const RECHARGE: Record<string, string> = { turn: "per turn", short: "per short rest", long: "per long rest", rage: "per Rage", dawn: "per day (dawn)", never: "until undone" };
+const RECHARGE_IDS = ["turn", "short", "long", "rage", "dawn", "never"] as const;
 
 function FeatureList({ ctx, features, note }: { ctx: Ctx; features: BattleFeature[]; note?: string }) {
   return (
@@ -1464,6 +1488,7 @@ function FeatureList({ ctx, features, note }: { ctx: Ctx; features: BattleFeatur
 }
 
 function FeatureItem({ ctx, f }: { ctx: Ctx; f: BattleFeature }) {
+  const { t } = useTranslation();
   const u = f.parsedUsage;
   const pool = u?.kind === "pool" ? findPool(ctx.model.features, u.pool) : undefined;
   const counted = u?.kind === "count" ? u : pool?.parsedUsage?.kind === "count" ? pool.parsedUsage : null;
@@ -1480,25 +1505,25 @@ function FeatureItem({ ctx, f }: { ctx: Ctx; f: BattleFeature }) {
   return (
     <li className="rounded-lg border border-border bg-muted p-2.5">
       <div className="flex flex-wrap items-center gap-2">
-        <Peek label={`${f.title}: what it does`} className="font-semibold text-foreground" content={() => <FeatureInfo f={f} />}>
+        <Peek label={t("battle.whatItDoes", { name: f.title })} className="font-semibold text-foreground" content={() => <FeatureInfo f={f} />}>
           {f.title}
         </Peek>
         {f.slot !== "Other" && <Chip>{f.slot}</Chip>}
-        {u?.kind === "pool" && <Chip tone="gold">uses {f.cost > 1 ? `${f.cost} ` : ""}{u.pool}</Chip>}
+        {u?.kind === "pool" && <Chip tone="gold">{t("battle.feature.usesPool", { cost: f.cost > 1 ? `${f.cost} ` : "", pool: u.pool })}</Chip>}
         {f.dice && <Chip tone="blue">{f.dice}</Chip>}
         {counted && (
           <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
-            <UsePips max={counted.max} spent={spent} /> {left}/{counted.max} {RECHARGE[counted.recharge]}
-            {regainOne ? " (one back per short rest)" : ""}
+            <UsePips max={counted.max} spent={spent} /> {left}/{counted.max} {RECHARGE_IDS.includes(counted.recharge) ? t(`battle.recharge.${counted.recharge}`) : counted.recharge}
+            {regainOne ? ` ${t("battle.feature.oneBack")}` : ""}
           </span>
         )}
         <span className="flex-1" />
         {many && (
-          <Input inputMode="numeric" aria-label={`How much ${f.title} spends`} value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))} className="h-9 w-14 border-border bg-muted text-center text-foreground sm:h-7" />
+          <Input inputMode="numeric" aria-label={t("battle.feature.howMuch", { name: f.title })} value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))} className="h-9 w-14 border-border bg-muted text-center text-foreground sm:h-7" />
         )}
         {(counted || f.slot !== "Other") && (
           <Button size="sm" variant="secondary" className="h-9 min-w-16 sm:h-7" disabled={!!blocked || (left !== null && left < (many ? n : 1))} onClick={() => ctx.spendFeature(f, many ? n : 1)}>
-            {many ? "Spend" : "Use"}
+            {many ? t("battle.spend") : t("battle.use")}
           </Button>
         )}
         {f.resource && (
@@ -1515,7 +1540,7 @@ function FeatureItem({ ctx, f }: { ctx: Ctx; f: BattleFeature }) {
         )}
         {counted && spent > 0 && owner && (
           <Button size="sm" variant="ghost" className="h-9 text-muted-foreground sm:h-7" onClick={() => ctx.updateCombat((c) => ({ ...c, uses: { ...c.uses, [owner]: Math.max(0, (c.uses[owner] ?? 0) - (many ? n : 1)) } }))}>
-            <Undo2Icon /> Undo
+            <Undo2Icon /> {t("battle.undo")}
           </Button>
         )}
       </div>
@@ -1525,6 +1550,7 @@ function FeatureItem({ ctx, f }: { ctx: Ctx; f: BattleFeature }) {
 }
 
 function StandardList({ ctx }: { ctx: Ctx }) {
+  const { t } = useTranslation();
   const lookup = useLoreLookup();
   return (
     <ul className="grid gap-2 sm:grid-cols-2 3xl:grid-cols-3">
@@ -1537,7 +1563,7 @@ function StandardList({ ctx }: { ctx: Ctx }) {
               <p className="text-sm text-muted-foreground">{a.text}</p>
             </div>
             <Button size="sm" variant="ghost" className="h-7 text-muted-foreground" disabled={ctx.turn.action || ctx.incapacitated} onClick={() => ctx.use("Action")}>
-              Use
+              {t("battle.use")}
             </Button>
           </li>
         );
@@ -1547,23 +1573,25 @@ function StandardList({ ctx }: { ctx: Ctx }) {
 }
 
 function SlotsPanel({ ctx }: { ctx: Ctx }) {
+  const { t } = useTranslation();
+  const ordinal = useOrdinal();
   const levels = Object.keys(ctx.slotTotals).map(Number).sort((a, b) => a - b);
   if (levels.length === 0 && !ctx.pact) return null;
   return (
-    <Panel title="Spell slots" icon={<ZapIcon className="size-4 text-[var(--info)]" />}>
+    <Panel title={t("battle.slots.title")} icon={<ZapIcon className="size-4 text-[var(--info)]" />}>
       <div className="flex flex-wrap gap-3">
         {levels.map((level) => {
           const total = ctx.slotTotals[level];
           const left = ctx.slotsLeft(level);
           return (
             <div key={level} className="rounded-lg border border-border bg-muted px-2.5 py-1.5">
-              <div className="text-sm uppercase tracking-wider text-muted-foreground">{ordinal(level)} level</div>
+              <div className="text-sm uppercase tracking-wider text-muted-foreground">{t("battle.slots.level", { level: ordinal(level) })}</div>
               <div className="mt-1 flex gap-1">
                 {Array.from({ length: total }, (_, i) => (
                   <button
                     key={i}
                     type="button"
-                    aria-label={i < left ? `Spend a ${ordinal(level)}-level slot` : `Get back a ${ordinal(level)}-level slot`}
+                    aria-label={i < left ? t("battle.slots.spend", { level: ordinal(level) }) : t("battle.slots.getBack", { level: ordinal(level) })}
                     onClick={() => ctx.updateMagic((m) => (i < left ? expendSlot(m, level, total) : restoreSlot(m, level)))}
                     className={cn("size-4 rounded-full border border-sky-300/60", i < left ? "bg-sky-400" : "bg-transparent")}
                   />
@@ -1574,13 +1602,13 @@ function SlotsPanel({ ctx }: { ctx: Ctx }) {
         })}
         {ctx.pact && (
           <div className="rounded-lg border border-violet-300/30 bg-muted px-2.5 py-1.5">
-            <div className="text-sm uppercase tracking-wider text-muted-foreground">Pact slots · {ordinal(ctx.pact.level)} level · short rest</div>
+            <div className="text-sm uppercase tracking-wider text-muted-foreground">{t("battle.slots.pact", { level: ordinal(ctx.pact.level) })}</div>
             <div className="mt-1 flex gap-1">
               {Array.from({ length: ctx.pact.count }, (_, i) => (
                 <button
                   key={i}
                   type="button"
-                  aria-label={i < ctx.pactLeft ? "Spend a pact slot" : "Get back a pact slot"}
+                  aria-label={i < ctx.pactLeft ? t("battle.slots.spendPact") : t("battle.slots.getBackPact")}
                   onClick={() => ctx.updateMagic((m) => setPactSpent(m, m.expendedPactSlots + (i < ctx.pactLeft ? 1 : -1), ctx.pact!.count))}
                   className={cn("size-4 rounded-full border border-violet-300/60", i < ctx.pactLeft ? "bg-violet-400" : "bg-transparent")}
                 />
@@ -1589,12 +1617,14 @@ function SlotsPanel({ ctx }: { ctx: Ctx }) {
           </div>
         )}
       </div>
-      <p className="mt-2 text-sm text-muted-foreground">The same slots as the Magic tab: spending one here spends it there.</p>
+      <p className="mt-2 text-sm text-muted-foreground">{t("battle.slots.shared")}</p>
     </Panel>
   );
 }
 
 function SpellList({ ctx, spells, grouped }: { ctx: Ctx; spells: BattleSpell[]; grouped?: boolean }) {
+  const { t } = useTranslation();
+  const ordinal = useOrdinal();
   const all = [...spells].sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
   if (!grouped) return <div className="grid gap-2 md:grid-cols-2 3xl:grid-cols-3">{all.map((s) => <SpellCard key={`${s.name}|${s.level}|${s.origin}|${s.item?.entryId ?? ""}`} ctx={ctx} spell={s} />)}</div>;
   // spells the character has but cannot cast now (a wizard's unprepared spellbook) go last, folded away
@@ -1607,7 +1637,7 @@ function SpellList({ ctx, spells, grouped }: { ctx: Ctx; spells: BattleSpell[]; 
     <div className="flex flex-col gap-4">
       {resting.length > 0 && (
         <details className="order-last rounded-lg border border-dashed border-border p-2">
-          <summary className="cursor-pointer text-sm font-semibold uppercase tracking-wider text-muted-foreground">Not prepared ({resting.length}): prepare them above, or cast one anyway</summary>
+          <summary className="cursor-pointer text-sm font-semibold uppercase tracking-wider text-muted-foreground">{t("battle.spells.notPrepared", { n: resting.length })}</summary>
           <div className="mt-2 grid gap-2 md:grid-cols-2">
             {resting.map((s) => (
               <SpellCard key={`${s.name}|${s.level}|${s.origin}|${s.item?.entryId ?? ""}`} ctx={ctx} spell={s} />
@@ -1617,7 +1647,7 @@ function SpellList({ ctx, spells, grouped }: { ctx: Ctx; spells: BattleSpell[]; 
       )}
       {levels.map((level) => (
         <div key={level}>
-          <h3 className="mb-1.5 text-sm font-semibold uppercase tracking-wider text-muted-foreground">{level === 0 ? "Cantrips" : `${ordinal(level)} level`}</h3>
+          <h3 className="mb-1.5 text-sm font-semibold uppercase tracking-wider text-muted-foreground">{level === 0 ? t("battle.spells.cantrips") : t("battle.slots.level", { level: ordinal(level) })}</h3>
           <div className="grid gap-2 md:grid-cols-2">
             {sorted.filter((s) => s.level === level).map((s) => (
               <SpellCard key={`${s.name}|${s.level}|${s.origin}|${s.item?.entryId ?? ""}`} ctx={ctx} spell={s} />
@@ -1627,7 +1657,7 @@ function SpellList({ ctx, spells, grouped }: { ctx: Ctx; spells: BattleSpell[]; 
       ))}
       {fromItems.length > 0 && (
         <div>
-          <h3 className="mb-1.5 text-sm font-semibold uppercase tracking-wider text-[var(--info)]">From magic items (their charges)</h3>
+          <h3 className="mb-1.5 text-sm font-semibold uppercase tracking-wider text-[var(--info)]">{t("battle.spells.fromItems")}</h3>
           <div className="grid gap-2 md:grid-cols-2">
             {[...fromItems].sort((a, b) => a.castingName.localeCompare(b.castingName) || a.item!.cost - b.item!.cost).map((s) => (
               <SpellCard key={`${s.name}|${s.level}|${s.origin}|${s.item?.entryId ?? ""}`} ctx={ctx} spell={s} />
@@ -1641,6 +1671,8 @@ function SpellList({ ctx, spells, grouped }: { ctx: Ctx; spells: BattleSpell[]; 
 
 function SpellCard({ ctx, spell }: { ctx: Ctx; spell: BattleSpell }) {
   const u = useUnits();
+  const { t } = useTranslation();
+  const ordinal = useOrdinal();
   const lookup = useLoreLookup();
   const item = ctx.chargedItemOf(spell);
   const chargesLeft = item ? Math.max(0, (item.charges ?? 0) - item.chargesUsed) : 0;
@@ -1679,92 +1711,92 @@ function SpellCard({ ctx, spell }: { ctx: Ctx; spell: BattleSpell }) {
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <div className="font-semibold text-foreground">
-            <Peek label={`${spell.name}: what it does`} content={() => <SpellInfo spell={spell} effect={effect} spellKey={key} />}>
+            <Peek label={t("battle.whatItDoes", { name: spell.name })} content={() => <SpellInfo spell={spell} effect={effect} spellKey={key} />}>
               {spell.name}
             </Peek>
-            {spell.concentration && <span title="Concentration" className="ml-1.5 rounded bg-amber-300/20 px-1 text-sm text-[var(--warning)]">C</span>}
-            {spell.ritual && <span title="Ritual" className="ml-1 rounded bg-muted px-1 text-sm text-muted-foreground">R</span>}
+            {spell.concentration && <span title={t("battle.spell.concentration")} className="ml-1.5 rounded bg-amber-300/20 px-1 text-sm text-[var(--warning)]">C</span>}
+            {spell.ritual && <span title={t("battle.spell.ritual")} className="ml-1 rounded bg-muted px-1 text-sm text-muted-foreground">R</span>}
           </div>
           <div className="text-sm text-muted-foreground">
             {[spell.time, spell.range && u.label(spell.range), spell.duration, spell.components].filter(Boolean).join(" · ")}
           </div>
           {!ready && (
             <div className="text-sm text-[var(--warning)]">
-              Not prepared.{" "}
+              {t("battle.spells.notPreparedShort")}{" "}
               <button type="button" className="underline hover:text-[var(--warning)]" onClick={() => ctx.castAnyway(spell.name)}>
-                Forgot to prepare it? Cast anyway
+                {t("battle.spells.castAnyway")}
               </button>
             </div>
           )}
-          {needsAttunement && <div className="text-sm text-[var(--warning)]">Attune to {item!.name} first (Equipment tab)</div>}
+          {needsAttunement && <div className="text-sm text-[var(--warning)]">{t("battle.page.attuneFirst", { name: item!.name })}</div>}
         </div>
         {spell.item && levels.length > 1 ? (
-          <select aria-label="Charges" value={choice} onChange={(e) => setChoice(e.target.value)} className="h-9 rounded-md sm:h-7 border border-violet-300/40 bg-muted px-1 text-sm text-[var(--info)]">
+          <select aria-label={t("battle.spells.charges")} value={choice} onChange={(e) => setChoice(e.target.value)} className="h-9 rounded-md sm:h-7 border border-violet-300/40 bg-muted px-1 text-sm text-[var(--info)]">
             {levels.map((l) => (
               <option key={l} value={l}>
-                {ordinal(l)}: {chargesFor(spell, l)} of {chargesLeft} charges
+                {t("battle.spells.chargesAt", { level: ordinal(l), n: chargesFor(spell, l), left: chargesLeft })}
               </option>
             ))}
           </select>
         ) : spell.item ? (
           <span className="rounded-md border border-violet-300/40 px-1.5 py-1 text-sm text-[var(--info)]">
-            {chargesFor(spell, castAt) ? `${chargesFor(spell, castAt)} of ${chargesLeft} charges` : "no charge"}
+            {chargesFor(spell, castAt) ? t("battle.spells.chargesOf", { n: chargesFor(spell, castAt), left: chargesLeft }) : t("battle.spells.noCharge")}
           </span>
         ) : item && (
           <span className="rounded-md border border-violet-300/40 px-1.5 py-1 text-sm text-[var(--info)]">
-            {item.name}: {Math.max(0, (item.charges ?? 0) - item.chargesUsed)} charges
+            {t("battle.spells.itemCharges", { name: item.name, n: Math.max(0, (item.charges ?? 0) - item.chargesUsed) })}
           </span>
         )}
         {spell.level > 0 && !item && (
-          <select aria-label="Cast with" value={choice} onChange={(e) => setChoice(e.target.value)} className="h-9 rounded-md sm:h-7 border border-border bg-muted px-1 text-sm text-foreground">
+          <select aria-label={t("battle.spells.castWith")} value={choice} onChange={(e) => setChoice(e.target.value)} className="h-9 rounded-md sm:h-7 border border-border bg-muted px-1 text-sm text-foreground">
             {levels.map((l) => (
               <option key={l} value={l}>
-                {ordinal(l)} ({ctx.slotsLeft(l)} left)
+                {t("battle.spells.slotLeft", { level: ordinal(l), n: ctx.slotsLeft(l) })}
               </option>
             ))}
-            {pactUsable && <option value="pact">Pact {ordinal(ctx.pact!.level)} ({ctx.pactLeft} left)</option>}
+            {pactUsable && <option value="pact">{t("battle.spells.pactLeft", { level: ordinal(ctx.pact!.level), n: ctx.pactLeft })}</option>}
           </select>
         )}
         <Button size="sm" className="h-9 min-w-16 bg-primary text-primary-foreground hover:bg-primary/90 sm:h-7" disabled={!ready || noSlot || spent || blocked || needsAttunement} onClick={() => ctx.cast(spell, castAt, usePact)}>
-          Cast
+          {t("battle.spells.cast")}
         </Button>
       </div>
       <div className="mt-2 flex flex-wrap gap-1.5 text-sm">
-        {effect.attack && <Chip tone="gold">{signed(bonus)} {effect.attack} spell attack · {percent(hitChanceWithDie(bonus, ctx.targetAc, attackRollOf.advantage, ctx.fx.die).hit)} vs AC {ctx.targetAc}</Chip>}
-        {effect.save && <Chip tone="gold">DC {spell.saveDc} {effect.save} save{effect.halfOnSave ? " · half on a success" : ""}</Chip>}
+        {effect.attack && <Chip tone="gold">{t("battle.spells.attackChip", { bonus: signed(bonus), kind: effect.attack, p: percent(hitChanceWithDie(bonus, ctx.targetAc, attackRollOf.advantage, ctx.fx.die).hit), ac: ctx.targetAc })}</Chip>}
+        {effect.save && <Chip tone="gold">{t("battle.spells.saveChip", { dc: spell.saveDc, ability: effect.save })}{effect.halfOnSave ? ` · ${t("battle.spells.halfOnSuccess")}` : ""}</Chip>}
         {save && (save.autoFail || save.advantage !== "normal" || save.bonus !== undefined || save.notes.length > 0) && (
           <Chip tone={save.autoFail ? "red" : "blue"}>
             {save.autoFail
               ? save.notes[0]
-              : [save.bonus !== undefined && `fails ${percent(failChanceWith(spell.saveDc, save.bonus, save.advantage))} (its save ${signed(save.bonus)})`, ...save.notes].filter(Boolean).join(" · ")}
+              : [save.bonus !== undefined && t("battle.spells.fails", { p: percent(failChanceWith(spell.saveDc, save.bonus, save.advantage)), bonus: signed(save.bonus) }), ...save.notes].filter(Boolean).join(" · ")}
           </Chip>
         )}
         {effect.damage.map((r) => (
           <Chip key={r.type} tone="red">
             {effect.beams > 1 ? `${effect.beams} × ` : ""}
-            {formatRoll(r)} ({average(r)} avg{effect.attack ? `, crit ${formatRoll(critical(r), false)}` : ""})
+            {formatRoll(r)} ({t("battle.weaponCard.avg", { n: average(r) })}{effect.attack ? `, ${t("battle.spells.crit", { roll: formatRoll(critical(r), false) })}` : ""})
           </Chip>
         ))}
-        {effect.beams > 1 && effect.damage[0] && <Chip>{(effect.beams * average(effect.damage[0])).toFixed(1)} if all hit</Chip>}
-        {effect.healing && <Chip tone="green">Heals {formatRoll(effect.healing, false)} ({average(effect.healing)} avg)</Chip>}
+        {effect.beams > 1 && effect.damage[0] && <Chip>{t("battle.spells.allHit", { n: (effect.beams * average(effect.damage[0])).toFixed(1) })}</Chip>}
+        {effect.healing && <Chip tone="green">{t("battle.spells.heals", { roll: formatRoll(effect.healing, false), avg: average(effect.healing) })}</Chip>}
         {traced && (
           <WhyValue
             characterId={ctx.characterId}
             traceKey={spellTraceKey(spell.name, castAt, "dice")}
-            label={`${spell.name} ${effect.damage.length ? "damage" : "healing"} dice`}
+            label={effect.damage.length ? t("battle.spells.damageDice", { name: spell.name }) : t("battle.spells.healingDice", { name: spell.name })}
             explain={explain}
             shown={traced.dice.reduce((n, d) => n + d.count, 0)}
           />
         )}
-        {effect.temporary && <Chip tone="blue">{formatRoll(effect.temporary, false)} temporary hit points</Chip>}
-        {castAt > spell.level && spell.level > 0 && (effect.upcastDice.length > 0 || effect.upcastHealing.length > 0) && <Chip tone="blue">upcast +{castAt - spell.level} level{castAt - spell.level > 1 ? "s" : ""}</Chip>}
+        {effect.temporary && <Chip tone="blue">{t("battle.spell.temp", { roll: formatRoll(effect.temporary, false) })}</Chip>}
+        {castAt > spell.level && spell.level > 0 && (effect.upcastDice.length > 0 || effect.upcastHealing.length > 0) && <Chip tone="blue">{t("battle.spells.upcast", { count: castAt - spell.level })}</Chip>}
         {spell.damageBonusFrom && <Chip tone="gold">+{spell.damageBonus} {spell.damageBonusFrom}</Chip>}
         <Chip>{spell.castingName ? `${spell.castingName} · ` : ""}{spell.slot === "Other" ? spell.time : spell.slot}</Chip>
       </div>
       {effect.attack && <RollNote roll={attackRollOf} />}
-      {effect.upcastNote && <p className="mt-1.5 text-sm text-[var(--info)]">Higher slot: {effect.upcastNote}</p>}
+      {effect.upcastNote && <p className="mt-1.5 text-sm text-[var(--info)]">{t("battle.spells.higherSlot", { note: effect.upcastNote })}</p>}
       <details className="mt-1.5 text-sm text-muted-foreground">
-        <summary className="cursor-pointer text-muted-foreground">Description</summary>
+        <summary className="cursor-pointer text-muted-foreground">{t("builder.page.description")}</summary>
         <p className="mt-1 whitespace-pre-line">{plainSpellText(spell.description)}</p>
       </details>
     </div>
@@ -1982,41 +2014,43 @@ function KeepStats({ maxHp, ac, passive, state, ready, update }: { maxHp: number
 type TargetPick = { campaignId: string; entryId: string; combatantId: string };
 
 /** Spells that put a condition on their target, offered as a mark after casting. */
-const SPELL_MARKS: Record<string, { condition: string; when: string }> = {
-  "faerie fire": { condition: "Faerie Fire", when: "If it failed its Dexterity save." },
-  "guiding bolt": { condition: "Guiding Bolt", when: "If it hit: the next attack against it has advantage." },
-  hex: { condition: "Hex", when: "Your hits on it deal an extra 1d6 necrotic." },
-  "hunter's mark": { condition: "Hunter's Mark", when: "Your hits on it deal an extra 1d6." },
-  "hunter’s mark": { condition: "Hunter's Mark", when: "Your hits on it deal an extra 1d6." },
-  bane: { condition: "Bane", when: "If it failed its Charisma save." },
-  "hold person": { condition: "Paralyzed", when: "If it failed its Wisdom save." },
-  "hold monster": { condition: "Paralyzed", when: "If it failed its Wisdom save." },
-  web: { condition: "Restrained", when: "If it failed its Dexterity save." },
-  entangle: { condition: "Restrained", when: "If it failed its Strength save." },
-  "ensnaring strike": { condition: "Restrained", when: "If it failed its Strength save." },
-  "cause fear": { condition: "Frightened", when: "If it failed its Wisdom save." },
-  fear: { condition: "Frightened", when: "If it failed its Wisdom save." },
-  "blindness/deafness": { condition: "Blinded", when: "If it failed its Constitution save." },
-  sleep: { condition: "Unconscious", when: "If it fell asleep." },
-  "tasha's hideous laughter": { condition: "Prone", when: "If it failed its Wisdom save (it is Incapacitated too)." },
-  "tasha’s hideous laughter": { condition: "Prone", when: "If it failed its Wisdom save (it is Incapacitated too)." },
-  command: { condition: "Prone", when: "If you commanded it to grovel and it failed its save." },
-  "ray of enfeeblement": { condition: "Poisoned", when: "2024: if it failed its Constitution save." },
-  "color spray": { condition: "Blinded", when: "If it was blinded." },
-  "tidal wave": { condition: "Prone", when: "If it failed its Dexterity save." },
-  thunderwave: { condition: "Prone", when: "Only if a feature knocks it prone." },
+type MarkWhen = "dexSave" | "guidingBolt" | "hex" | "huntersMark" | "chaSave" | "wisSave" | "strSave" | "conSave" | "asleep" | "laughter" | "grovel" | "enfeeblement" | "blinded" | "knockedProne";
+const SPELL_MARKS: Record<string, { condition: string; when: MarkWhen }> = {
+  "faerie fire": { condition: "Faerie Fire", when: "dexSave" },
+  "guiding bolt": { condition: "Guiding Bolt", when: "guidingBolt" },
+  hex: { condition: "Hex", when: "hex" },
+  "hunter's mark": { condition: "Hunter's Mark", when: "huntersMark" },
+  "hunter’s mark": { condition: "Hunter's Mark", when: "huntersMark" },
+  bane: { condition: "Bane", when: "chaSave" },
+  "hold person": { condition: "Paralyzed", when: "wisSave" },
+  "hold monster": { condition: "Paralyzed", when: "wisSave" },
+  web: { condition: "Restrained", when: "dexSave" },
+  entangle: { condition: "Restrained", when: "strSave" },
+  "ensnaring strike": { condition: "Restrained", when: "strSave" },
+  "cause fear": { condition: "Frightened", when: "wisSave" },
+  fear: { condition: "Frightened", when: "wisSave" },
+  "blindness/deafness": { condition: "Blinded", when: "conSave" },
+  sleep: { condition: "Unconscious", when: "asleep" },
+  "tasha's hideous laughter": { condition: "Prone", when: "laughter" },
+  "tasha’s hideous laughter": { condition: "Prone", when: "laughter" },
+  command: { condition: "Prone", when: "grovel" },
+  "ray of enfeeblement": { condition: "Poisoned", when: "enfeeblement" },
+  "color spray": { condition: "Blinded", when: "blinded" },
+  "tidal wave": { condition: "Prone", when: "dexSave" },
+  thunderwave: { condition: "Prone", when: "knockedProne" },
 };
 
 /** Why an attack has advantage or disadvantage, and a critical hit by itself. */
 function RollNote({ roll }: { roll: AttackRoll }) {
+  const { t } = useTranslation();
   if (roll.advantage === "normal" && !roll.for.length && !roll.against.length && !roll.autoCrit && !roll.notes.length) return null;
-  const word = roll.advantage === "advantage" ? "Advantage" : roll.advantage === "disadvantage" ? "Disadvantage" : "Normal roll";
+  const word = roll.advantage === "advantage" ? t("battle.roll.advantage") : roll.advantage === "disadvantage" ? t("battle.roll.disadvantage") : t("battle.roll.normalRoll");
   return (
     <p className={cn("mt-1.5 text-sm", roll.advantage === "advantage" ? "text-[var(--success)]" : roll.advantage === "disadvantage" ? "text-destructive" : "text-muted-foreground")}>
       <span className="font-semibold">{word}</span>
-      {roll.for.length > 0 && ` · for: ${roll.for.join(", ")}`}
-      {roll.against.length > 0 && ` · against: ${roll.against.join(", ")}`}
-      {roll.autoCrit && " · a hit within 5 ft is a critical hit"}
+      {roll.for.length > 0 && ` · ${t("battle.roll.for", { list: roll.for.join(", ") })}`}
+      {roll.against.length > 0 && ` · ${t("battle.roll.against", { list: roll.against.join(", ") })}`}
+      {roll.autoCrit && ` · ${t("battle.roll.autoCrit")}`}
       {roll.notes.length > 0 && ` · ${roll.notes.join(", ")}`}
     </p>
   );
@@ -2044,21 +2078,23 @@ function TargetPanel(p: {
   toggle: (name: string, on: boolean) => void;
   busy: boolean;
 }) {
+  const { t } = useTranslation();
+  const cond = useConditionTerms();
   const value = p.pick ? `${p.pick.campaignId}|${p.pick.entryId}|${p.pick.combatantId}` : "";
   const melee = p.rollFor(true);
   const ranged = p.rollFor(false);
-  const word = (r: AttackRoll) => (r.advantage === "advantage" ? "advantage" : r.advantage === "disadvantage" ? "disadvantage" : "normal");
+  const word = (r: AttackRoll) => (r.advantage === "advantage" ? t("battle.roll.advantageLower") : r.advantage === "disadvantage" ? t("battle.roll.disadvantageLower") : t("battle.roll.normalLower"));
   const myTurn = p.fights.find((f) => f.fight.turn && f.fight.combatants.find((c) => c.id === f.fight.turn)?.characterId === p.me);
   return (
-    <Panel title={p.target ? `Target: ${p.target.name}` : "Target"} icon={<CrosshairIcon className="size-4 text-[var(--warning)]" />}>
+    <Panel title={p.target ? t("battle.target.titleOf", { name: p.target.name }) : t("battle.target.title")} icon={<CrosshairIcon className="size-4 text-[var(--warning)]" />}>
       {p.fights.map((f) => {
         const current = f.fight.combatants.find((c) => c.id === f.fight.turn);
         return (
           <p key={f.entryId} className={cn("mb-2 text-sm", myTurn === f ? "font-semibold text-[var(--warning)]" : "text-muted-foreground")}>
-            {f.campaignName}: {f.title}, round {f.fight.round}
-            {current ? ` · ${myTurn === f ? "your turn!" : `${current.name}'s turn`}` : ""}{" "}
+            {t("battle.target.fight", { campaign: f.campaignName, title: f.title, round: f.fight.round })}
+            {current ? ` · ${myTurn === f ? t("battle.target.yourTurn") : t("battle.target.theirTurn", { name: current.name })}` : ""}{" "}
             <Link to={`/campaigns/${f.campaignId}/fight/${f.entryId}`} className="underline decoration-white/30 hover:text-foreground">
-              order of play
+              {t("battle.target.order")}
             </Link>
           </p>
         );
@@ -2066,7 +2102,7 @@ function TargetPanel(p: {
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {p.fights.length > 0 && (
           <select
-            aria-label="Target"
+            aria-label={t("battle.target.title")}
             value={value}
             onChange={(e) => {
               const [campaignId, entryId, combatantId] = e.target.value.split("|");
@@ -2074,7 +2110,7 @@ function TargetPanel(p: {
             }}
             className="h-7 max-w-64 rounded-md border border-border bg-muted px-1 text-foreground"
           >
-            <option value="">Someone else (describe below)</option>
+            <option value="">{t("battle.target.someoneElse")}</option>
             {p.fights.map((f) => (
               <optgroup key={f.entryId} label={f.title}>
                 {inOrder(f.fight.combatants)
@@ -2090,22 +2126,22 @@ function TargetPanel(p: {
           </select>
         )}
         <label className="flex items-center gap-1.5 text-muted-foreground">
-          AC
+          {t("battle.target.ac")}
           {p.target?.ac != null ? (
             <span className="font-semibold text-foreground">{p.target.ac}</span>
           ) : (
-            <Input aria-label="Target AC" inputMode="numeric" value={p.manualAc} onChange={(e) => p.setManualAc(Math.min(40, Math.max(0, Number(e.target.value.replace(/\D/g, "")) || 0)))} className="h-7 w-14 border-border bg-muted text-center text-foreground" />
+            <Input aria-label={t("battle.target.targetAc")} inputMode="numeric" value={p.manualAc} onChange={(e) => p.setManualAc(Math.min(40, Math.max(0, Number(e.target.value.replace(/\D/g, "")) || 0)))} className="h-7 w-14 border-border bg-muted text-center text-foreground" />
           )}
         </label>
         <label className="flex items-center gap-1.5 text-muted-foreground">
-          <input type="checkbox" checked={p.within5} onChange={(e) => p.setWithin5(e.target.checked)} /> within 5 ft of you (for ranged attacks)
+          <input type="checkbox" checked={p.within5} onChange={(e) => p.setWithin5(e.target.checked)} /> {t("battle.target.within5")}
         </label>
         <span className="flex-1" />
-        <span className="text-muted-foreground">Your own:</span>
-        <div className="flex overflow-hidden rounded-md border border-border" role="group" aria-label="Attack rolls">
+        <span className="text-muted-foreground">{t("battle.target.yourOwn")}</span>
+        <div className="flex overflow-hidden rounded-md border border-border" role="group" aria-label={t("battle.target.attackRolls")}>
           {(["disadvantage", "normal", "advantage"] as const).map((a) => (
             <button key={a} type="button" aria-pressed={p.advantage === a} onClick={() => p.setAdvantage(a)} className={cn("px-2 py-1 capitalize", p.advantage === a ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted")}>
-              {a === "normal" ? "Normal" : a === "advantage" ? "Adv." : "Disadv."}
+              {a === "normal" ? t("battle.roll.normal") : a === "advantage" ? t("battle.roll.adv") : t("battle.roll.disadv")}
             </button>
           ))}
         </div>
@@ -2120,19 +2156,19 @@ function TargetPanel(p: {
               type="button"
               aria-pressed={on}
               disabled={p.busy}
-              title={`${m.note}${by ? ` · marked by ${by}` : ""}`}
+              title={`${m.note}${by ? ` · ${t("battle.target.markedBy", { name: by })}` : ""}`}
               onClick={() => p.toggle(m.name, !on)}
               className={cn("rounded-full border px-2 py-0.5 text-sm", on ? "border-violet-300/70 bg-violet-500/30 text-[var(--info)]" : "border-border text-muted-foreground hover:bg-muted")}
             >
-              {m.name}
+              {cond.name(m.name)}
             </button>
           );
         })}
       </div>
       <p className="mt-2 text-sm text-muted-foreground">
-        Melee: <span className={melee.advantage === "advantage" ? "text-[var(--success)]" : melee.advantage === "disadvantage" ? "text-destructive" : ""}>{word(melee)}</span> · Ranged:{" "}
+        {t("battle.target.melee")} <span className={melee.advantage === "advantage" ? "text-[var(--success)]" : melee.advantage === "disadvantage" ? "text-destructive" : ""}>{word(melee)}</span> · {t("battle.target.ranged")}{" "}
         <span className={ranged.advantage === "advantage" ? "text-[var(--success)]" : ranged.advantage === "disadvantage" ? "text-destructive" : ""}>{word(ranged)}</span>
-        {p.target ? " · marks are shared with the DM and party" : ""}
+        {p.target ? ` · ${t("battle.target.shared")}` : ""}
       </p>
     </Panel>
   );

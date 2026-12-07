@@ -4,6 +4,7 @@
  * Avenger against fiends) add their damage to its attack cards; a potion heals and is used up. Bonuses an item's
  * rules give (AC, saves, ability scores, speed) are already in the character's numbers while it is active.
  */
+import { useTranslation } from "react-i18next";
 import { FlaskConicalIcon, GemIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -35,8 +36,9 @@ export function Items({
   heal: (amount: number) => void;
   markUsed: (slot: "Action" | "Bonus Action") => void;
 }) {
+  const { t } = useTranslation();
   if (items.length === 0) {
-    return <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">No magic items or potions carried. Add them in the builder's Equipment tab.</p>;
+    return <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">{t("battle.items.none")}</p>;
   }
   const active = new Set(state.active ?? []);
   const toggle = (key: string) => update((c) => ({ ...c, active: (c.active ?? []).includes(key) ? (c.active ?? []).filter((k) => k !== key) : [...(c.active ?? []), key] }));
@@ -58,33 +60,33 @@ export function Items({
               {item.rarity && <span className="rounded-full border border-border px-2 py-0.5 text-sm text-muted-foreground">{item.rarity}</span>}
               {item.requiresAttunement && (
                 <span className={cn("rounded-full border px-2 py-0.5 text-sm", item.attuned ? "border-emerald-300/40 text-[var(--success)]" : "border-red-300/40 text-destructive")}>
-                  {item.attuned ? "attuned" : "not attuned"}
+                  {item.attuned ? t("battle.items.attuned") : t("battle.items.notAttuned")}
                 </span>
               )}
             </header>
             <p className="mt-1 text-sm text-muted-foreground">
               {item.bonuses.length > 0
                 ? item.active
-                  ? `Active: ${item.bonuses.join(", ")}, already in your numbers.`
+                  ? t("battle.items.active", { list: item.bonuses.join(", ") })
                   : item.requiresAttunement && !item.attuned
-                    ? `Attune to it (a short rest with it, in the Equipment tab) for ${item.bonuses.join(", ")}.`
-                    : `Equip it in the Equipment tab for ${item.bonuses.join(", ")}.`
+                    ? t("battle.items.attuneFor", { list: item.bonuses.join(", ") })
+                    : t("battle.items.equipFor", { list: item.bonuses.join(", ") })
                 : item.requiresAttunement && !item.attuned
-                  ? "Needs attunement (a short rest with it) before its magic works: attune it in the Equipment tab."
+                  ? t("battle.items.needsAttunement")
                   : item.consumable
-                    ? "Used up when you use it."
-                    : "Its powers are below and in what it does."}
+                    ? t("battle.items.usedUp")
+                    : t("battle.items.powersBelow")}
             </p>
 
             {chargesLeft !== null && item.charges !== null && (
               <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                <span>Charges</span>
+                <span>{t("battle.spells.charges")}</span>
                 <span className="inline-flex gap-0.5">
                   {Array.from({ length: Math.min(item.charges, 30) }, (_, i) => (
                     <button
                       key={i}
                       type="button"
-                      aria-label={i < chargesLeft ? "Spend a charge" : "Get back a charge"}
+                      aria-label={i < chargesLeft ? t("battle.items.spendCharge") : t("battle.items.getBackCharge")}
                       onClick={() => setCharges(item.entryId, i < chargesLeft ? item.chargesUsed + 1 : item.chargesUsed - 1)}
                       className={cn("size-3 rotate-45 border border-violet-300/70", i < chargesLeft ? "bg-violet-400" : "bg-transparent")}
                     />
@@ -98,11 +100,11 @@ export function Items({
 
             {item.spells.length > 0 && (
               <p className="mt-2 text-sm text-[var(--info)]">
-                Casts{" "}
-                {item.spells
-                  .map((s) => `${s.spell.name} (${s.cost ? `${s.cost} charge${s.cost === 1 ? "" : "s"}${s.upcast ? ", more for a higher level" : ""}` : "no charge"}${s.dc ? `, save DC ${s.dc}` : ""})`)
-                  .join(", ")}
-                : cast them from the Spells tab.
+                {t("battle.items.casts", {
+                  list: item.spells
+                    .map((s) => `${s.spell.name} (${s.cost ? `${t("battle.page.charges", { count: s.cost })}${s.upcast ? `, ${t("battle.items.moreHigher")}` : ""}` : t("battle.spells.noCharge")}${s.dc ? `, ${t("battle.items.saveDc", { dc: s.dc })}` : ""})`)
+                    .join(", "),
+                })}
               </p>
             )}
 
@@ -114,30 +116,30 @@ export function Items({
                   return (
                     <li key={p.id} className="flex flex-wrap items-center gap-2 text-sm">
                       <span className="rounded-full border border-red-300/40 bg-red-500/10 px-2 py-0.5 text-destructive">
-                        +{formatRoll(p.roll)} ({average(p.roll)} avg)
+                        +{formatRoll(p.roll)} ({t("battle.weaponCard.avg", { n: average(p.roll) })})
                       </span>
                       <span className="text-muted-foreground">{p.label}</span>
                       <span className="flex-1" />
                       {p.always || p.critOnly ? (
-                        <span className="text-muted-foreground">{p.critOnly ? "added to critical hits" : "always on"}</span>
+                        <span className="text-muted-foreground">{p.critOnly ? t("battle.items.critOnly") : t("battle.items.alwaysOn")}</span>
                       ) : (
                         <Button size="sm" variant={on ? "default" : "secondary"} className={cn("h-7", on && "bg-primary text-primary-foreground hover:bg-primary/90")} aria-pressed={on} onClick={() => toggle(key)}>
-                          {on ? "On" : "Switch on"}
+                          {on ? t("battle.items.on") : t("battle.items.switchOn")}
                         </Button>
                       )}
                     </li>
                   );
                 })}
-                <li className="text-sm text-muted-foreground">Switched-on damage is added to this weapon's attack cards.</li>
+                <li className="text-sm text-muted-foreground">{t("battle.items.switchedOn")}</li>
               </ul>
             )}
 
             {heals && (
               <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
                 <span className="rounded-full border border-emerald-300/40 bg-emerald-400/10 px-2 py-0.5 text-[var(--success)]">
-                  Heals {formatRoll(heals, false)} ({average(heals)} avg)
+                  {t("battle.spells.heals", { roll: formatRoll(heals, false), avg: average(heals) })}
                 </span>
-                <span className="text-muted-foreground">{edition === "2024" ? "Drinking it is a Bonus Action." : "Drinking it is an action."}</span>
+                <span className="text-muted-foreground">{edition === "2024" ? t("battle.items.drinkBonus") : t("battle.items.drinkAction")}</span>
                 <span className="flex-1" />
                 <Button
                   size="sm"
@@ -147,17 +149,17 @@ export function Items({
                     heal(amount);
                     consume(item.entryId);
                     markUsed(edition === "2024" ? "Bonus Action" : "Action");
-                    toast.success(`${item.name}: healed ${amount} hit points`);
+                    toast.success(t("battle.colon", { a: item.name, b: t("battle.items.healed", { n: amount }) }));
                   }}
                 >
-                  Drink (roll)
+                  {t("battle.items.drink")}
                 </Button>
               </div>
             )}
 
             <details className="mt-2 text-sm text-muted-foreground">
-              <summary className="cursor-pointer text-muted-foreground">What it does</summary>
-              <p className="mt-1 whitespace-pre-line">{plainSpellText(item.html) || "No description."}</p>
+              <summary className="cursor-pointer text-muted-foreground">{t("battle.items.whatItDoes")}</summary>
+              <p className="mt-1 whitespace-pre-line">{plainSpellText(item.html) || t("battle.items.noDescription")}</p>
             </details>
           </article>
         );
@@ -248,6 +250,7 @@ function ItemUseRow({
   party: PartyMemberChoice[];
   applyToAlly?: (target: PartyMemberChoice, kind: "heal" | "tempHp", amount: number) => Promise<string>;
 }) {
+  const { t } = useTranslation();
   // whom it is used on: "" is the character itself
   const [on, setOn] = useState("");
   const [sending, setSending] = useState(false);
@@ -271,11 +274,11 @@ function ItemUseRow({
       applyToAlly(target, kind, amount)
         .then((name) => {
           spend();
-          toast.success(`${item.name}: ${name} ${kind === "heal" ? `regains ${amount} hit points` : `gains ${amount} temporary hit points`}`, {
-            description: "It is in their simulator now.",
+          toast.success(t("battle.colon", { a: item.name, b: kind === "heal" ? t("battle.items.allyHeals", { name, n: amount }) : t("battle.items.allyTemp", { name, n: amount }) }), {
+            description: t("battle.items.inTheirSimulator"),
           });
         })
-        .catch((e: Error) => toast.error(`Could not use ${item.name} on ${target.name}`, { description: e.message.includes("403") ? "You can't change this character (its player has a password)." : e.message }))
+        .catch((e: Error) => toast.error(t("battle.items.useOnFailed", { item: item.name, name: target.name }), { description: e.message.includes("403") ? t("battle.items.locked") : e.message }))
         .finally(() => setSending(false));
       return;
     }
@@ -283,13 +286,13 @@ function ItemUseRow({
     if (use.kind === "heal") heal(amount);
     spend();
     const said: Record<ItemUse["kind"], string> = {
-      tempHp: `gained ${amount} temporary hit points`,
-      heal: `healed ${amount} hit points`,
-      saveBonus: `add +${amount} to the saving throw`,
-      reduceDamage: `reduce the damage by ${amount}`,
-      other: "used",
+      tempHp: t("battle.items.gainedTemp", { n: amount }),
+      heal: t("battle.items.healed", { n: amount }),
+      saveBonus: t("battle.items.saveBonus", { n: amount }),
+      reduceDamage: t("battle.items.reduceDamage", { n: amount }),
+      other: t("battle.items.used"),
     };
-    toast.success(`${item.name}: ${said[use.kind]}`, { description: use.kind === "reduceDamage" ? "Tell the DM (or the ally) to take that much less." : undefined });
+    toast.success(t("battle.colon", { a: item.name, b: said[use.kind] }), { description: use.kind === "reduceDamage" ? t("battle.items.tellDm") : undefined });
   }
 
   return (
@@ -297,21 +300,21 @@ function ItemUseRow({
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <div className="font-semibold text-foreground">{item.name}</div>
-          <div className="text-sm text-muted-foreground">{target && use.consumes ? `Give it to ${target.name}: heal` : use.label}</div>
+          <div className="text-sm text-muted-foreground">{target && use.consumes ? t("battle.items.giveTo", { name: target.name }) : use.label}</div>
           <div className="text-sm text-muted-foreground">
-            {use.consumes ? `Used up${item.quantity > 1 ? ` (${item.quantity} left)` : ""}` : use.charges ? `${use.charges} charge${use.charges === 1 ? "" : "s"} · ${left ?? 0} left` : "No charge"}
-            {use.roll ? ` · ${formatRoll(use.roll, false)} (${average(use.roll)} avg)` : ""}
+            {use.consumes ? (item.quantity > 1 ? t("battle.items.usedUpLeft", { n: item.quantity }) : t("battle.items.usedUpShort")) : use.charges ? `${t("battle.page.charges", { count: use.charges })} · ${t("battle.items.left", { n: left ?? 0 })}` : t("battle.items.noChargeCap")}
+            {use.roll ? ` · ${formatRoll(use.roll, false)} (${t("battle.weaponCard.avg", { n: average(use.roll) })})` : ""}
           </div>
           {targets.length > 0 && (
             <label className="mt-1.5 flex items-center gap-1.5 text-sm text-muted-foreground">
-              On
+              {t("battle.items.onWhom")}
               <select
                 value={on}
                 onChange={(e) => setOn(e.target.value)}
                 className="h-6 max-w-[12rem] rounded border border-border bg-muted px-1 text-sm text-foreground"
-                aria-label={`Use ${item.name} on`}
+                aria-label={t("battle.items.useOn", { name: item.name })}
               >
-                <option value="">yourself</option>
+                <option value="">{t("battle.items.yourself")}</option>
                 {targets.map((t) => (
                   <option key={t.key} value={t.key}>
                     {t.name}
@@ -326,10 +329,10 @@ function ItemUseRow({
           size="sm"
           className="h-7 bg-violet-500 text-foreground hover:bg-violet-400"
           disabled={spent || blocked || noCharge || sending}
-          title={noCharge ? "No charges left" : spent ? `Your ${slot.toLowerCase()} is used this turn` : undefined}
+          title={noCharge ? t("battle.items.noChargesLeft") : spent ? t("battle.items.slotUsed", { slot: (slot === "Reaction" ? t("battle.turn.reaction") : slot === "Bonus Action" ? t("battle.turn.bonus") : t("battle.turn.action")).toLowerCase() }) : undefined}
           onClick={onUse}
         >
-          Use
+          {t("battle.use")}
         </Button>
       </div>
       {use.text && <p className="mt-1 text-sm text-muted-foreground">{use.text}</p>}

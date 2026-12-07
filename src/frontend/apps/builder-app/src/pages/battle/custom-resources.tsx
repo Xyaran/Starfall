@@ -5,6 +5,7 @@
  * A tracker with a stable id, a maximum that follows the character and its own recharge is the shape of Forge
  * Character Builder's trackers (MIT); no code is taken from it.
  */
+import { useTranslation } from "react-i18next";
 import { PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { WhyValue } from "@/components/why-value";
@@ -17,20 +18,8 @@ import { newResourceId, RESOURCE_DAMAGE, resourceMax, resourceTraceKey, type Cus
 import { cn } from "@/lib/utils";
 
 const field = "h-9 w-full rounded-md border border-border bg-muted px-2 text-sm text-foreground";
-const MAX_FROM: { value: ResourceMax["from"]; label: string }[] = [
-  { value: "number", label: "A number" },
-  { value: "proficiency", label: "Proficiency bonus" },
-  { value: "ability", label: "An ability modifier" },
-  { value: "level", label: "Character level" },
-  { value: "class-level", label: "A class's level" },
-];
-const RECHARGES: { value: CustomResource["recharge"]; label: string }[] = [
-  { value: "long", label: "A long rest" },
-  { value: "short", label: "A short or long rest" },
-  { value: "dawn", label: "Dawn (a new day)" },
-  { value: "turn", label: "Each turn" },
-  { value: "never", label: "Only when you undo it" },
-];
+const MAX_FROM = ["number", "proficiency", "ability", "level", "class-level"] as const satisfies readonly ResourceMax["from"][];
+const RECHARGES = ["long", "short", "dawn", "turn", "never"] as const satisfies readonly CustomResource["recharge"][];
 const ABILITIES = ["STR", "DEX", "CON", "INT", "WIS", "CHA"];
 
 const blank = (): CustomResource => ({ id: newResourceId(), name: "", max: { from: "number", value: 1 }, recharge: "long", pool: null, cost: 1, effect: null, notes: null });
@@ -63,6 +52,7 @@ export function ResourceDialog({
   onSave: (r: CustomResource) => void;
   onRemove: (id: string) => void;
 }) {
+  const { t } = useTranslation();
   const [r, setR] = useState<CustomResource>(() => resource ?? blank());
   const [pooled, setPooled] = useState(!!resource?.pool);
   const [removing, setRemoving] = useState(false);
@@ -90,19 +80,19 @@ export function ResourceDialog({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{resource ? `Change ${resource.name}` : "Add a resource"}</DialogTitle>
-          <DialogDescription>Uses you count yourself: a homebrew feature, a pool of points, or a switch with an effect. The sheet and the battle view show the same one.</DialogDescription>
+          <DialogTitle>{resource ? t("favorites.change", { name: resource.name }) : t("battle.resources.add")}</DialogTitle>
+          <DialogDescription>{t("battle.resources.description")}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Labelled label="Name" wide>
+          <Labelled label={t("battle.resources.labels.name")} wide>
             <Input value={r.name} onChange={(e) => set({ name: e.target.value })} maxLength={60} autoFocus />
           </Labelled>
           <fieldset className="space-y-1.5 sm:col-span-2">
-            <legend className="text-sm font-medium">Its uses</legend>
+            <legend className="text-sm font-medium">{t("battle.resources.itsUses")}</legend>
             <div className="flex flex-wrap gap-1.5">
               {[
-                { on: false, label: "Its own" },
-                { on: true, label: "Spent from another resource" },
+                { on: false, label: t("battle.resources.own") },
+                { on: true, label: t("battle.resources.pooled") },
               ].map((o) => (
                 <label key={o.label} className={cn("inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-sm", pooled === o.on ? "border-primary/60 bg-primary/10" : "text-muted-foreground")}>
                   <input type="radio" name="uses" className="size-4" checked={pooled === o.on} onChange={() => setPooled(o.on)} />
@@ -113,36 +103,36 @@ export function ResourceDialog({
           </fieldset>
           {pooled ? (
             <>
-              <Labelled label="Spends from">
-                <Input value={r.pool ?? ""} onChange={(e) => set({ pool: e.target.value })} maxLength={100} list="resource-pools" placeholder="e.g. Channel Divinity" />
+              <Labelled label={t("battle.resources.labels.spendsFrom")}>
+                <Input value={r.pool ?? ""} onChange={(e) => set({ pool: e.target.value })} maxLength={100} list="resource-pools" placeholder={t("battle.resources.poolPlaceholder")} />
                 <datalist id="resource-pools">
                   {pools.map((p) => (
                     <option key={p} value={p} />
                   ))}
                 </datalist>
               </Labelled>
-              <Labelled label="Each use costs">
+              <Labelled label={t("battle.resources.labels.eachUseCosts")}>
                 <Input type="number" min={1} max={99} value={r.cost ?? 1} onChange={(e) => set({ cost: Math.min(99, Math.max(1, num(e.target.value, 1))) })} />
               </Labelled>
             </>
           ) : (
             <>
-              <Labelled label="Maximum follows">
+              <Labelled label={t("battle.resources.labels.maxFollows")}>
                 <select className={field} value={r.max.from} onChange={(e) => setMax({ from: e.target.value as ResourceMax["from"] })}>
                   {MAX_FROM.map((m) => (
-                    <option key={m.value} value={m.value}>
-                      {m.label}
+                    <option key={m} value={m}>
+                      {t(`battle.resources.maxFrom.${m}`)}
                     </option>
                   ))}
                 </select>
               </Labelled>
               {r.max.from === "number" && (
-                <Labelled label="Uses">
+                <Labelled label={t("battle.resources.labels.uses")}>
                   <Input type="number" min={0} max={999} value={r.max.value ?? 0} onChange={(e) => setMax({ value: Math.min(999, Math.max(0, num(e.target.value))) })} />
                 </Labelled>
               )}
               {r.max.from === "ability" && (
-                <Labelled label="Ability">
+                <Labelled label={t("battle.resources.labels.ability")}>
                   <select className={field} value={r.max.ability ?? "CHA"} onChange={(e) => setMax({ ability: e.target.value })}>
                     {ABILITIES.map((a) => (
                       <option key={a}>{a}</option>
@@ -151,8 +141,8 @@ export function ResourceDialog({
                 </Labelled>
               )}
               {r.max.from === "class-level" && (
-                <Labelled label="Class">
-                  <Input value={r.max.className ?? ""} onChange={(e) => setMax({ className: e.target.value })} maxLength={60} list="resource-classes" placeholder={classes[0]?.name ?? "e.g. Paladin"} />
+                <Labelled label={t("battle.resources.labels.class")}>
+                  <Input value={r.max.className ?? ""} onChange={(e) => setMax({ className: e.target.value })} maxLength={60} list="resource-classes" placeholder={classes[0]?.name ?? t("battle.resources.classPlaceholder")} />
                   <datalist id="resource-classes">
                     {classes.map((c) => (
                       <option key={c.name} value={c.name} />
@@ -162,47 +152,47 @@ export function ResourceDialog({
               )}
               {r.max.from !== "number" && (
                 <>
-                  <Labelled label="Times">
+                  <Labelled label={t("battle.resources.labels.times")}>
                     <Input type="number" min={1} max={100} value={r.max.times ?? 1} onChange={(e) => setMax({ times: Math.min(100, Math.max(1, num(e.target.value, 1))) })} />
                   </Labelled>
-                  <Labelled label="Plus">
+                  <Labelled label={t("battle.resources.labels.plus")}>
                     <Input type="number" min={-99} max={999} value={r.max.plus ?? 0} onChange={(e) => setMax({ plus: Math.min(999, Math.max(-99, num(e.target.value))) })} />
                   </Labelled>
-                  <Labelled label="At least">
+                  <Labelled label={t("battle.resources.labels.atLeast")}>
                     <Input type="number" min={0} max={999} value={r.max.atLeast ?? ""} onChange={(e) => setMax({ atLeast: e.target.value.trim() === "" ? null : Math.min(999, Math.max(0, num(e.target.value))) })} />
                   </Labelled>
                 </>
               )}
-              <Labelled label="Comes back on">
+              <Labelled label={t("battle.resources.labels.comesBackOn")}>
                 <select className={field} value={r.recharge} onChange={(e) => set({ recharge: e.target.value as CustomResource["recharge"] })}>
                   {RECHARGES.map((x) => (
-                    <option key={x.value} value={x.value}>
-                      {x.label}
+                    <option key={x} value={x}>
+                      {t(`battle.resources.recharges.${x}`)}
                     </option>
                   ))}
                 </select>
               </Labelled>
               <p className="text-sm text-muted-foreground sm:col-span-2" aria-live="polite">
-                Now: {max} use{max === 1 ? "" : "s"}.
+                {t("battle.resources.now", { count: max })}
               </p>
             </>
           )}
           <fieldset className="grid gap-3 rounded-md border p-3 sm:col-span-2 sm:grid-cols-2">
-            <legend className="px-1 text-sm font-medium">While switched on (optional)</legend>
-            <Labelled label="Armor class">
+            <legend className="px-1 text-sm font-medium">{t("battle.resources.whileOn")}</legend>
+            <Labelled label={t("battle.resources.labels.armorClass")}>
               <Input type="number" min={-20} max={20} value={r.effect?.armorClass ?? ""} onChange={(e) => setEffect({ armorClass: Math.min(20, Math.max(-20, num(e.target.value))) || undefined })} />
             </Labelled>
-            <Labelled label="Speed (ft)">
+            <Labelled label={t("battle.resources.labels.speedFt")}>
               <Input type="number" min={-120} max={120} step={5} value={r.effect?.speed ?? ""} onChange={(e) => setEffect({ speed: Math.min(120, Math.max(-120, num(e.target.value))) || undefined })} />
             </Labelled>
-            <Labelled label="Attack rolls">
+            <Labelled label={t("battle.resources.labels.attackRolls")}>
               <Input type="number" min={-20} max={20} value={r.effect?.attackRolls ?? ""} onChange={(e) => setEffect({ attackRolls: Math.min(20, Math.max(-20, num(e.target.value))) || undefined })} />
             </Labelled>
-            <Labelled label="Weapon damage">
-              <Input value={r.effect?.damage ?? ""} onChange={(e) => setEffect({ damage: e.target.value })} maxLength={30} placeholder="e.g. 1d6 fire" aria-invalid={!damageOk} />
+            <Labelled label={t("battle.resources.labels.weaponDamage")}>
+              <Input value={r.effect?.damage ?? ""} onChange={(e) => setEffect({ damage: e.target.value })} maxLength={30} placeholder={t("battle.resources.damagePlaceholder")} aria-invalid={!damageOk} />
             </Labelled>
           </fieldset>
-          <Labelled label="Notes" wide>
+          <Labelled label={t("battle.resources.labels.notes")} wide>
             <textarea className={cn(field, "h-auto py-2")} rows={2} value={r.notes ?? ""} onChange={(e) => set({ notes: e.target.value })} maxLength={500} />
           </Labelled>
         </div>
@@ -210,11 +200,11 @@ export function ResourceDialog({
           {resource ? (
             removing ? (
               <Button variant="destructive" onClick={() => onRemove(resource.id)}>
-                <Trash2Icon /> Remove it and what was spent
+                <Trash2Icon /> {t("battle.resources.removeAll")}
               </Button>
             ) : (
               <Button variant="ghost" onClick={() => setRemoving(true)}>
-                <Trash2Icon /> Remove
+                <Trash2Icon /> {t("favorites.remove")}
               </Button>
             )
           ) : (
@@ -222,10 +212,10 @@ export function ResourceDialog({
           )}
           <div className="flex gap-2">
             <Button variant="outline" onClick={onClose}>
-              Cancel
+              {t("favorites.cancel")}
             </Button>
             <Button disabled={!ready} onClick={save}>
-              {resource ? "Save" : "Add"}
+              {resource ? t("favorites.save") : t("favorites.addShort")}
             </Button>
           </div>
         </DialogFooter>
@@ -236,11 +226,12 @@ export function ResourceDialog({
 
 /** "Add a resource", with its dialog. */
 export function AddResource(props: { data: SheetData; features: BattleFeature[]; onSave: (r: CustomResource) => void }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   return (
     <>
       <Button size="sm" variant="secondary" className="h-9 sm:h-7" onClick={() => setOpen(true)}>
-        <PlusIcon /> Add a resource
+        <PlusIcon /> {t("battle.resources.add")}
       </Button>
       {open && (
         <ResourceDialog
@@ -278,18 +269,19 @@ export function ResourceControls({
   onSave: (r: CustomResource) => void;
   onRemove: (id: string) => void;
 }) {
+  const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
   const r = feature.resource!;
   const counted = feature.parsedUsage?.kind === "count" ? feature.parsedUsage : null;
   return (
     <>
-      {counted && <WhyValue characterId={characterId} traceKey={resourceTraceKey(r.id)} label={`${r.name} maximum uses`} explain={explainResource(data, r)} shown={counted.max} />}
+      {counted && <WhyValue characterId={characterId} traceKey={resourceTraceKey(r.id)} label={t("play.maxUses", { name: r.name })} explain={explainResource(data, r)} shown={counted.max} />}
       {r.effect && (
-        <Button size="sm" variant={effectOn ? "default" : "secondary"} className="h-9 sm:h-7" aria-pressed={effectOn} aria-label={`${r.name}: ${effectOn ? "on" : "switch on"}`} onClick={() => onSwitch(!effectOn)}>
-          {effectOn ? "On" : "Switch on"}
+        <Button size="sm" variant={effectOn ? "default" : "secondary"} className="h-9 sm:h-7" aria-pressed={effectOn} aria-label={t("battle.colon", { a: r.name, b: effectOn ? t("battle.items.on") : t("battle.items.switchOn") })} onClick={() => onSwitch(!effectOn)}>
+          {effectOn ? t("battle.items.on") : t("battle.items.switchOn")}
         </Button>
       )}
-      <Button size="sm" variant="ghost" className="h-9 text-muted-foreground sm:h-7" aria-label={`Change ${r.name}`} onClick={() => setEditing(true)}>
+      <Button size="sm" variant="ghost" className="h-9 text-muted-foreground sm:h-7" aria-label={t("favorites.change", { name: r.name })} onClick={() => setEditing(true)}>
         <PencilIcon />
       </Button>
       {editing && (
