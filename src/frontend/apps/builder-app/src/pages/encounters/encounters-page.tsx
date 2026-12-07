@@ -6,6 +6,7 @@
  * - Monster CR: the 2014 Dungeon Master's Guide's method for a quick stat block or a homebrew monster.
  * - Magic items: any characters' levels with the magic items they carry (the estimate, not a book rule).
  */
+import { useTranslation } from "react-i18next";
 import { ExternalLinkIcon, PlusIcon, SwordsIcon, UsersIcon } from "lucide-react";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -27,12 +28,13 @@ import { UnlockCampaign } from "../campaigns/campaign-dialogs";
 import { EncounterDifficulty } from "../campaigns/encounter-difficulty";
 import { useFightAdders } from "../campaigns/fight-adders";
 import { ItemEstimateList, ItemWeights } from "../campaigns/item-estimate";
-import { ESTIMATE_NOTE, useItemEstimate } from "../campaigns/use-item-estimate";
+import { useItemEstimate } from "../campaigns/use-item-estimate";
 
 const TABS = ["fight", "monster", "items"] as const;
 const select = "h-9 max-w-full rounded-md border bg-background px-2 text-sm";
 
 export function EncountersPage() {
+  const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const tab = (TABS as readonly string[]).includes(params.get("tab") ?? "") ? params.get("tab")! : "fight";
   const [art, setArt] = useState(ENCOUNTER_ART);
@@ -47,22 +49,21 @@ export function EncountersPage() {
         />
         <div className="absolute inset-0 bg-linear-to-r from-black/85 via-black/60 to-black/10" />
         <div className="relative max-w-2xl space-y-2 px-5 py-8 text-white sm:px-8 sm:py-12">
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-white/75">For the DM</p>
-          <h1 className="font-heading text-3xl tracking-wide sm:text-4xl">Encounter calculator</h1>
+          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-white/75">{t("encounters.forDm")}</p>
+          <h1 className="font-heading text-3xl tracking-wide sm:text-4xl">{t("encounters.title")}</h1>
           <p className="text-sm text-white/85 sm:text-base">
-            How hard a fight is, by the 2014 and 2024 Dungeon Master's Guides; a monster's challenge rating; and how much the party's magic items add. A fight planned here goes
-            straight into a campaign encounter, and from there into the party's Battle Action Simulators.
+            {t("encounters.intro")}
           </p>
         </div>
       </header>
 
       <Tabs
         value={tab}
-        onValueChange={(t) =>
+        onValueChange={(v) =>
           setParams(
             (p) => {
-              if (t === "fight") p.delete("tab");
-              else p.set("tab", t);
+              if (v === "fight") p.delete("tab");
+              else p.set("tab", v);
               return p;
             },
             { replace: true },
@@ -71,9 +72,9 @@ export function EncountersPage() {
       >
         <div className="max-w-full overflow-x-auto">
           <TabsList>
-            <TabsTrigger value="fight">Fight difficulty</TabsTrigger>
-            <TabsTrigger value="monster">Monster CR</TabsTrigger>
-            <TabsTrigger value="items">Magic items</TabsTrigger>
+            <TabsTrigger value="fight">{t("encounters.tabs.fight")}</TabsTrigger>
+            <TabsTrigger value="monster">{t("encounters.tabs.monster")}</TabsTrigger>
+            <TabsTrigger value="items">{t("campaign.tabs.items")}</TabsTrigger>
           </TabsList>
         </div>
         <TabsContent value="fight" className="mt-4">
@@ -93,6 +94,7 @@ export function EncountersPage() {
 // ---- fight difficulty
 
 function FightTab() {
+  const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const campaignId = params.get("campaign") ?? "";
   const entryId = params.get("encounter") ?? "";
@@ -115,9 +117,9 @@ function FightTab() {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="font-medium">Campaign</span>
-          <select aria-label="Campaign" value={campaignId} onChange={(e) => choose(e.target.value)} className={select}>
-            <option value="">None: plan freely</option>
+          <span className="font-medium">{t("encounters.campaign")}</span>
+          <select aria-label={t("encounters.campaign")} value={campaignId} onChange={(e) => choose(e.target.value)} className={select}>
+            <option value="">{t("encounters.noCampaign")}</option>
             {open.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -137,16 +139,18 @@ function FightTab() {
 }
 
 function FreeFight({ meta }: { meta?: LoreMeta }) {
+  const { t } = useTranslation();
   const homebrew = useHomebrewMonsters(true);
   return (
     <>
-      <p className="text-sm text-muted-foreground">Count characters by level or pick any of the server's, and try creatures. Choose a campaign to work on one of its encounters instead.</p>
-      <EncounterDifficulty party={[]} combatants={[]} homebrew={homebrew.data} meta={meta} noParty="No campaign chosen: count characters below." />
+      <p className="text-sm text-muted-foreground">{t("encounters.freeHint")}</p>
+      <EncounterDifficulty party={[]} combatants={[]} homebrew={homebrew.data} meta={meta} noParty={t("encounters.freeNoParty")} />
     </>
   );
 }
 
 function CampaignFight({ campaignId, entryId, onEncounter, meta }: { campaignId: string; entryId: string; onEncounter: (entryId: string) => void; meta?: LoreMeta }) {
+  const { t } = useTranslation();
   const campaign = useCampaign(campaignId, false);
   const view = campaign.data;
   const homebrew = useHomebrewMonsters(!!view?.campaign.useHomebrew && !!view.dm);
@@ -164,11 +168,11 @@ function CampaignFight({ campaignId, entryId, onEncounter, meta }: { campaignId:
       { kind: "encounter", title, visible: false, body: "", dmNotes: "", imageUrl: null, number: null, occurredOn: null, sort: 0, data: {} },
       {
         onSuccess: (made) => {
-          toast.success(`${made.title} added to ${view.campaign.name}`);
+          toast.success(t("encounters.added", { name: made.title, campaign: view.campaign.name }));
           setNaming(null);
           onEncounter(made.id);
         },
-        onError: (e) => toast.error("Could not add the encounter", { description: e.message }),
+        onError: (e) => toast.error(t("encounters.addFailed"), { description: e.message }),
       },
     );
 
@@ -176,9 +180,9 @@ function CampaignFight({ campaignId, entryId, onEncounter, meta }: { campaignId:
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="font-medium">Encounter</span>
-          <select aria-label="Encounter" value={entry ? entryId : ""} onChange={(e) => onEncounter(e.target.value)} className={select} disabled={!view.dm}>
-            <option value="">{view.dm ? "None yet: just the party" : "The party (only the DM opens its encounters)"}</option>
+          <span className="font-medium">{t("campaign.fight.encounter")}</span>
+          <select aria-label={t("campaign.fight.encounter")} value={entry ? entryId : ""} onChange={(e) => onEncounter(e.target.value)} className={select} disabled={!view.dm}>
+            <option value="">{view.dm ? t("encounters.noneYet") : t("encounters.partyOnly")}</option>
             {encounters.map((e) => (
               <option key={e.id} value={e.id}>
                 {e.title}
@@ -189,7 +193,7 @@ function CampaignFight({ campaignId, entryId, onEncounter, meta }: { campaignId:
         {view.dm &&
           (naming === null ? (
             <Button size="sm" variant="outline" className="h-9" onClick={() => setNaming("")}>
-              <PlusIcon /> New encounter
+              <PlusIcon /> {t("encounters.new")}
             </Button>
           ) : (
             <form
@@ -199,12 +203,12 @@ function CampaignFight({ campaignId, entryId, onEncounter, meta }: { campaignId:
                 if (naming.trim()) create(naming.trim().slice(0, 200));
               }}
             >
-              <Input aria-label="New encounter's name" autoFocus placeholder="Its name" value={naming} onChange={(e) => setNaming(e.target.value)} className="h-9 w-48" />
+              <Input aria-label={t("encounters.newName")} autoFocus placeholder={t("encounters.itsName")} value={naming} onChange={(e) => setNaming(e.target.value)} className="h-9 w-48" />
               <Button size="sm" className="h-9" type="submit" disabled={!naming.trim() || actions.saveEntry.isPending}>
-                {actions.saveEntry.isPending && <Spinner />} Add
+                {actions.saveEntry.isPending && <Spinner />} {t("campaign.ui.add")}
               </Button>
               <Button size="sm" variant="ghost" className="h-9" type="button" onClick={() => setNaming(null)}>
-                Cancel
+                {t("campaign.ui.cancel")}
               </Button>
             </form>
           ))}
@@ -220,6 +224,7 @@ function CampaignFight({ campaignId, entryId, onEncounter, meta }: { campaignId:
 
 /** A campaign encounter's fight: the panel works on it, and creatures tried here can go straight into it. */
 function LinkedFight({ view, entryId, title, homebrew, meta }: { view: CampaignView; entryId: string; title: string; homebrew?: HomebrewMonster[]; meta?: LoreMeta }) {
+  const { t } = useTranslation();
   const adders = useFightAdders(view.campaign.id, entryId);
   if (adders.fightQuery.isLoading) return <Spinner className="size-5" />;
   const combatants = adders.fight?.combatants ?? [];
@@ -230,18 +235,19 @@ function LinkedFight({ view, entryId, title, homebrew, meta }: { view: CampaignV
       <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/30 px-3 py-2 text-sm">
         <SwordsIcon className="size-4 text-muted-foreground" />
         <span>
-          <strong>{title}</strong>: {inFight} {inFight === 1 ? "creature" : "creatures"} in its fight{adders.fight?.active ? ", running now" : ""}. What you put in here is in its set-up,
-          and in the party's Battle Action Simulators once you start it.
+          <strong>{title}</strong>
+          {t("encounters.linked", { count: inFight })}
+          {adders.fight?.active ? t("encounters.running") : ""}. {t("encounters.linkedHint")}
         </span>
         <span className="flex-1" />
         {partyMissing && (
           <Button size="sm" variant="outline" className="h-8" onClick={() => adders.addParty(view.party)}>
-            <UsersIcon /> Put the party in the fight
+            <UsersIcon /> {t("encounters.putParty")}
           </Button>
         )}
         <Button size="sm" variant="outline" className="h-8" asChild>
           <Link to={`/campaigns/${view.campaign.id}/fight/${entryId}`}>
-            <ExternalLinkIcon /> Open the encounter
+            <ExternalLinkIcon /> {t("encounters.open")}
           </Link>
         </Button>
       </div>
@@ -261,6 +267,7 @@ function LinkedFight({ view, entryId, title, homebrew, meta }: { view: CampaignV
 const QUICK: HomebrewMonster = { ...EMPTY_MONSTER, name: "A quick monster", cr: "", hp: 60, ac: 13, actions: "" };
 
 function MonsterTab() {
+  const { t } = useTranslation();
   const homebrew = useHomebrewMonsters(true);
   const { saveMonster } = useHomebrewActions();
   const [source, setSource] = useState("quick");
@@ -284,15 +291,15 @@ function MonsterTab() {
   return (
     <div className="space-y-4">
       <label className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="font-medium">Monster</span>
-        <select aria-label="Monster" value={chosen ? source : "quick"} onChange={(e) => setSource(e.target.value)} className={select}>
-          <option value="quick">A quick stat block, written here</option>
+        <span className="font-medium">{t("encounters.monster")}</span>
+        <select aria-label={t("encounters.monster")} value={chosen ? source : "quick"} onChange={(e) => setSource(e.target.value)} className={select}>
+          <option value="quick">{t("encounters.quick")}</option>
           {[...(homebrew.data ?? [])]
             .sort((a, b) => a.name.localeCompare(b.name))
             .map((h) => (
               <option key={h.id} value={h.id ?? ""}>
-                Homebrew: {h.name}
-                {h.cr ? ` (CR ${h.cr})` : ""}
+                {t("encounters.homebrewItem", { name: h.name })}
+                {h.cr ? ` (${t("campaign.fight.cr", { cr: h.cr })})` : ""}
               </option>
             ))}
         </select>
@@ -300,35 +307,35 @@ function MonsterTab() {
 
       {chosen ? (
         <p className="text-sm text-muted-foreground">
-          {chosen.name}: {chosen.kind}, {chosen.hp} hit points, armor class {chosen.ac}, CR {chosen.cr || "not set"}. Its stat block is edited on the{" "}
+          {t("encounters.chosen", { name: chosen.name, kind: chosen.kind, hp: chosen.hp, ac: chosen.ac, cr: chosen.cr || t("encounters.notSet") })}{" "}
           <Link to="/homebrew?tab=monsters" className="underline underline-offset-2">
-            Homebrew page
+            {t("encounters.homebrewPage")}
           </Link>
-          {isAdmin() ? "; the CR worked out here can be saved with it." : "; only the admin can save a CR to it."}
+          {isAdmin() ? t("encounters.adminSave") : t("encounters.onlyAdmin")}
         </p>
       ) : (
         <div className="grid gap-3 sm:grid-cols-4">
-          {number("hp", "Hit points")}
-          {number("ac", "Armor class")}
+          {number("hp", t("campaign.fight.hp"))}
+          {number("ac", t("encounters.ac"))}
           <label className="block space-y-1 text-sm">
-            <span className="font-medium">CR you aim for</span>
-            <Input value={quick.cr} onChange={(e) => set({ cr: e.target.value })} placeholder="e.g. 5 or 1/2" maxLength={6} />
+            <span className="font-medium">{t("encounters.aimCr")}</span>
+            <Input value={quick.cr} onChange={(e) => set({ cr: e.target.value })} placeholder={t("encounters.aimCrHint")} maxLength={6} />
           </label>
-          {field("speed", "Speed", "30 ft., fly 60 ft.")}
-          <div className="sm:col-span-2">{field("saves", "Saving throws", "Dex +5, Wis +3")}</div>
-          <div className="sm:col-span-2">{field("defenses", "Resistances and immunities", "Resistances: cold, fire, lightning")}</div>
+          {field("speed", t("encounters.speed"), t("encounters.speedHint"))}
+          <div className="sm:col-span-2">{field("saves", t("encounters.saves"), t("encounters.savesHint"))}</div>
+          <div className="sm:col-span-2">{field("defenses", t("encounters.defenses"), t("encounters.defensesHint"))}</div>
           <label className="block space-y-1 text-sm sm:col-span-2">
-            <span className="font-medium">Traits</span>
-            <textarea rows={3} value={quick.traits ?? ""} onChange={(e) => set({ traits: e.target.value })} maxLength={8000} placeholder="Magic Resistance. …" className="w-full rounded-md border bg-background px-3 py-2 text-sm" />
+            <span className="font-medium">{t("campaign.monster.sections.trait")}</span>
+            <textarea rows={3} value={quick.traits ?? ""} onChange={(e) => set({ traits: e.target.value })} maxLength={8000} placeholder={t("encounters.traitsHint")} className="w-full rounded-md border bg-background px-3 py-2 text-sm" />
           </label>
           <label className="block space-y-1 text-sm sm:col-span-2">
-            <span className="font-medium">Actions</span>
+            <span className="font-medium">{t("campaign.monster.sections.action")}</span>
             <textarea
               rows={3}
               value={quick.actions ?? ""}
               onChange={(e) => set({ actions: e.target.value })}
               maxLength={8000}
-              placeholder={"Multiattack. Two Claw attacks.\nClaw. +6 to hit. Hit: 2d6 + 4 slashing."}
+              placeholder={t("encounters.actionsHint")}
               className="w-full rounded-md border bg-background px-3 py-2 text-sm"
             />
           </label>
@@ -339,14 +346,14 @@ function MonsterTab() {
         key={chosen?.id ?? "quick"}
         monster={m}
         defaultOpen
-        useLabel={chosen ? "Save CR" : "Aim for CR"}
+        useLabel={chosen ? t("encounters.saveCr") : t("encounters.aimForCr")}
         onUse={
           chosen
             ? isAdmin()
               ? (cr) =>
                   saveMonster.mutate(
                     { ...chosen, cr },
-                    { onSuccess: () => toast.success(`${chosen.name} saved with CR ${cr}`), onError: (e) => toast.error("Could not save it", { description: e.message }) },
+                    { onSuccess: () => toast.success(t("encounters.savedCr", { name: chosen.name, cr })), onError: (e) => toast.error(t("campaign.ui.saveFailed"), { description: e.message }) },
                   )
               : undefined
             : (cr) => set({ cr })
@@ -359,6 +366,7 @@ function MonsterTab() {
 // ---- magic items
 
 function ItemsTab() {
+  const { t } = useTranslation();
   const list = useCharacterList(null);
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [filter, setFilter] = useState("");
@@ -378,13 +386,13 @@ function ItemsTab() {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">{ESTIMATE_NOTE}</p>
+      <p className="text-sm text-muted-foreground">{t("campaign.difficulty.estimateNote")}</p>
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
-          <Input aria-label="Find a character" placeholder="Find a character or player" value={filter} onChange={(e) => setFilter(e.target.value)} className="h-9 w-64 max-w-full" />
+          <Input aria-label={t("encounters.find")} placeholder={t("encounters.findPlaceholder")} value={filter} onChange={(e) => setFilter(e.target.value)} className="h-9 w-64 max-w-full" />
           {chosen.size > 0 && (
             <Button size="sm" variant="ghost" className="h-9" onClick={() => setChosen(new Set())}>
-              Clear ({chosen.size})
+              {t("encounters.clear", { n: chosen.size })}
             </Button>
           )}
           {list.isLoading && <Spinner className="size-4" />}
@@ -396,22 +404,22 @@ function ItemsTab() {
               className={`inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-md border px-2.5 text-sm sm:min-h-8 ${chosen.has(c.characterId) ? "border-primary/60 bg-primary/10" : "text-muted-foreground"}`}
             >
               <input type="checkbox" checked={chosen.has(c.characterId)} onChange={(e) => toggle(c.characterId, e.target.checked)} className="size-4 accent-current" />
-              {c.name} <span className="text-muted-foreground">lvl {c.level}</span>
+              {c.name} <span className="text-muted-foreground">{t("campaign.difficulty.lvl", { n: c.level })}</span>
               <span className="hidden text-xs text-muted-foreground sm:inline">{c.playerName}</span>
             </label>
           ))}
-          {!list.isLoading && shown.length === 0 && <span className="text-sm text-muted-foreground">No characters found.</span>}
+          {!list.isLoading && shown.length === 0 && <span className="text-sm text-muted-foreground">{t("encounters.noneFound")}</span>}
         </div>
       </div>
       <ItemWeights estimate={estimate} />
       {team.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Tick characters to see what their magic items add.</p>
+        <p className="text-sm text-muted-foreground">{t("encounters.tickHint")}</p>
       ) : (
         <div className="space-y-2 rounded-md border p-3">
           <ItemEstimateList estimate={estimate} />
           {levels.length > 1 && (
             <p className="text-sm tabular-nums">
-              Together: average level {average(levels.map((h) => h.member.level ?? 0))} → <strong>{average(levels.map((h) => h.effective))}</strong> with their items
+              {t("encounters.together", { level: average(levels.map((h) => h.member.level ?? 0)) })} → <strong>{average(levels.map((h) => h.effective))}</strong> {t("encounters.withItems")}
             </p>
           )}
         </div>

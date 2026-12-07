@@ -3,6 +3,7 @@
  * method (lib/rules/monster-cr.ts), started from the stat block being written and changed by the DM. Only the CR it
  * hands back ("Use CR …") is saved with the monster; the calculator's own numbers last while the form is open.
  */
+import { useTranslation } from "react-i18next";
 import { CalculatorIcon, ChevronDownIcon } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -57,7 +58,7 @@ export function HomebrewCrCalculator({
   monster,
   onUse,
   defaultOpen = false,
-  useLabel = "Use CR",
+  useLabel,
 }: {
   monster: HomebrewMonster;
   /** hands the worked-out CR back (the form's field, or the monster saved with it) */
@@ -65,6 +66,7 @@ export function HomebrewCrCalculator({
   defaultOpen?: boolean;
   useLabel?: string;
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(defaultOpen);
   // what the DM changed; everything else follows the stat block as it is written
   const [changed, setChanged] = useState<Partial<Pick<CrInput, Toggle | Amount>>>({});
@@ -89,81 +91,79 @@ export function HomebrewCrCalculator({
     <details open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)} className="group rounded-md border border-dashed p-3 sm:col-span-2">
       <summary className="flex cursor-pointer select-none list-none flex-wrap items-center gap-2 text-sm font-medium">
         <ChevronDownIcon className="size-4 transition-transform group-open:rotate-180" />
-        <CalculatorIcon className="size-4 text-muted-foreground" /> Work out the challenge rating
+        <CalculatorIcon className="size-4 text-muted-foreground" /> {t("crCalc.title")}
         <span className="text-xs font-normal text-muted-foreground">
-          (2014 guide's method: CR {settled}
-          {formCr && formCr !== settled ? `, the form says ${formCr}` : ""})
+          ({t("crCalc.method", { cr: settled })}
+          {formCr && formCr !== settled ? t("crCalc.formSays", { cr: formCr }) : ""})
         </span>
       </summary>
       {open && (
         <div className="mt-3 space-y-4">
           <p className="text-xs text-muted-foreground">
-            The 2014 Dungeon Master's Guide's "Creating a Monster": a defensive CR from hit points and armor class, an offensive CR from damage per round and attack bonus
-            (or save DC), and their average. The 2024 guide has no such method. The starting values are read from the stat block; change any of them. Nothing here is saved
-            except the CR, if you use it. The guide's last word: playtest it.
+            {t("crCalc.intro")}
           </p>
 
           <section className="space-y-2" aria-labelledby="cr-defense">
             <h4 id="cr-defense" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Defense
+              {t("crCalc.defense")}
             </h4>
             <p className="text-sm">
-              {monster.hp} hit points, armor class {monster.ac} (from the form). Adjustments sized for CR {result.expected.cr}{" "}
+              {t("crCalc.fromForm", { hp: monster.hp, ac: monster.ac, cr: result.expected.cr })}{" "}
               <span className="text-muted-foreground">
-                ({result.expected.from === "form" ? "the CR you aim for, in the form" : "what its hit points suggest; type a CR in the form to aim for one"})
+                ({result.expected.from === "form" ? t("crCalc.aimForm") : t("crCalc.aimHp")})
               </span>
             </p>
             <div className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
               <Check on={input.resistances} onChange={(on) => set("resistances", on)}>
-                Resistant to several damage types (bludgeoning, piercing and slashing especially)
+                {t("crCalc.resistances")}
               </Check>
               <Check on={input.immunities} onChange={(on) => set("immunities", on)}>
-                Immune to several damage types
+                {t("crCalc.immunities")}
               </Check>
               <Check on={input.vulnerabilities} onChange={(on) => set("vulnerabilities", on)}>
-                Vulnerable to several common damage types
+                {t("crCalc.vulnerabilities")}
               </Check>
               <Check on={input.fliesAndRanged} onChange={(on) => set("fliesAndRanged", on)}>
-                Flies and deals damage at range (counts up to CR 10)
+                {t("crCalc.flies")}
               </Check>
               <Check on={input.magicResistance} onChange={(on) => set("magicResistance", on)}>
-                Magic Resistance
+                {t("crCalc.magicResistance")}
               </Check>
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
-              <Amount label="Saving throw bonuses" value={input.savingThrows} max={6} onChange={(n) => set("savingThrows", n)} hint="3–4: +2 armor class, 5 or more: +4" />
-              <Amount label="Legendary Resistance uses a day" value={input.legendaryResistances} max={9} onChange={(n) => set("legendaryResistances", n)} />
+              <Amount label={t("crCalc.saves")} value={input.savingThrows} max={6} onChange={(n) => set("savingThrows", n)} hint={t("crCalc.savesHint")} />
+              <Amount label={t("crCalc.legendaryResistance")} value={input.legendaryResistances} max={9} onChange={(n) => set("legendaryResistances", n)} />
               <Amount
-                label="More effective hit points"
+                label={t("crCalc.extraHp")}
                 value={input.extraHp}
                 min={-999}
                 max={999}
                 onChange={(n) => set("extraHp", n)}
-                hint="Other features (Monster Features table): Regeneration 3 × its regain, Undead Fortitude or Relentless 7–28 by CR…"
+                hint={t("crCalc.extraHpHint")}
               />
               <Amount
-                label="More effective armor class"
+                label={t("crCalc.extraAc")}
                 value={input.extraAc}
                 min={-10}
                 max={10}
                 onChange={(n) => set("extraAc", n)}
-                hint="Parry, Stench, Web +1; Superior Invisibility +2; Nimble Escape, Shadow Stealth +4…"
+                hint={t("crCalc.extraAcHint")}
               />
             </div>
           </section>
 
           <section className="space-y-2" aria-labelledby="cr-offense">
             <h4 id="cr-offense" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Offense
+              {t("crCalc.offense")}
             </h4>
             {options.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No damage found in its actions; give its damage per round below.</p>
+              <p className="text-sm text-muted-foreground">{t("crCalc.noDamage")}</p>
             ) : (
               <ul className="space-y-1">
                 {options.map((o) => (
                   <li key={o.key} className="flex flex-wrap items-center gap-2 text-sm">
                     <Input
-                      aria-label={`${o.name}: uses a round`}
+                      aria-label={t("crCalc.usesARound", { name: o.name })}
                       inputMode="numeric"
                       value={perRound(o.key, o.perRound)}
                       onChange={(e) => setCounts({ ...counts, [o.key]: number(e.target.value, 0, 9) })}
@@ -172,37 +172,37 @@ export function HomebrewCrCalculator({
                     <span>×</span>
                     <span className="font-medium">{o.name}</span>
                     <span className="tabular-nums text-muted-foreground">
-                      {o.average} damage
-                      {o.attackBonus !== undefined ? `, ${signed(o.attackBonus)} to hit` : ""}
-                      {o.dc !== undefined ? `, DC ${o.dc}` : ""}
+                      {t("crCalc.damage", { n: o.average })}
+                      {o.attackBonus !== undefined ? `, ${t("campaign.monster.toHit", { bonus: signed(o.attackBonus) })}` : ""}
+                      {o.dc !== undefined ? `, ${t("crCalc.dc", { dc: o.dc })}` : ""}
                       {o.limit ? ` · ${o.limit}` : ""}
-                      {o.section !== "action" ? ` · ${o.section === "bonus" ? "bonus action" : o.section}` : ""}
+                      {o.section !== "action" ? ` · ${o.section === "bonus" ? t("crCalc.bonusAction") : o.section}` : ""}
                     </span>
                   </li>
                 ))}
               </ul>
             )}
             <Amount
-              label="More damage a round"
+              label={t("crCalc.extraDamage")}
               value={extraDamage}
               min={-999}
               max={999}
               onChange={setExtraDamage}
-              hint="Auras, legendary actions, riders. A breath weapon hits two targets that fail; damage that changes by round: the average of the first three rounds."
+              hint={t("crCalc.extraDamageHint")}
             />
             <div className="grid gap-2 sm:grid-cols-2">
-              <Amount label="Attack bonus (the one used most)" value={input.attackBonus} min={-5} max={30} onChange={(n) => set("attackBonus", n)} />
-              <Amount label="Save DC (the one used most)" value={input.saveDc} max={40} onChange={(n) => set("saveDc", n)} />
+              <Amount label={t("crCalc.attackBonus")} value={input.attackBonus} min={-5} max={30} onChange={(n) => set("attackBonus", n)} />
+              <Amount label={t("crCalc.saveDc")} value={input.saveDc} max={40} onChange={(n) => set("saveDc", n)} />
               <Amount
-                label="More effective attack bonus"
+                label={t("crCalc.extraAttack")}
                 value={input.extraAttack}
                 min={-10}
                 max={10}
                 onChange={(n) => set("extraAttack", n)}
-                hint="Pack Tactics, Ambusher +1; Blood Frenzy, Nimble Escape +4…"
+                hint={t("crCalc.extraAttackHint")}
               />
               <Check on={input.usesSaves} onChange={(on) => set("usesSaves", on)}>
-                It relies on saving throws more than attacks (use the save DC)
+                {t("crCalc.usesSaves")}
               </Check>
             </div>
           </section>
@@ -210,33 +210,34 @@ export function HomebrewCrCalculator({
           <section aria-live="polite" className="space-y-2 rounded-md border p-2.5">
             <div className="grid gap-2 text-sm sm:grid-cols-2">
               <div>
-                <p className="font-medium">Defensive CR {result.defensive.cr}</p>
+                <p className="font-medium">{t("crCalc.defensive", { cr: result.defensive.cr })}</p>
                 <p className="text-xs text-muted-foreground tabular-nums">
-                  {result.defensive.hp} effective hit points: CR {result.defensive.hpCr}; armor class {result.defensive.ac} against its {result.defensive.expectedAc}:{" "}
-                  {result.defensive.steps === 0 ? "no change" : `${signed(result.defensive.steps)}`}
+                  {t("crCalc.defensiveDetail", { hp: result.defensive.hp, cr: result.defensive.hpCr, ac: result.defensive.ac, expected: result.defensive.expectedAc })}{" "}
+                  {result.defensive.steps === 0 ? t("crCalc.noChange") : `${signed(result.defensive.steps)}`}
                 </p>
                 {result.defensive.notes.length > 0 && <p className="text-xs text-muted-foreground">{result.defensive.notes.join("; ")}</p>}
               </div>
               <div>
-                <p className="font-medium">Offensive CR {result.offensive.cr}</p>
+                <p className="font-medium">{t("crCalc.offensive", { cr: result.offensive.cr })}</p>
                 <p className="text-xs text-muted-foreground tabular-nums">
-                  {result.offensive.damage} damage a round: CR {result.offensive.damageCr}; {result.offensive.uses}{" "}
-                  {result.offensive.uses === "attack bonus" ? signed(result.offensive.value) : result.offensive.value} against its{" "}
+                  {t("crCalc.offensiveDetail", { damage: result.offensive.damage, cr: result.offensive.damageCr })}{" "}
+                  {result.offensive.uses === "attack bonus" ? t("crCalc.usesAttack") : t("crCalc.usesDc")}{" "}
+                  {result.offensive.uses === "attack bonus" ? signed(result.offensive.value) : result.offensive.value} {t("crCalc.against")}{" "}
                   {result.offensive.uses === "attack bonus" ? signed(result.offensive.expectedValue) : result.offensive.expectedValue}:{" "}
-                  {result.offensive.steps === 0 ? "no change" : signed(result.offensive.steps)}
+                  {result.offensive.steps === 0 ? t("crCalc.noChange") : signed(result.offensive.steps)}
                 </p>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className={cn("rounded-full bg-primary/10 px-2.5 py-0.5 text-sm font-semibold")}>Challenge rating {result.final}</span>
+              <span className={cn("rounded-full bg-primary/10 px-2.5 py-0.5 text-sm font-semibold")}>{t("crCalc.final", { cr: result.final })}</span>
               {onUse && (
                 <Button size="sm" variant="outline" disabled={formCr === settled} onClick={() => onUse(settled)}>
-                  {formCr === settled ? `The form says CR ${settled}` : `${useLabel} ${settled}`}
+                  {formCr === settled ? t("crCalc.formIs", { cr: settled }) : `${useLabel ?? t("crCalc.use")} ${settled}`}
                 </Button>
               )}
               {settled !== result.final && (
                 <p className="basis-full text-xs text-muted-foreground">
-                  Aimed at CR {result.final} instead, the adjustments sized by the aim change, and it settles at CR {settled}: that's the one to use.
+                  {t("crCalc.settles", { final: result.final, settled })}
                 </p>
               )}
               {Object.keys(changed).length + Object.keys(counts).length > 0 || extraDamage !== 0 ? (
@@ -249,7 +250,7 @@ export function HomebrewCrCalculator({
                     setExtraDamage(0);
                   }}
                 >
-                  Back to the stat block's values
+                  {t("crCalc.reset")}
                 </Button>
               ) : null}
             </div>
