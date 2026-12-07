@@ -1,5 +1,7 @@
 // first: keeps the browser's install prompt for the Install Starfall button (lib/install.ts)
 import "./lib/install";
+// the interface language and its texts (i18n/locales), before any component renders
+import "./i18n";
 import { Toaster } from "@/components/ui/sonner";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";

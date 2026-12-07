@@ -1,4 +1,5 @@
 import { Link, Outlet } from "react-router-dom";
+import { Trans, useTranslation } from "react-i18next";
 import { Header, LandingBackground3 } from "./pages/layouts/default-layout";
 import { StarfallShell } from "@/components/ornaments";
 
@@ -31,27 +32,22 @@ function AppWide() {
 }
 /** The thanks at the foot of every page: what this site is built on (the About page has the rest). */
 function Credits() {
+  const { t } = useTranslation();
+  const link = "underline-offset-2 hover:underline";
   return (
     <footer className="relative border-t border-[var(--ornament-faint)] px-4 pt-4 pb-24 md:pb-12 text-center text-xs text-muted-foreground">
-      Built on{" "}
-      <a href="https://github.com/swdriessen/starlights" target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
-        Project Starlights
-      </a>{" "}
-      and{" "}
-      <a href="https://www.aurorabuilder.com" target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
-        Aurora Builder
-      </a>{" "}
-      by Bas Driessen, with content from{" "}
-      <a href="https://github.com/AuroraLegacy/elements" target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
-        Aurora Legacy
-      </a>{" "}
-      and{" "}
-      <a href="https://github.com/5etools-mirror-3/5etools-src" target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
-        5etools
-      </a>
-      . Unofficial fan project, not affiliated with Wizards of the Coast. ·{" "}
+      <Trans
+        i18nKey="footer.credits"
+        components={{
+          starlights: <a href="https://github.com/swdriessen/starlights" target="_blank" rel="noreferrer" className={link} />,
+          aurora: <a href="https://www.aurorabuilder.com" target="_blank" rel="noreferrer" className={link} />,
+          legacy: <a href="https://github.com/AuroraLegacy/elements" target="_blank" rel="noreferrer" className={link} />,
+          fivetools: <a href="https://github.com/5etools-mirror-3/5etools-src" target="_blank" rel="noreferrer" className={link} />,
+        }}
+      />{" "}
+      ·{" "}
       <Link to="/about" className="underline underline-offset-2">
-        About &amp; credits
+        {t("footer.about")}
       </Link>
     </footer>
   );

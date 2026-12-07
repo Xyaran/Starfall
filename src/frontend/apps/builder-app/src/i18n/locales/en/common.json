@@ -1,0 +1,57 @@
+{
+  "nav": {
+    "main": "Main",
+    "home": "Starfall home",
+    "openNavigation": "Open navigation",
+    "menu": "Menu",
+    "install": "Install Starfall",
+    "characters": "Characters",
+    "campaigns": "Campaigns",
+    "battle": "Battle",
+    "lore": "Lore",
+    "compendium": "Compendium",
+    "homebrew": "Homebrew",
+    "content": "Content"
+  },
+  "player": {
+    "playingAs": "Playing as {{player}}: change player",
+    "whosPlaying": "Who's playing?",
+    "switchDescription": "Switch to another player, or add a new one. This browser remembers the choice."
+  },
+  "footer": {
+    "credits": "Built on <starlights>Project Starlights</starlights> and <aurora>Aurora Builder</aurora> by Bas Driessen, with content from <legacy>Aurora Legacy</legacy> and <fivetools>5etools</fivetools>. Unofficial fan project, not affiliated with Wizards of the Coast.",
+    "about": "About & credits"
+  },
+  "settings": {
+    "open": "Choose theme and units",
+    "openTitle": "Theme and measurement units",
+    "title": "Make yourself at home",
+    "description": "Preview a theme, then save it for this browser. Measurement units change at once.",
+    "themePreview": "Theme preview",
+    "themes": {
+      "porcelain": "Warm ivory, bronze and slate blue",
+      "slate": "Slate blue, charcoal and silver",
+      "midnight": "Deep navy and champagne gold"
+    },
+    "followDevice": "Follow device appearance",
+    "units": {
+      "heading": "Measurement units",
+      "imperial": "Imperial",
+      "imperialHint": "feet, pounds",
+      "metric": "Metric",
+      "metricHint": "metres, kilograms",
+      "note": "Speeds, ranges, weights and carrying capacity follow your choice (5 ft = 1.5 m, 1 lb = 0.5 kg, as at most tables). Rules text, the printed sheet and Aurora files keep feet and pounds."
+    },
+    "sheet": {
+      "heading": "Character sheet language",
+      "english": "English",
+      "englishHint": "Aurora's sheet",
+      "french": "Français",
+      "frenchHint": "2014 rules",
+      "note": "The printed sheet's labels. Names, features and spells stay as written."
+    },
+    "install": "Install Starfall as an app",
+    "cancel": "Cancel",
+    "saveTheme": "Save theme"
+  }
+}

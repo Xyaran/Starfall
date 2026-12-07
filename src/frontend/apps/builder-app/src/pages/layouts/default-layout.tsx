@@ -12,6 +12,7 @@ import { AdminButton } from "@/components/admin-button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PlayerChooser } from "@/pages/characters/player-picker";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { InstallStarfallDialog } from "@/components/install-starfall";
 import { useInstall } from "@/lib/install";
 
@@ -105,12 +106,13 @@ function SizeIndicatorBadge({ className, ...props }: React.HTMLAttributes<HTMLDi
 }
 
 export function MainNavigation() {
+  const { t } = useTranslation();
   return (
     <>
       <nav className="flex items-center justify-between h-16 ">
         <div className="flex min-w-0 items-center justify-start gap-2 ">
           {/* the home button never gives up its room: the links shrink to icons first */}
-          <Link to="/" aria-label="Starfall home" className="flex shrink-0 items-center gap-2.5 font-heading relative">
+          <Link to="/" aria-label={t("nav.home")} className="flex shrink-0 items-center gap-2.5 font-heading relative">
             <img src="/icons/icon-192.png" alt="" width={44} height={44} className="size-11 shrink-0 rounded-lg border border-[color-mix(in_srgb,var(--ornament)_45%,var(--border))]" />
             <span className="hidden xl:inline text-sm font-semibold uppercase tracking-[0.22em] mt-0.5">Starfall</span>
           </Link>
@@ -149,29 +151,31 @@ export function MainNavigation() {
 
 /** The app's main places, as plain links (icons only on a phone); the current one is highlighted. */
 const MAIN_LINKS = [
-  { to: "/characters", label: "Characters", icon: CrownIcon },
-  { to: "/campaigns", label: "Campaigns", icon: ScrollTextIcon },
-  { to: "/battle", label: "Battle", icon: SwordsIcon },
-  { to: "/lore", label: "Lore", icon: LibraryBigIcon },
-  { to: "/compendium", label: "Compendium", icon: BookOpenIcon },
-  { to: "/homebrew", label: "Homebrew", icon: FlaskConicalIcon },
-];
+  { to: "/characters", label: "nav.characters", icon: CrownIcon },
+  { to: "/campaigns", label: "nav.campaigns", icon: ScrollTextIcon },
+  { to: "/battle", label: "nav.battle", icon: SwordsIcon },
+  { to: "/lore", label: "nav.lore", icon: LibraryBigIcon },
+  { to: "/compendium", label: "nav.compendium", icon: BookOpenIcon },
+  { to: "/homebrew", label: "nav.homebrew", icon: FlaskConicalIcon },
+] as const;
+const CONTENT_LINK = { to: "/content", label: "nav.content", icon: DatabaseIcon } as const;
 
 function MobileNavigation() {
+  const { t } = useTranslation();
   const admin = useIsAdmin();
-  const links = admin ? [...MAIN_LINKS, { to: "/content", label: "Content", icon: DatabaseIcon }] : MAIN_LINKS;
+  const links = admin ? [...MAIN_LINKS, CONTENT_LINK] : MAIN_LINKS;
   const { installed } = useInstall();
   const [install, setInstall] = useState(false);
   return (
     <div className="lg:hidden">
       <DropdownMenu>
-        <DropdownMenuTrigger asChild><Button variant="outline" aria-label="Open navigation"><MenuIcon /><span className="hidden min-[390px]:inline">Menu</span></Button></DropdownMenuTrigger>
+        <DropdownMenuTrigger asChild><Button variant="outline" aria-label={t("nav.openNavigation")}><MenuIcon /><span className="hidden min-[390px]:inline">{t("nav.menu")}</span></Button></DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          {links.map(({ to, label, icon: Icon }) => <DropdownMenuItem key={to} asChild><Link to={to} className="min-h-11"><Icon />{label}</Link></DropdownMenuItem>)}
+          {links.map(({ to, label, icon: Icon }) => <DropdownMenuItem key={to} asChild><Link to={to} className="min-h-11"><Icon />{t(label)}</Link></DropdownMenuItem>)}
           {!installed && (
             <>
               <DropdownMenuSeparator />
-              <DropdownMenuItem className="min-h-11" onSelect={() => setInstall(true)}><DownloadIcon />Install Starfall</DropdownMenuItem>
+              <DropdownMenuItem className="min-h-11" onSelect={() => setInstall(true)}><DownloadIcon />{t("nav.install")}</DropdownMenuItem>
             </>
           )}
         </DropdownMenuContent>
@@ -182,16 +186,17 @@ function MobileNavigation() {
 }
 
 function MainLinks({ className, compact }: { className?: string; compact?: boolean }) {
+  const { t } = useTranslation();
   // the admin also gets the Content page (where the rules and the Compendium come from)
-  const links = useIsAdmin() ? [...MAIN_LINKS, { to: "/content", label: "Content", icon: DatabaseIcon }] : MAIN_LINKS;
+  const links = useIsAdmin() ? [...MAIN_LINKS, CONTENT_LINK] : MAIN_LINKS;
   return (
-    <nav aria-label="Main" className={cn("items-center gap-0.5", compact ? "flex" : "", className)}>
+    <nav aria-label={t("nav.main")} className={cn("items-center gap-0.5", compact ? "flex" : "", className)}>
       {links.map(({ to, label, icon: LinkIcon }) => (
         <NavLink
           key={to}
           to={to}
-          aria-label={label}
-          title={label}
+          aria-label={t(label)}
+          title={t(label)}
           className={({ isActive }) =>
             cn(
               "flex items-center gap-1.5 rounded-md text-sm transition-colors hover:bg-muted hover:text-foreground",
@@ -202,7 +207,7 @@ function MainLinks({ className, compact }: { className?: string; compact?: boole
           }
         >
           <LinkIcon className={compact ? "size-5" : "size-4"} />
-          {!compact && <span className={cn(to === "/lore" || to === "/compendium" || to === "/homebrew" || to === "/content" ? "hidden xl:inline" : "")}>{label}</span>}
+          {!compact && <span className={cn(to === "/lore" || to === "/compendium" || to === "/homebrew" || to === "/content" ? "hidden xl:inline" : "")}>{t(label)}</span>}
         </NavLink>
       ))}
     </nav>
@@ -211,25 +216,27 @@ function MainLinks({ className, compact }: { className?: string; compact?: boole
 
 /** Who is playing, in the top bar: opens "Who's playing?" to switch to another player or add a new one. */
 function PlayerChip() {
+  const { t } = useTranslation();
   const { player } = usePlayer();
   const [open, setOpen] = useState(false);
+  const chip = player ? t("player.playingAs", { player }) : t("player.whosPlaying");
   return (
     <>
       <button
         type="button"
         onClick={() => setOpen(true)}
-        title={player ? `Playing as ${player}: change player` : "Who's playing?"}
-        aria-label={player ? `Playing as ${player}: change player` : "Who's playing?"}
+        title={chip}
+        aria-label={chip}
         className="flex items-center gap-1.5 rounded-md border p-2 text-xs hover:bg-muted sm:px-2 sm:py-1"
       >
         <UserIcon className="size-4 sm:size-3.5" />
-        <span className="hidden max-w-36 truncate sm:inline">{player ?? "Who's playing?"}</span>
+        <span className="hidden max-w-36 truncate sm:inline">{player ?? t("player.whosPlaying")}</span>
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-heading text-2xl tracking-wide">Who's playing?</DialogTitle>
-            <DialogDescription>Switch to another player, or add a new one. This browser remembers the choice.</DialogDescription>
+            <DialogTitle className="font-heading text-2xl tracking-wide">{t("player.whosPlaying")}</DialogTitle>
+            <DialogDescription>{t("player.switchDescription")}</DialogDescription>
           </DialogHeader>
           <PlayerChooser onChosen={() => setOpen(false)} />
         </DialogContent>
