@@ -52,5 +52,134 @@
     "followApp": "Celle de l’application",
     "saveFailed": "Impossible d’enregistrer la langue",
     "note": "La langue de l’interface, pour ce navigateur ; la feuille PDF s’imprime aussi dans cette langue."
+  },
+  "create": {
+    "title": "Nouveau personnage",
+    "description": "Remplissez les informations de votre personnage. Vous pourrez tout modifier plus tard.",
+    "rules": "Règles",
+    "rulesHint": "Jouez-vous avec les règles de 2014, celles de 2024, ou un mélange des deux ?",
+    "sources": "Sources",
+    "sourcesHint": "Cochez les livres que vous utilisez. L’éditeur ne propose que leur contenu ; vous pourrez changer ça plus tard.",
+    "option": "Méthode de création",
+    "optionHint": "Cette option détermine les caractéristiques et les traits de départ de votre personnage ; elle peut varier selon le système ou la campagne.",
+    "optionPlaceholder": "Choisissez une méthode de création",
+    "optionsFailed": "Impossible de charger les méthodes de création : {{message}}",
+    "optionRequired": "Choisissez une option",
+    "name": "Nom",
+    "nameHint": "Donnez un nom unique à votre personnage.",
+    "namePlaceholder": "Le Sans-Nom",
+    "nameRequired": "Entrez un nom",
+    "portrait": "Portrait",
+    "portraitHint": "Téléversez votre propre image ou choisissez-en une ci-dessous.",
+    "portraitsLoading": "Chargement des portraits…",
+    "yourPortrait": "Votre portrait",
+    "uploadOwn": "Téléverser le vôtre",
+    "orDrop": "ou déposez-le ici",
+    "pictureUnreadable": "Impossible de lire cette image",
+    "guided": "Me guider pas à pas",
+    "guidedHint": "Conseillé si vous débutez : classe, espèce, historique, caractéristiques, équipement de départ et sorts des livres, une étape à la fois. Décochez pour aller directement à l’éditeur complet.",
+    "creating": "Création…",
+    "submit": "Créer le personnage"
+  },
+  "edition": {
+    "2014": {
+      "title": "Règles de 2014",
+      "text": "Le Manuel des joueurs de 2014 et les livres conçus pour lui."
+    },
+    "2024": {
+      "title": "Règles de 2024",
+      "text": "Le Manuel des joueurs de 2024, avec tous les suppléments."
+    },
+    "mixed": {
+      "title": "Les deux, mélangées",
+      "text": "Tout le contenu des deux éditions ; elles fonctionnent ensemble."
+    }
+  },
+  "sources": {
+    "booksUsed": "{{used}} livres sur {{total}}",
+    "groups": {
+      "core": {
+        "title": "Livres de base",
+        "hint": "Manuels des joueurs, Guides du maître, Manuels des monstres"
+      },
+      "supplements": {
+        "title": "Suppléments et aventures",
+        "hint": "Xanathar, Tasha, univers de campagne, aventures"
+      },
+      "unearthed-arcana": {
+        "title": "Unearthed Arcana",
+        "hint": "Règles en test, pas définitives"
+      },
+      "collaborations": {
+        "title": "Collaborations",
+        "hint": "Contenu de partenaires et d’éditeurs tiers"
+      },
+      "5etools": {
+        "title": "Venant de 5etools",
+        "hint": "Les divinités absentes des fichiers Aurora"
+      },
+      "homebrew": {
+        "title": "Homebrew",
+        "hint": "Le contenu maison de votre groupe (page Homebrew)"
+      },
+      "pull-requests": {
+        "title": "Pas encore intégrés",
+        "hint": "Livres des pull requests ouvertes d’Aurora Legacy : peuvent changer ou contenir des erreurs"
+      }
+    }
+  },
+  "wizard": {
+    "banner": "Pas à pas.",
+    "bannerMore": " Une chose à la fois, avec une courte explication. Vous savez ce que vous faites ?",
+    "fullBuilderShort": "Éditeur complet",
+    "skipToFull": "Passer à l’éditeur complet",
+    "steps": {
+      "rules": {
+        "title": "Règles",
+        "hint": "Avec quelles règles joue votre table ? Demandez à votre MD. Pas sûr ? Choisissez « Les deux, mélangées » : tout fonctionne ensemble. Laissez les livres ci-dessous tels quels."
+      },
+      "class": {
+        "title": "Classe",
+        "hint": "Votre classe, c’est ce en quoi votre personnage excelle : le combat, la magie, la discrétion, les soins. Ouvrez la liste et pointez une classe pour lire sa description. Certaines classes demandent ensuite d’autres choix, comme des compétences."
+      },
+      "species": {
+        "title": "Espèce",
+        "hint": "Votre espèce (la race dans les anciens livres) vous donne quelques traits : vision dans le noir, vitesse, résistance. Choisissez celle qui vous plaît."
+      },
+      "background": {
+        "title": "Historique",
+        "hint": "Votre historique, c’est ce que vous faisiez avant de partir à l’aventure. Il donne des compétences et, avec les règles de 2024, vos augmentations de caractéristiques et un don d’origine. L’alignement et la divinité sont facultatifs."
+      },
+      "abilities": {
+        "title": "Caractéristiques",
+        "hint": "Force, Dextérité, Constitution, Intelligence, Sagesse et Charisme. Mettez vos meilleures valeurs dans ce que votre classe utilise le plus (sa description l’indique)."
+      },
+      "equipment": {
+        "title": "Équipement",
+        "hint": "L’équipement de départ prévu par les livres, selon votre classe et votre historique. Choisissez une option dans chaque groupe, puis ajoutez-la à votre équipement."
+      },
+      "spells": {
+        "title": "Sorts",
+        "hint": "Choisissez ici vos sorts mineurs et vos sorts : ceux de votre classe, et ceux que donnent votre espèce, votre historique ou vos dons. Ouvrez une liste et pointez un sort (ou touchez ⓘ) pour lire ce qu’il fait. Pas de sorts ? Continuez simplement."
+      },
+      "done": {
+        "title": "Terminé",
+        "hint": "Votre personnage est prêt à jouer. Enregistrez-le avec la barre en bas de la page."
+      }
+    },
+    "stepsLabel": "Étapes",
+    "noSpells": "Aucun sort à choisir : votre classe, votre espèce et votre historique n’en donnent pas (encore).",
+    "nothingYet": "Rien à choisir ici pour l’instant : choisissez d’abord une classe.",
+    "stillOpen_one": "{{step}} : il reste {{count}} choix à faire.",
+    "stillOpen_many": "{{step}} : il reste {{count}} choix à faire.",
+    "stillOpen_other": "{{step}} : il reste {{count}} choix à faire.",
+    "goBack": "Y retourner",
+    "seeSheet": "Voir la feuille de personnage",
+    "openFull": "Ouvrir l’éditeur complet",
+    "fullHas": "L’éditeur complet a tout le reste : l’onglet Histoire, les dons et langues en plus, la montée de niveau et l’onglet Équipement.",
+    "portraitTitle": "Votre portrait sur la feuille",
+    "noPortrait": "Pas encore de portrait : ajoutez-en un avec la zone d’image en haut de la page, puis placez-le ici.",
+    "back": "Retour",
+    "next": "Suivant : {{step}}"
   }
 }

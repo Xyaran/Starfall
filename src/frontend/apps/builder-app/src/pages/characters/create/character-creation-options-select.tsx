@@ -1,6 +1,7 @@
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { CharacterCreationOption, CharacterCreationOptions } from "@/lib/api/characters/queries";
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 
 export function CharacterCreationOptionsSelect({
   characterCreationOptions,
@@ -9,6 +10,7 @@ export function CharacterCreationOptionsSelect({
   characterCreationOptions: CharacterCreationOptions | undefined;
   onValueChange?: (value: string) => void;
 }) {
+  const { t } = useTranslation();
   const defaultValue = characterCreationOptions?.options[0]?.id;
 
   useEffect(() => {
@@ -20,7 +22,7 @@ export function CharacterCreationOptionsSelect({
     <>
       <Select onValueChange={onValueChange} defaultValue={defaultValue}>
         <SelectTrigger className="w-full">
-          <SelectValue placeholder="Select your creation option" />
+          <SelectValue placeholder={t("create.optionPlaceholder")} />
         </SelectTrigger>
         <SelectContent>
           <SelectGroup>

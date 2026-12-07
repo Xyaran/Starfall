@@ -52,5 +52,133 @@
     "followApp": "The app's",
     "saveFailed": "Could not save the language",
     "note": "The interface language, for this browser; the PDF sheet is printed in it too."
+  },
+  "create": {
+    "title": "New Character",
+    "description": "Fill in your character information. You can change all these fields later.",
+    "rules": "Rules",
+    "rulesHint": "Are you playing with the 2014 rules, the 2024 rules, or both mixed?",
+    "sources": "Sources",
+    "sourcesHint": "Tick the books you're using. The builder only offers content from these; you can change this later.",
+    "option": "Character Creation Option",
+    "optionHint": "This option determines your character's starting abilities and traits, this can vary based on the system or campaign you are playing.",
+    "optionPlaceholder": "Select your creation option",
+    "optionsFailed": "Failed to load character options: {{message}}",
+    "optionRequired": "Please select an option",
+    "name": "Name",
+    "nameHint": "Choose a unique name for your character.",
+    "namePlaceholder": "The Nameless One",
+    "nameRequired": "Please enter a name",
+    "portrait": "Portrait",
+    "portraitHint": "Upload your own picture or pick one of these.",
+    "portraitsLoading": "The portraits are loading.",
+    "yourPortrait": "Your portrait",
+    "uploadOwn": "Upload your own",
+    "orDrop": "or drop it here",
+    "pictureUnreadable": "Could not read that picture",
+    "guided": "Guide me step by step",
+    "guidedHint": "Recommended if you're new: class, species, background, ability scores, the books' starting equipment and spells, one at a time. Untick to go straight to the full builder.",
+    "creating": "Creating...",
+    "submit": "Create Character"
+  },
+  "edition": {
+    "2014": {
+      "title": "2014 rules",
+      "text": "The 2014 Player's Handbook and the books made for it."
+    },
+    "2024": {
+      "title": "2024 rules",
+      "text": "The 2024 Player's Handbook, with every supplement."
+    },
+    "mixed": {
+      "title": "Both, mixed",
+      "text": "Everything from both editions; they work together."
+    }
+  },
+  "sources": {
+    "booksUsed": "{{used}} of {{total}} books",
+    "groups": {
+      "core": {
+        "title": "Core rulebooks",
+        "hint": "Player's Handbooks, Dungeon Master's Guides, Monster Manuals"
+      },
+      "supplements": {
+        "title": "Supplements & adventures",
+        "hint": "Xanathar's, Tasha's, setting books, adventures"
+      },
+      "unearthed-arcana": {
+        "title": "Unearthed Arcana",
+        "hint": "Playtest material, not final rules"
+      },
+      "collaborations": {
+        "title": "Collaborations",
+        "hint": "Partner and third-party content"
+      },
+      "5etools": {
+        "title": "From 5etools",
+        "hint": "Deities the Aurora files lack"
+      },
+      "homebrew": {
+        "title": "Homebrew",
+        "hint": "Your group's own content (Homebrew page)"
+      },
+      "pull-requests": {
+        "title": "Not merged yet",
+        "hint": "Books from Aurora Legacy's open pull requests: may change or have mistakes"
+      }
+    }
+  },
+  "wizard": {
+    "banner": "Step by step.",
+    "bannerMore": " One thing at a time, with a short explanation. Know what you're doing?",
+    "fullBuilderShort": "Full builder",
+    "skipToFull": "Skip to the full builder",
+    "steps": {
+      "rules": {
+        "title": "Rules",
+        "hint": "Which rules does your table play? Ask your DM. Not sure? Pick “Both, mixed”: everything works together. Leave the books below as they are."
+      },
+      "class": {
+        "title": "Class",
+        "hint": "Your class is what your character is good at: fighting, magic, sneaking, healing. Open the list and point at a class to read about it. Some classes then ask for more picks, such as skills."
+      },
+      "species": {
+        "title": "Species",
+        "hint": "Your species (race in the older books) gives you a few traits: darkvision, a speed, a resistance. Pick the one you like the look of."
+      },
+      "background": {
+        "title": "Background",
+        "hint": "Your background is what you did before adventuring. It gives skills and, in the 2024 rules, your ability score increases and an origin feat. Alignment and a god are optional."
+      },
+      "abilities": {
+        "title": "Ability scores",
+        "hint": "Strength, Dexterity, Constitution, Intelligence, Wisdom and Charisma. Put your best scores in what your class uses most (its description says which)."
+      },
+      "equipment": {
+        "title": "Equipment",
+        "hint": "What the books say you start with, from your class and your background. Choose an option in each group, then add it to your equipment."
+      },
+      "spells": {
+        "title": "Spells",
+        "hint": "Choose your cantrips and spells here: your class's, and any your species, background or feats give. Open a list and point at a spell (or tap ⓘ) to read what it does. No spells? Just go on."
+      },
+      "done": {
+        "title": "Done",
+        "hint": "Your character is ready to play. Save it with the bar at the bottom of the page."
+      }
+    },
+    "stepsLabel": "Steps",
+    "noSpells": "No spells to choose: your class, species and background give none (yet).",
+    "nothingYet": "Nothing to choose here yet: pick a class first.",
+    "stillOpen_one": "{{step}}: {{count}} choice is still open.",
+    "stillOpen_other": "{{step}}: {{count}} choices are still open.",
+    "goBack": "Go back to it",
+    "seeSheet": "See the character sheet",
+    "openFull": "Open the full builder",
+    "fullHas": "The full builder has everything else: the Story tab, extra feats and languages, levelling up, and the Equipment tab.",
+    "portraitTitle": "Your portrait on the sheet",
+    "noPortrait": "No portrait yet: add one with the picture box at the top of the page, then place it here.",
+    "back": "Back",
+    "next": "Next: {{step}}"
   }
 }

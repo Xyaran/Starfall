@@ -1,6 +1,7 @@
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, FastForwardIcon, ScrollTextIcon } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import type { BuilderChoice } from "@/lib/api/builder";
 import { cn } from "@/lib/utils";
@@ -11,21 +12,22 @@ import { stepChoices, type StepAsks } from "@/lib/rules/wizard-steps";
 import { PortraitFramer } from "./portrait-framer";
 import { StartingEquipment } from "./starting-equipment";
 
+type StepId = "rules" | "class" | "species" | "background" | "abilities" | "equipment" | "spells" | "done";
+
+/** a step's title and explanation are wizard.steps.<id>.title / .hint; `sections` are the server's choice names */
 interface Step extends StepAsks {
-  id: string;
-  title: string;
-  hint: string;
+  id: StepId;
 }
 
 const STEPS: Step[] = [
-  { id: "rules", title: "Rules", hint: "Which rules does your table play? Ask your DM. Not sure? Pick “Both, mixed”: everything works together. Leave the books below as they are." },
-  { id: "class", title: "Class", hint: "Your class is what your character is good at: fighting, magic, sneaking, healing. Open the list and point at a class to read about it. Some classes then ask for more picks, such as skills.", sections: ["Class"] },
-  { id: "species", title: "Species", hint: "Your species (race in the older books) gives you a few traits: darkvision, a speed, a resistance. Pick the one you like the look of.", sections: ["Species"] },
-  { id: "background", title: "Background", hint: "Your background is what you did before adventuring. It gives skills and, in the 2024 rules, your ability score increases and an origin feat. Alignment and a god are optional.", sections: ["Background", "Alignment", "Deity"] },
-  { id: "abilities", title: "Ability scores", hint: "Strength, Dexterity, Constitution, Intelligence, Wisdom and Charisma. Put your best scores in what your class uses most (its description says which)." },
-  { id: "equipment", title: "Equipment", hint: "What the books say you start with, from your class and your background. Choose an option in each group, then add it to your equipment." },
-  { id: "spells", title: "Spells", hint: "Choose your cantrips and spells here: your class's, and any your species, background or feats give. Open a list and point at a spell (or tap ⓘ) to read what it does. No spells? Just go on.", spells: true },
-  { id: "done", title: "Done", hint: "Your character is ready to play. Save it with the bar at the bottom of the page." },
+  { id: "rules" },
+  { id: "class", sections: ["Class"] },
+  { id: "species", sections: ["Species"] },
+  { id: "background", sections: ["Background", "Alignment", "Deity"] },
+  { id: "abilities" },
+  { id: "equipment" },
+  { id: "spells", spells: true },
+  { id: "done" },
 ];
 
 /**
@@ -48,6 +50,8 @@ export function Wizard({
   aside: ReactNode;
   onExit: () => void;
 }) {
+  const { t } = useTranslation();
+  const title = (s: Step) => t(`wizard.steps.${s.id}.title`);
   const [at, setAt] = useState(0);
   const portraitUrl = useCharacterHeader(characterId).data?.character.portraitUrl;
   const step = STEPS[at];
@@ -71,17 +75,17 @@ export function Wizard({
     <div className="space-y-5">
       <div className="flex items-center gap-3 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2">
         <p className="min-w-0 flex-1 text-sm">
-          <span className="font-medium">Step by step.</span>
-          <span className="hidden sm:inline"> One thing at a time, with a short explanation. Know what you're doing?</span>
+          <span className="font-medium">{t("wizard.banner")}</span>
+          <span className="hidden sm:inline">{t("wizard.bannerMore")}</span>
         </p>
         <Button size="sm" variant="outline" className="shrink-0" onClick={onExit}>
-          <FastForwardIcon /> <span className="sm:hidden">Full builder</span>
-          <span className="hidden sm:inline">Skip to the full builder</span>
+          <FastForwardIcon /> <span className="sm:hidden">{t("wizard.fullBuilderShort")}</span>
+          <span className="hidden sm:inline">{t("wizard.skipToFull")}</span>
         </Button>
       </div>
 
       {/* Wrap the level steps at every width; no horizontal navigation strip. */}
-      <ol ref={pills} className="flex flex-wrap gap-1.5 pb-1" aria-label="Steps">
+      <ol ref={pills} className="flex flex-wrap gap-1.5 pb-1" aria-label={t("wizard.stepsLabel")}>
         {STEPS.map((s, i) => {
           const left = open(s);
           return (
@@ -92,7 +96,7 @@ export function Wizard({
                 aria-current={i === at ? "step" : undefined}
                 className={cn("flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-sm", i === at ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted")}
               >
-                <span className="tabular-nums opacity-70">{i + 1}</span> {s.title}
+                <span className="tabular-nums opacity-70">{i + 1}</span> {title(s)}
                 {asks(s) && (left === 0 ?<CheckIcon className="size-3.5" /> : <span className="rounded-full bg-amber-500/90 px-1.5 text-[11px] text-black">{left}</span>)}
               </button>
             </li>
@@ -104,16 +108,16 @@ export function Wizard({
         <section className="min-w-0 space-y-4">
           <header ref={heading} className="scroll-mt-20">
             <h2 className="font-heading text-2xl font-semibold">
-              {at + 1}. {step.title}
+              {at + 1}. {title(step)}
             </h2>
-            <p className="mt-1 text-sm text-muted-foreground">{step.hint}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{t(`wizard.steps.${step.id}.hint`)}</p>
           </header>
 
           {step.id === "rules" && rules}
           {asks(step) &&
             !step.spells &&
             (shown.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{step.spells ? "No spells to choose: your class, species and background give none (yet)." : "Nothing to choose here yet: pick a class first."}</p>
+              <p className="text-sm text-muted-foreground">{step.spells ? t("wizard.noSpells") : t("wizard.nothingYet")}</p>
             ) : (
               <div className="space-y-2 rounded-lg border p-3">{shown.map((c) => renderChoice(c, c.depth === 0 && !!step.sections?.includes(c.name)))}</div>
             ))}
@@ -124,29 +128,29 @@ export function Wizard({
             <div className="space-y-3">
               {STEPS.filter((s) => asks(s) && open(s) > 0).map((s) => (
                 <p key={s.id} className="text-sm text-amber-700 dark:text-amber-300">
-                  {s.title}: {open(s)} {open(s) === 1 ? "choice is" : "choices are"} still open.{" "}
+                  {t("wizard.stillOpen", { step: title(s), count: open(s) })}{" "}
                   <button type="button" className="underline" onClick={() => setAt(STEPS.indexOf(s))}>
-                    Go back to it
+                    {t("wizard.goBack")}
                   </button>
                 </p>
               ))}
               <div className="flex flex-wrap gap-2">
                 <Button asChild>
                   <Link to={`/characters/${characterId}/play`}>
-                    <ScrollTextIcon /> See the character sheet
+                    <ScrollTextIcon /> {t("wizard.seeSheet")}
                   </Link>
                 </Button>
                 <Button variant="outline" onClick={onExit}>
-                  Open the full builder
+                  {t("wizard.openFull")}
                 </Button>
               </div>
-              <p className="text-xs text-muted-foreground">The full builder has everything else: the Story tab, extra feats and languages, levelling up, and the Equipment tab.</p>
+              <p className="text-xs text-muted-foreground">{t("wizard.fullHas")}</p>
               <section className="space-y-3 rounded-lg border p-3">
-                <h3 className="font-medium">Your portrait on the sheet</h3>
+                <h3 className="font-medium">{t("wizard.portraitTitle")}</h3>
                 {portraitUrl ? (
                   <PortraitFramer characterId={characterId} portraitUrl={portraitUrl} />
                 ) : (
-                  <p className="text-sm text-muted-foreground">No portrait yet: add one with the picture box at the top of the page, then place it here.</p>
+                  <p className="text-sm text-muted-foreground">{t("wizard.noPortrait")}</p>
                 )}
               </section>
             </div>
@@ -154,12 +158,12 @@ export function Wizard({
 
           <div className="flex items-center gap-2 border-t pt-4">
             <Button variant="outline" disabled={at === 0} onClick={() => setAt(at - 1)}>
-              <ArrowLeftIcon /> Back
+              <ArrowLeftIcon /> {t("wizard.back")}
             </Button>
             <span className="flex-1" />
             {at < STEPS.length - 1 && (
               <Button onClick={() => setAt(at + 1)}>
-                Next: {STEPS[at + 1].title} <ArrowRightIcon />
+                {t("wizard.next", { step: title(STEPS[at + 1]) })} <ArrowRightIcon />
               </Button>
             )}
           </div>

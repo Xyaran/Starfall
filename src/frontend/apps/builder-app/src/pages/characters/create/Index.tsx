@@ -12,6 +12,7 @@ import { CheckIcon, OctagonAlertIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -26,13 +27,14 @@ import { usePlayer } from "@/lib/player";
 import { PlayerGate } from "../player-picker";
 
 function PortraitsLoading() {
+  const { t } = useTranslation();
   return (
     <Empty className="size-full">
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <Spinner />
         </EmptyMedia>
-        <EmptyDescription>The portraits are loading.</EmptyDescription>
+        <EmptyDescription>{t("create.portraitsLoading")}</EmptyDescription>
       </EmptyHeader>
     </Empty>
   );
@@ -50,15 +52,17 @@ function PortraitsError({ errorMessage }: { errorMessage: string }) {
     </Empty>
   );
 }
+// the messages are translation keys, shown with t() under the fields
 const schema = z.object({
-  CharacterCreationOptionId: z.string().min(1, "Please select an option"),
-  Name: z.string().trim().min(1, "Please enter a name"),
+  CharacterCreationOptionId: z.string().min(1, "create.optionRequired"),
+  Name: z.string().trim().min(1, "create.nameRequired"),
   PortraitUrl: z.string().optional(),
 });
 
 type FormValues = z.infer<typeof schema>;
 
 function CharacterCreation() {
+  const { t } = useTranslation();
   const { data: options, isLoading: optionsLoading, isError: optionsIsError, error: optionsError } = useCharacterCreationOptions();
   const { data: portraits, isLoading: portraitsLoading, isError: portraitsIsError, error: portraitsError } = useCharacterPortraitOptions();
   const navigate = useNavigate();
@@ -93,7 +97,7 @@ function CharacterCreation() {
       setUploadedPortrait(await shrinkImage(file));
       setValue("PortraitUrl", undefined, { shouldValidate: true });
     } catch (err) {
-      toast.error("Could not read that picture", { description: (err as Error).message });
+      toast.error(t("create.pictureUnreadable"), { description: (err as Error).message });
     }
   }
   const portraitDrop = usePictureDrop(takeOwnPortrait);
@@ -125,8 +129,8 @@ function CharacterCreation() {
         <FieldSeparator /> */}
         <Field>
           <FieldContent>
-            <FieldLabel>Rules</FieldLabel>
-            <FieldDescription>Are you playing with the 2014 rules, the 2024 rules, or both mixed?</FieldDescription>
+            <FieldLabel>{t("create.rules")}</FieldLabel>
+            <FieldDescription>{t("create.rulesHint")}</FieldDescription>
           </FieldContent>
           <EditionPicker
             value={sourceData && restricted ? editionOf(restricted, sourceData.sources) : "mixed"}
@@ -136,8 +140,8 @@ function CharacterCreation() {
         <FieldSeparator />
         <Field>
           <FieldContent>
-            <FieldLabel>Sources</FieldLabel>
-            <FieldDescription>Tick the books you're using. The builder only offers content from these; you can change this later.</FieldDescription>
+            <FieldLabel>{t("create.sources")}</FieldLabel>
+            <FieldDescription>{t("create.sourcesHint")}</FieldDescription>
           </FieldContent>
           <SourcesPicker sources={sourceData?.sources} restricted={restricted ?? []} onChange={setRestricted} loading={sourcesLoading} />
         </Field>
@@ -145,16 +149,14 @@ function CharacterCreation() {
         <FieldGroup>
           <Field orientation="responsive">
             <FieldContent>
-              <FieldLabel>Character Creation Option</FieldLabel>
-              <FieldDescription>
-                This option determines your character's starting abilities and traits, this can vary based on the system or campaign you are playing.
-              </FieldDescription>
+              <FieldLabel>{t("create.option")}</FieldLabel>
+              <FieldDescription>{t("create.optionHint")}</FieldDescription>
             </FieldContent>
             <div className="md:min-w-80">
               {optionsLoading && <Spinner className="m-2" />}
               {optionsIsError && (
                 <p className="text-sm flex items-center gap-2">
-                  <OctagonAlertIcon className="text-destructive" /> Failed to load character options: {optionsError.message}
+                  <OctagonAlertIcon className="text-destructive" /> {t("create.optionsFailed", { message: optionsError.message })}
                 </p>
               )}
               {options && (
@@ -163,7 +165,7 @@ function CharacterCreation() {
                     characterCreationOptions={options}
                     onValueChange={(v) => setValue("CharacterCreationOptionId", v, { shouldValidate: false })}
                   />
-                  {errors.CharacterCreationOptionId && <p className="text-sm text-destructive-600 mt-1">{errors.CharacterCreationOptionId.message}</p>}
+                  {errors.CharacterCreationOptionId && <p className="text-sm text-destructive-600 mt-1">{t(errors.CharacterCreationOptionId.message as "create.optionRequired")}</p>}
                 </>
               )}
             </div>
@@ -173,17 +175,17 @@ function CharacterCreation() {
         <FieldGroup>
           <Field orientation="responsive">
             <FieldContent>
-              <FieldLabel htmlFor="charactername">Name</FieldLabel>
-              <FieldDescription>Choose a unique name for your character.</FieldDescription>
+              <FieldLabel htmlFor="charactername">{t("create.name")}</FieldLabel>
+              <FieldDescription>{t("create.nameHint")}</FieldDescription>
             </FieldContent>
-            <Input id="charactername" type="text" placeholder="The Nameless One" required {...register("Name")} className="md:min-w-80" />
+            <Input id="charactername" type="text" placeholder={t("create.namePlaceholder")} required {...register("Name")} className="md:min-w-80" />
           </Field>
         </FieldGroup>
         <FieldSeparator />
         <Field>
           <FieldContent>
-            <FieldLabel>Portrait</FieldLabel>
-            <FieldDescription>Upload your own picture or pick one of these.</FieldDescription>
+            <FieldLabel>{t("create.portrait")}</FieldLabel>
+            <FieldDescription>{t("create.portraitHint")}</FieldDescription>
           </FieldContent>
           <div className="max-h-72 overflow-y-auto rounded-md border border-dashed">
             <div className="p-2">
@@ -198,12 +200,12 @@ function CharacterCreation() {
                   })}
                 >
                   {uploadedPortrait ? (
-                    <img className="size-full object-cover" src={uploadedPortrait} alt="Your portrait" />
+                    <img className="size-full object-cover" src={uploadedPortrait} alt={t("create.yourPortrait")} />
                   ) : (
                     <>
                       <UploadIcon className="size-5" />
-                      Upload your own
-                      <span className="text-[11px] leading-tight">or drop it here</span>
+                      {t("create.uploadOwn")}
+                      <span className="text-[11px] leading-tight">{t("create.orDrop")}</span>
                     </>
                   )}
                   <input
@@ -248,13 +250,13 @@ function CharacterCreation() {
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" className="mt-1" checked={guided} onChange={(e) => setGuided(e.target.checked)} />
         <span>
-          <span className="font-medium">Guide me step by step</span>
-          <span className="block text-xs text-muted-foreground">Recommended if you're new: class, species, background, ability scores, the books' starting equipment and spells, one at a time. Untick to go straight to the full builder.</span>
+          <span className="font-medium">{t("create.guided")}</span>
+          <span className="block text-xs text-muted-foreground">{t("create.guidedHint")}</span>
         </span>
       </label>
       <div className="flex items-center justify-start gap-3">
         <Button type="submit" variant="default" disabled={!canSubmit} className="w-full sm:w-auto">
-          {createMutation.isPending || isSubmitting ? "Creating..." : "Create Character"}
+          {createMutation.isPending || isSubmitting ? t("create.creating") : t("create.submit")}
         </Button>
         {createMutation.isError && <p className="text-sm text-destructive-600">{createMutation.error?.message}</p>}
       </div>
@@ -263,14 +265,15 @@ function CharacterCreation() {
 }
 
 export default function CharactersCreatePage() {
+  const { t } = useTranslation();
   return (
     <>
       <div className="container mx-auto mt-4 px-4 sm:mt-12">
         <CardWrapper className="">
           <Card className="rounded-lg">
             <CardHeader className="border-b px-4 sm:px-6">
-              <CardTitle>New Character</CardTitle>
-              <CardDescription>Fill in your character information. You can change all these fields later.</CardDescription>
+              <CardTitle>{t("create.title")}</CardTitle>
+              <CardDescription>{t("create.description")}</CardDescription>
             </CardHeader>
             <CardContent className="px-4 sm:px-6">
               <PlayerGate>

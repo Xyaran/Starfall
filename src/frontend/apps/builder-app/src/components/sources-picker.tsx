@@ -1,18 +1,14 @@
 import { ChevronRightIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Spinner } from "@/components/ui/spinner";
 import type { SourceBook } from "@/lib/api/sources";
 import { cn } from "@/lib/utils";
 
-const GROUP_LABELS: Record<string, { title: string; hint: string }> = {
-  core: { title: "Core rulebooks", hint: "Player's Handbooks, Dungeon Master's Guides, Monster Manuals" },
-  supplements: { title: "Supplements & adventures", hint: "Xanathar's, Tasha's, setting books, adventures" },
-  "unearthed-arcana": { title: "Unearthed Arcana", hint: "Playtest material, not final rules" },
-  collaborations: { title: "Collaborations", hint: "Partner and third-party content" },
-  "5etools": { title: "From 5etools", hint: "Deities the Aurora files lack" },
-  homebrew: { title: "Homebrew", hint: "Your group's own content (Homebrew page)" },
-  "pull-requests": { title: "Not merged yet", hint: "Books from Aurora Legacy's open pull requests: may change or have mistakes" },
-};
+// each group's title and hint: sources.groups.<group>.title / .hint
+const GROUPS = ["core", "supplements", "unearthed-arcana", "collaborations", "5etools", "homebrew", "pull-requests"] as const;
+type Group = (typeof GROUPS)[number];
+const isKnownGroup = (group: string): group is Group => (GROUPS as readonly string[]).includes(group);
 
 function Checkbox({ checked, indeterminate, onChange, label }: { checked: boolean; indeterminate?: boolean; onChange: (checked: boolean) => void; label: string }) {
   const ref = useRef<HTMLInputElement>(null);
@@ -37,6 +33,7 @@ export function SourcesPicker({
   onChange: (restricted: string[]) => void;
   loading?: boolean;
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const off = useMemo(() => new Set(restricted), [restricted]);
 
@@ -64,7 +61,7 @@ export function SourcesPicker({
     <div className="divide-y rounded-lg border">
       {groups.map(([group, books]) => {
         const used = books.filter((b) => !off.has(b.name)).length;
-        const label = GROUP_LABELS[group] ?? { title: group, hint: "" };
+        const label = isKnownGroup(group) ? { title: t(`sources.groups.${group}.title`), hint: t(`sources.groups.${group}.hint`) } : { title: group, hint: "" };
         const isOpen = open[group] ?? false;
         return (
           <div key={group}>
@@ -79,7 +76,7 @@ export function SourcesPicker({
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-medium">{label.title}</span>
                   <span className="block truncate text-xs text-muted-foreground">
-                    {used} of {books.length} books{label.hint ? ` · ${label.hint}` : ""}
+                    {t("sources.booksUsed", { used, total: books.length })}{label.hint ? ` · ${label.hint}` : ""}
                   </span>
                 </span>
                 <ChevronRightIcon className={cn("size-4 shrink-0 text-muted-foreground transition-transform", isOpen && "rotate-90")} />
