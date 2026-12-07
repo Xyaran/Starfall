@@ -1,5 +1,12 @@
+import { useTranslation } from "react-i18next";
 import type { CampaignEntry } from "@/lib/api/campaigns";
 import { normalizeText } from "@/lib/rules/picker";
+
+/** The same in the interface language, for display. */
+export function useSessionLabel() {
+  const { t } = useTranslation();
+  return (session: CampaignEntry) => (session.number != null ? t("campaign.sessionLabel", { n: session.number, title: session.title }) : session.title);
+}
 
 export const sessionLabel = (session: CampaignEntry) => `${session.number != null ? `Session ${session.number} · ` : ""}${session.title}`;
 

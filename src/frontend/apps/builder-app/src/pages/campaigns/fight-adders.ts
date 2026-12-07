@@ -2,6 +2,7 @@
  * Putting creatures and the party into a campaign encounter's fight: one way for the encounter page's set-up and
  * the Encounter calculator page (each new creature numbered after the ones of its kind already there).
  */
+import i18n from "@/i18n";
 import { toast } from "sonner";
 import type { CampaignView } from "@/lib/api/campaigns";
 import { useChangeFight, useFight } from "@/lib/api/encounters";
@@ -82,7 +83,7 @@ export async function putInFight(meta: LoreMeta | undefined, list: readonly Figh
     list.map((a) => ("link" in a ? (meta ? creatureStats(meta, a.link).catch(() => null) : Promise.resolve(null)) : Promise.resolve(undefined))),
   );
   const missing = list.flatMap((a, i) => (stats[i] === null && "link" in a ? [a.link.name] : []));
-  if (missing.length > 0) toast.error(meta ? `No stat block found for ${missing.join(", ")}.` : "The Compendium is not available.");
+  if (missing.length > 0) toast.error(meta ? i18n.t("campaign.fight.noStatsFor", { names: missing.join(", ") }) : i18n.t("campaign.fight.noCompendium"));
   const going = list.map((_, i) => i).filter((i) => stats[i] !== null);
   if (going.length === 0) return [];
   const change = (fight: Fight) =>
@@ -94,7 +95,7 @@ export async function putInFight(meta: LoreMeta | undefined, list: readonly Figh
     await save(change);
     return going;
   } catch (e) {
-    toast.error("Could not put them in the fight", { description: e instanceof Error ? e.message : String(e) });
+    toast.error(i18n.t("campaign.fight.putFailed"), { description: e instanceof Error ? e.message : String(e) });
     return [];
   }
 }

@@ -46,11 +46,11 @@ export function gpValue(c: Coins): number {
 export const isEmpty = (c: Coins) => COIN_KINDS.every((k) => !c[k]);
 
 /** "12 gp 5 sp", "+30 gp", "−4 sp"; "—" for nothing. */
-export function formatCoins(c: Coins, signed = false): string {
+export function formatCoins(c: Coins, signed = false, abbr?: Partial<Record<CoinKind, string>>, locale = "en"): string {
   const parts = COIN_KINDS.filter((k) => c[k]).map((k) => {
     const n = c[k]!;
     const sign = n < 0 ? "−" : signed ? "+" : "";
-    return `${sign}${Math.abs(n).toLocaleString("en")} ${k}`;
+    return `${sign}${Math.abs(n).toLocaleString(locale)} ${abbr?.[k] ?? k}`;
   });
   return parts.length ? parts.join(" ") : "—";
 }

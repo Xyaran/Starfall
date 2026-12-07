@@ -5,6 +5,7 @@
  * conditions on creatures from their Battle Action Simulator, where the conditions then give advantage or
  * disadvantage on their attacks by themselves.
  */
+import { useTranslation } from "react-i18next";
 import { ArrowLeftIcon, DicesIcon, EyeIcon, EyeOffIcon, FlameIcon, HeartIcon, PlayIcon, PlusIcon, ShieldIcon, SkipForwardIcon, SquareIcon, SwordsIcon, Trash2Icon, XIcon } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -24,6 +25,7 @@ import { health, inOrder, MARKS, nextTurn, type Combatant, type Fight } from "@/
 import type { HomebrewMonster } from "@/lib/rules/homebrew";
 import { areaDamage } from "@/lib/rules/monster-actions";
 import { cn } from "@/lib/utils";
+import { useConditionTerms, useGameTerms } from "@/i18n/game-terms";
 import { UnlockCampaign } from "./campaign-dialogs";
 import { EncounterDifficulty } from "./encounter-difficulty";
 import { newCombatantId, putInFight, withCompendiumCreatures, withHomebrewCreatures, withParty } from "./fight-adders";
@@ -34,6 +36,7 @@ const CompendiumPicker = lazy(() => import("@/components/lore/compendium-picker"
 const d20 = () => 1 + Math.floor(Math.random() * 20);
 
 export function EncounterPage() {
+  const { t } = useTranslation();
   const { id = "", entryId = "" } = useParams();
   const campaign = useCampaign(id, false);
   const fightQuery = useFight(id, entryId);
@@ -59,7 +62,7 @@ export function EncounterPage() {
   const dm = fightQuery.data?.dm ?? view.dm;
   const entry = view.entries.find((e) => e.id === entryId);
   const fight = fightQuery.data?.fight ?? null;
-  const title = fightQuery.data?.title ?? entry?.title ?? "Encounter";
+  const title = fightQuery.data?.title ?? entry?.title ?? t("campaign.fight.encounter");
   const back = (
     <Link to={`/campaigns/${id}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
       <ArrowLeftIcon className="size-4" /> {view.campaign.name}
@@ -70,7 +73,7 @@ export function EncounterPage() {
     return (
       <div className="container mx-auto max-w-4xl space-y-4 px-4 py-6">
         {back}
-        <p className="text-sm text-muted-foreground">This encounter is not running right now. When the DM starts it, the order of play shows here and in your Battle Action Simulator.</p>
+        <p className="text-sm text-muted-foreground">{t("campaign.fight.notRunningPlayer")}</p>
       </div>
     );
   }
@@ -82,9 +85,9 @@ export function EncounterPage() {
   const links = ((entry?.data.links as CompendiumLink[] | undefined) ?? []).filter((l) => l.category === "bestiary");
 
   async function addCreature(link: CompendiumLink, count: number) {
-    if (!lore.data) return toast.error("The Compendium is not available.");
+    if (!lore.data) return toast.error(t("campaign.fight.noCompendium"));
     const stats = await creatureStats(lore.data, link).catch(() => null);
-    if (!stats) return toast.error(`${link.name}: no stat block found.`);
+    if (!stats) return toast.error(t("campaign.fight.noStats", { name: link.name }));
     apply((x) => withCompendiumCreatures(x, link, stats, count));
   }
 
@@ -105,7 +108,7 @@ export function EncounterPage() {
         <div className="min-w-0 flex-1">
           <h1 className="font-heading text-xl font-semibold sm:text-2xl">{title}</h1>
           <p className="text-sm text-muted-foreground">
-            {f.active ? `Round ${f.round}${f.turn ? ` · ${f.combatants.find((c) => c.id === f.turn)?.name ?? ""}'s turn` : ""}` : dm ? "Set up the fight, then start it: players see it in their simulators." : "Not running."}
+            {f.active ? (f.turn ? t("campaign.fight.roundTurn", { round: f.round, name: f.combatants.find((c) => c.id === f.turn)?.name ?? "" }) : t("campaign.fight.round", { round: f.round })) : dm ? t("campaign.fight.setUpHint") : t("campaign.fight.notRunning")}
           </p>
         </div>
         {dm && (
@@ -113,15 +116,15 @@ export function EncounterPage() {
             {f.active ? (
               <>
                 <Button onClick={() => apply(nextTurn)} className="bg-amber-500 text-black hover:bg-amber-400">
-                  <SkipForwardIcon /> Next turn
+                  <SkipForwardIcon /> {t("campaign.fight.nextTurn")}
                 </Button>
                 <Button variant="outline" onClick={() => apply((x) => ({ ...x, active: false, turn: null }))}>
-                  <SquareIcon /> End the fight
+                  <SquareIcon /> {t("campaign.fight.end")}
                 </Button>
               </>
             ) : (
               <Button disabled={f.combatants.length === 0} onClick={() => apply((x) => nextTurn({ ...x, active: true, round: 1, turn: null }))} className="bg-amber-500 text-black hover:bg-amber-400">
-                <PlayIcon /> Start the fight
+                <PlayIcon /> {t("campaign.fight.start")}
               </Button>
             )}
           </div>
@@ -130,21 +133,21 @@ export function EncounterPage() {
 
       {dm && (
         <details open={!f.active} className="group rounded-lg border p-3 [&[open]>summary]:mb-3">
-          <summary className="cursor-pointer select-none text-sm font-medium text-muted-foreground">Set up: add the party, creatures, initiative</summary>
+          <summary className="cursor-pointer select-none text-sm font-medium text-muted-foreground">{t("campaign.fight.setUp")}</summary>
         <section className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" variant="outline" onClick={addParty} disabled={view.party.every((p) => p.missing || f.combatants.some((c) => c.characterId === p.characterId))}>
-              <PlusIcon /> The party
+              <PlusIcon /> {t("campaign.fight.theParty")}
             </Button>
             {links.map((l) => (
               <AddLinked key={l.key} link={l} onAdd={(n) => void addCreature(l, n)} />
             ))}
             <Button size="sm" variant="outline" onClick={() => setPicking(true)}>
-              <PlusIcon /> A creature from the Compendium
+              <PlusIcon /> {t("campaign.fight.fromCompendium")}
             </Button>
             {view.campaign.useHomebrew && homebrew.data && homebrew.data.length > 0 && <AddHomebrew monsters={homebrew.data} onAdd={addHomebrew} />}
             <Button size="sm" variant="outline" onClick={() => setAdding((a) => !a)}>
-              <PlusIcon /> Your own
+              <PlusIcon /> {t("campaign.fight.yourOwn")}
             </Button>
             <span className="flex-1" />
             <Button
@@ -153,11 +156,11 @@ export function EncounterPage() {
               disabled={!f.combatants.some((c) => c.kind !== "pc")}
               onClick={() => apply((x) => ({ ...x, combatants: x.combatants.map((c) => (c.kind !== "pc" && (c.initiative ?? null) === null ? { ...c, initiative: d20() + (c.initiativeBonus ?? 0) } : c)) }))}
             >
-              <DicesIcon /> Roll initiative for the creatures
+              <DicesIcon /> {t("campaign.fight.rollInitiative")}
             </Button>
             <label className="flex items-center gap-1.5 text-sm">
               <input type="checkbox" checked={f.shareStats} onChange={(e) => apply((x) => ({ ...x, shareStats: e.target.checked }))} />
-              Players see armor class and saves
+              {t("campaign.fight.shareStats")}
             </label>
           </div>
           {adding && (
@@ -169,14 +172,13 @@ export function EncounterPage() {
             />
           )}
           <p className="text-xs text-muted-foreground">
-            Type the players' initiative rolls in the order below. Players never see a monster's hit points, its notes or what it really is; hide a creature (the eye) until it shows itself.
-            Point at (or tap) a creature's name for its stat block, and open its Actions to roll them; tick creatures to damage several at once.
+            {t("campaign.fight.dmHelp")}
           </p>
           <p className="text-xs">
             <Link to={`/encounters?campaign=${id}&encounter=${entryId}`} className="text-muted-foreground underline underline-offset-2 hover:text-foreground">
-              Open this fight in the Encounter calculator
+              {t("campaign.fight.openCalculator")}
             </Link>
-            <span className="text-muted-foreground"> (a monster's CR and the party's magic items too)</span>
+            <span className="text-muted-foreground"> {t("campaign.fight.calculatorHint")}</span>
           </p>
           <EncounterDifficulty
             party={view.party}
@@ -190,7 +192,7 @@ export function EncounterPage() {
       )}
 
       {order.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No one in this fight yet.</p>
+        <p className="text-sm text-muted-foreground">{t("campaign.fight.empty")}</p>
       ) : (
         <ol className="space-y-2">
           {order.map((c) => (
@@ -210,7 +212,7 @@ export function EncounterPage() {
           ))}
         </ol>
       )}
-      {!dm && <p className="text-xs text-muted-foreground">Mark conditions on creatures from your Battle Action Simulator: pick the creature as your target there.</p>}
+      {!dm && <p className="text-xs text-muted-foreground">{t("campaign.fight.playerHint")}</p>}
       {dm && selected.size > 0 && (
         <AreaDamage
           targets={f.combatants.filter((c) => selected.has(c.id) && c.kind !== "pc")}
@@ -239,10 +241,11 @@ export function EncounterPage() {
 }
 
 function AddLinked({ link, onAdd }: { link: CompendiumLink; onAdd: (count: number) => void }) {
+  const { t } = useTranslation();
   const [count, setCount] = useState(1);
   return (
     <span className="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-sm">
-      <Input aria-label={`How many ${link.name}`} inputMode="numeric" value={count} onChange={(e) => setCount(Math.min(20, Math.max(1, Number(e.target.value.replace(/\D/g, "")) || 1)))} className="h-7 w-10 px-1 text-center" />
+      <Input aria-label={t("campaign.fight.howManyOf", { name: link.name })} inputMode="numeric" value={count} onChange={(e) => setCount(Math.min(20, Math.max(1, Number(e.target.value.replace(/\D/g, "")) || 1)))} className="h-7 w-10 px-1 text-center" />
       <Button size="sm" variant="ghost" className="h-7" onClick={() => onAdd(count)}>
         <PlusIcon /> {link.name}
       </Button>
@@ -252,30 +255,32 @@ function AddLinked({ link, onAdd }: { link: CompendiumLink; onAdd: (count: numbe
 
 /** A homebrew monster (Homebrew page), when the campaign uses homebrew: its HP, AC, saves and initiative filled in. */
 function AddHomebrew({ monsters, onAdd }: { monsters: HomebrewMonster[]; onAdd: (m: HomebrewMonster, count: number) => void }) {
+  const { t } = useTranslation();
   const [id, setId] = useState("");
   const [count, setCount] = useState(1);
   const sorted = [...monsters].sort((a, b) => a.name.localeCompare(b.name));
   const chosen = sorted.find((m) => m.id === id);
   return (
     <span className="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-sm">
-      <select aria-label="A homebrew monster" value={id} onChange={(e) => setId(e.target.value)} className="h-9 max-w-44 rounded-md bg-transparent px-1 text-sm sm:h-7">
-        <option value="">A homebrew monster…</option>
+      <select aria-label={t("campaign.fight.homebrew")} value={id} onChange={(e) => setId(e.target.value)} className="h-9 max-w-44 rounded-md bg-transparent px-1 text-sm sm:h-7">
+        <option value="">{t("campaign.fight.homebrewChoose")}</option>
         {sorted.map((m) => (
           <option key={m.id} value={m.id ?? ""}>
             {m.name}
-            {m.cr ? ` (CR ${m.cr})` : ""}
+            {m.cr ? ` (${t("campaign.fight.cr", { cr: m.cr })})` : ""}
           </option>
         ))}
       </select>
-      <Input aria-label="How many" inputMode="numeric" value={count} onChange={(e) => setCount(Math.min(20, Math.max(1, Number(e.target.value.replace(/\D/g, "")) || 1)))} className="h-7 w-10 px-1 text-center" />
+      <Input aria-label={t("campaign.give.howMany")} inputMode="numeric" value={count} onChange={(e) => setCount(Math.min(20, Math.max(1, Number(e.target.value.replace(/\D/g, "")) || 1)))} className="h-7 w-10 px-1 text-center" />
       <Button size="sm" variant="ghost" className="h-7" disabled={!chosen} onClick={() => chosen && onAdd(chosen, count)}>
-        <PlusIcon /> Add
+        <PlusIcon /> {t("campaign.ui.add")}
       </Button>
     </span>
   );
 }
 
 function OwnCreature({ onAdd }: { onAdd: (c: Combatant) => void }) {
+  const { t } = useTranslation();
   const [name, setName] = useState("");
   const [hp, setHp] = useState("10");
   const [ac, setAc] = useState("12");
@@ -291,23 +296,23 @@ function OwnCreature({ onAdd }: { onAdd: (c: Combatant) => void }) {
       }}
     >
       <label className="text-xs">
-        Name
+        {t("campaign.settings.name")}
         <Input value={name} onChange={(e) => setName(e.target.value)} className="h-8 w-48" />
       </label>
       <label className="text-xs">
-        Hit points
+        {t("campaign.fight.hp")}
         <Input value={hp} onChange={(e) => setHp(e.target.value)} className="h-8 w-20" />
       </label>
       <label className="text-xs">
-        AC
+        {t("campaign.fight.ac")}
         <Input value={ac} onChange={(e) => setAc(e.target.value)} className="h-8 w-16" />
       </label>
       <label className="text-xs">
-        Initiative bonus
+        {t("campaign.fight.initBonus")}
         <Input value={init} onChange={(e) => setInit(e.target.value)} className="h-8 w-16" />
       </label>
       <Button size="sm" type="submit">
-        Add
+        {t("campaign.ui.add")}
       </Button>
     </form>
   );
@@ -316,6 +321,8 @@ function OwnCreature({ onAdd }: { onAdd: (c: Combatant) => void }) {
 const HEALTH_TONE: Record<string, string> = { unhurt: "text-emerald-600", hurt: "text-amber-600", bloodied: "text-red-600", down: "text-muted-foreground line-through" };
 
 function Row({ c, stats, dm, party, current, shareStats, selected, onSelect, update, remove }: { c: Combatant; stats?: HomebrewMonster; dm: boolean; party: Combatant[]; current: boolean; shareStats: boolean; selected: boolean; onSelect: (on: boolean) => void; update: (p: Partial<Combatant>) => void; remove: () => void }) {
+  const { t } = useTranslation();
+  const cond = useConditionTerms();
   const [amount, setAmount] = useState("");
   const [showStats, setShowStats] = useState(false);
   const [showActions, setShowActions] = useState(false);
@@ -326,10 +333,10 @@ function Row({ c, stats, dm, party, current, shareStats, selected, onSelect, upd
     <li className={cn("rounded-lg border p-2.5", current && "border-amber-500 bg-amber-500/5 ring-1 ring-amber-500", c.hidden && "border-dashed opacity-70")}>
       <div className="flex flex-wrap items-center gap-2">
         {dm && c.kind !== "pc" && (
-          <input type="checkbox" aria-label={`Select ${c.name} for damage to several`} checked={selected} onChange={(e) => onSelect(e.target.checked)} className="size-5 accent-amber-500" />
+          <input type="checkbox" aria-label={t("campaign.fight.select", { name: c.name })} checked={selected} onChange={(e) => onSelect(e.target.checked)} className="size-5 accent-amber-500" />
         )}
         {dm ? (
-          <Input aria-label={`${c.name}'s initiative`} inputMode="numeric" value={c.initiative ?? ""} placeholder="init" onChange={(e) => update({ initiative: e.target.value === "" ? null : Number(e.target.value.replace(/[^\d-]/g, "")) || 0 })} className="h-8 w-14 text-center" />
+          <Input aria-label={t("campaign.fight.initiativeOf", { name: c.name })} inputMode="numeric" value={c.initiative ?? ""} placeholder={t("campaign.fight.init")} onChange={(e) => update({ initiative: e.target.value === "" ? null : Number(e.target.value.replace(/[^\d-]/g, "")) || 0 })} className="h-8 w-14 text-center" />
         ) : (
           <span className="w-10 text-center font-mono text-sm">{c.initiative ?? "–"}</span>
         )}
@@ -341,14 +348,14 @@ function Row({ c, stats, dm, party, current, shareStats, selected, onSelect, upd
         ) : (
           <span className={cn("font-medium", c.kind === "pc" && "text-sky-700 dark:text-sky-300")}>{c.name}</span>
         )}
-        {current && <Badge className="bg-amber-500 text-black">Their turn</Badge>}
-        {looks && <span className={cn("text-xs font-medium", HEALTH_TONE[looks])}>{looks}</span>}
+        {current && <Badge className="bg-amber-500 text-black">{t("campaign.fight.theirTurn")}</Badge>}
+        {looks && <span className={cn("text-xs font-medium", HEALTH_TONE[looks])}>{t(`campaign.fight.health.${looks}`)}</span>}
         {(dm || shareStats) && c.ac != null && (
-          <span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground" title={c.kind === "pc" ? "From their simulator: armor, magic items and active effects" : undefined}>
-            <ShieldIcon className="size-3" /> AC {c.ac}
+          <span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground" title={c.kind === "pc" ? t("campaign.fight.acFromSim") : undefined}>
+            <ShieldIcon className="size-3" /> {t("campaign.fight.ac")} {c.ac}
           </span>
         )}
-        {dm && c.kind === "pc" && c.passive != null && <span className="text-xs text-muted-foreground" title="Passive Perception">PP {c.passive}</span>}
+        {dm && c.kind === "pc" && c.passive != null && <span className="text-xs text-muted-foreground" title={t("campaign.fight.passive")}>{t("campaign.fight.pp")} {c.passive}</span>}
         <span className="flex-1" />
         {dm && c.kind === "pc" && <PartyHp c={c} />}
         {dm && c.kind !== "pc" && c.hp !== undefined && (
@@ -357,37 +364,37 @@ function Row({ c, stats, dm, party, current, shareStats, selected, onSelect, upd
             <span className="font-mono">
               {c.hp}/{c.maxHp}
             </span>
-            <Input aria-label={`Damage or healing for ${c.name}`} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))} className="h-7 w-14 text-center" />
+            <Input aria-label={t("campaign.fight.damageFor", { name: c.name })} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))} className="h-7 w-14 text-center" />
             <Button size="sm" variant="outline" className="h-7" disabled={!n} onClick={() => {
                 update({ hp: Math.max(0, (c.hp ?? 0) - n) });
                 setAmount("");
               }}>
-              Hit
+              {t("campaign.fight.hit")}
             </Button>
             <Button size="sm" variant="outline" className="h-7" disabled={!n} onClick={() => {
                 update({ hp: Math.min(c.maxHp ?? 0, (c.hp ?? 0) + n) });
                 setAmount("");
               }}>
-              Heal
+              {t("campaign.fight.heal")}
             </Button>
           </span>
         )}
         {runnable && (
           <Button size="sm" variant={showActions ? "default" : "outline"} className="h-8" onClick={() => setShowActions((v) => !v)} aria-expanded={showActions}>
-            <SwordsIcon /> Actions
+            <SwordsIcon /> {t("campaign.fight.actions")}
           </Button>
         )}
         {stats && (
           <Button size="sm" variant="ghost" className="h-7" onClick={() => setShowStats((v) => !v)}>
-            {showStats ? "Hide stats" : "Stats"}
+            {showStats ? t("campaign.fight.hideStats") : t("campaign.fight.stats")}
           </Button>
         )}
         {dm && (
           <>
-            <Button size="icon" variant="ghost" className="size-7" aria-label={c.hidden ? `Show ${c.name} to players` : `Hide ${c.name} from players`} onClick={() => update({ hidden: !c.hidden })}>
+            <Button size="icon" variant="ghost" className="size-7" aria-label={c.hidden ? t("campaign.fight.show", { name: c.name }) : t("campaign.fight.hide", { name: c.name })} onClick={() => update({ hidden: !c.hidden })}>
               {c.hidden ? <EyeOffIcon /> : <EyeIcon />}
             </Button>
-            <Button size="icon" variant="ghost" className="size-7" aria-label={`Remove ${c.name}`} onClick={remove}>
+            <Button size="icon" variant="ghost" className="size-7" aria-label={t("campaign.fight.remove", { name: c.name })} onClick={remove}>
               <Trash2Icon />
             </Button>
           </>
@@ -395,10 +402,10 @@ function Row({ c, stats, dm, party, current, shareStats, selected, onSelect, upd
       </div>
       <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
         {c.conditions.map((k) => (
-          <span key={k.name} title={[MARKS.find((m) => m.name === k.name)?.note, k.fromSheet ? (k.name === "Concentrating" ? `concentrating ${k.by}` : "set by the player in their simulator") : k.by && `marked by ${k.by}`].filter(Boolean).join(" · ")} className={cn("inline-flex items-center gap-1 rounded-full border border-violet-400/50 bg-violet-500/10 px-2 py-0.5 text-xs", k.fromSheet && "border-dashed")}>
-            {k.name}
+          <span key={k.name} title={[MARKS.find((m) => m.name === k.name)?.note, k.fromSheet ? (k.name === "Concentrating" ? t("campaign.fight.concentrating", { by: k.by }) : t("campaign.fight.fromSheet")) : k.by && t("campaign.fight.markedBy", { by: k.by })].filter(Boolean).join(" · ")} className={cn("inline-flex items-center gap-1 rounded-full border border-violet-400/50 bg-violet-500/10 px-2 py-0.5 text-xs", k.fromSheet && "border-dashed")}>
+            {cond.name(k.name)}
             {dm && !k.fromSheet && (
-              <button type="button" aria-label={`Take ${k.name} off ${c.name}`} onClick={() => update({ conditions: c.conditions.filter((x) => x.name !== k.name) })}>
+              <button type="button" aria-label={t("campaign.fight.takeOff", { condition: cond.name(k.name), name: c.name })} onClick={() => update({ conditions: c.conditions.filter((x) => x.name !== k.name) })}>
                 <XIcon className="size-3" />
               </button>
             )}
@@ -406,15 +413,15 @@ function Row({ c, stats, dm, party, current, shareStats, selected, onSelect, upd
         ))}
         {dm && (
           <select
-            aria-label={`Add a condition to ${c.name}`}
+            aria-label={t("campaign.fight.addCondition", { name: c.name })}
             value=""
             onChange={(e) => e.target.value && update({ conditions: [...c.conditions, { name: e.target.value, by: "DM" }] })}
             className="h-9 rounded-md border bg-transparent px-1 text-xs text-muted-foreground sm:h-7"
           >
-            <option value="">+ condition</option>
+            <option value="">{t("campaign.fight.conditionOption")}</option>
             {MARKS.filter((m) => !c.conditions.some((k) => k.name === m.name)).map((m) => (
               <option key={m.name} value={m.name}>
-                {m.name}
+                {cond.name(m.name)}
               </option>
             ))}
           </select>
@@ -436,13 +443,14 @@ function Row({ c, stats, dm, party, current, shareStats, selected, onSelect, upd
  * maximum, temporary hit points, and death saves at 0. Unknown until the player opens their simulator once.
  */
 function PartyHp({ c }: { c: Combatant }) {
+  const { t } = useTranslation();
   if (c.hp === undefined || c.maxHp === undefined) {
-    return <span className="text-xs text-muted-foreground">HP shows once they open their simulator</span>;
+    return <span className="text-xs text-muted-foreground">{t("campaign.fight.hpUnknown")}</span>;
   }
   const share = c.maxHp > 0 ? c.hp / c.maxHp : 0;
   const tone = c.hp <= 0 ? "bg-zinc-500" : share <= 0.5 ? "bg-red-500" : share < 1 ? "bg-amber-500" : "bg-emerald-500";
   return (
-    <span className="inline-flex items-center gap-1.5 text-sm" title="From the player's simulator">
+    <span className="inline-flex items-center gap-1.5 text-sm" title={t("campaign.fight.fromPlayerSim")}>
       <HeartIcon className="size-3.5 text-red-500" />
       <span className="font-mono">
         {c.hp}/{c.maxHp}
@@ -450,10 +458,10 @@ function PartyHp({ c }: { c: Combatant }) {
       <span className="h-1.5 w-16 overflow-hidden rounded-full bg-muted" aria-hidden>
         <span className={cn("block h-full", tone)} style={{ width: `${Math.round(Math.min(1, share) * 100)}%` }} />
       </span>
-      {!!c.tempHp && <span className="rounded bg-sky-500/15 px-1 text-xs text-sky-700 dark:text-sky-300">+{c.tempHp} temp</span>}
+      {!!c.tempHp && <span className="rounded bg-sky-500/15 px-1 text-xs text-sky-700 dark:text-sky-300">{t("campaign.fight.temp", { n: c.tempHp })}</span>}
       {c.hp <= 0 && c.deathSaves && (
         <span className="text-xs text-muted-foreground">
-          death saves {c.deathSaves.successes}✓ {c.deathSaves.failures}✗
+          {t("campaign.fight.deathSaves", { s: c.deathSaves.successes, f: c.deathSaves.failures })}
         </span>
       )}
     </span>
@@ -465,6 +473,8 @@ function PartyHp({ c }: { c: Combatant }) {
  * with its own bonus (full damage on a failure, half or none on a success). The rolls show before the DM applies them.
  */
 function AreaDamage({ targets, onClear, onApply }: { targets: Combatant[]; onClear: () => void; onApply: (hits: Map<string, number>) => void }) {
+  const { t } = useTranslation();
+  const { abilityAbbr } = useGameTerms();
   const [amount, setAmount] = useState("");
   const [dc, setDc] = useState("");
   const [ability, setAbility] = useState("dex");
@@ -472,39 +482,39 @@ function AreaDamage({ targets, onClear, onApply }: { targets: Combatant[]; onCle
   const [rolled, setRolled] = useState<ReturnType<typeof areaDamage> | null>(null);
   const n = Number(amount) || 0;
   const roll = () =>
-    setRolled(areaDamage(targets.map((t) => ({ id: t.id, name: t.name, bonus: t.saves?.[ability] ?? 0 })), n, dc ? { dc: Number(dc), halfOnSuccess: half } : null));
+    setRolled(areaDamage(targets.map((x) => ({ id: x.id, name: x.name, bonus: x.saves?.[ability] ?? 0 })), n, dc ? { dc: Number(dc), halfOnSuccess: half } : null));
   return (
-    <section className="sticky bottom-2 z-10 space-y-2 rounded-lg border border-amber-500/60 bg-background/95 p-3 shadow-lg backdrop-blur" aria-label="Damage to several creatures">
+    <section className="sticky bottom-2 z-10 space-y-2 rounded-lg border border-amber-500/60 bg-background/95 p-3 shadow-lg backdrop-blur" aria-label={t("campaign.fight.area")}>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <FlameIcon className="size-4 text-amber-500" />
-        <span className="font-medium">{targets.length} selected</span>
+        <span className="font-medium">{t("campaign.fight.selected", { count: targets.length })}</span>
         <label className="flex flex-col text-[11px] text-muted-foreground">
-          Damage
-          <Input aria-label="Damage" inputMode="numeric" placeholder="20" value={amount} onChange={(e) => { setAmount(e.target.value.replace(/\D/g, "")); setRolled(null); }} className="h-9 w-20 text-sm text-foreground" />
+          {t("campaign.fight.damage")}
+          <Input aria-label={t("campaign.fight.damage")} inputMode="numeric" placeholder="20" value={amount} onChange={(e) => { setAmount(e.target.value.replace(/\D/g, "")); setRolled(null); }} className="h-9 w-20 text-sm text-foreground" />
         </label>
         <label className="flex flex-col text-[11px] text-muted-foreground">
-          Save DC (or none)
-          <Input aria-label="Save DC (empty: no save)" inputMode="numeric" placeholder="none" value={dc} onChange={(e) => { setDc(e.target.value.replace(/\D/g, "")); setRolled(null); }} className="h-9 w-24 text-sm text-foreground" />
+          {t("campaign.fight.saveDc")}
+          <Input aria-label={t("campaign.fight.saveDcLabel")} inputMode="numeric" placeholder={t("campaign.fight.none")} value={dc} onChange={(e) => { setDc(e.target.value.replace(/\D/g, "")); setRolled(null); }} className="h-9 w-24 text-sm text-foreground" />
         </label>
         {dc && (
           <>
-            <select aria-label="Saving throw" value={ability} onChange={(e) => { setAbility(e.target.value); setRolled(null); }} className="h-9 rounded-md border bg-transparent px-2 text-sm">
+            <select aria-label={t("campaign.fight.savingThrow")} value={ability} onChange={(e) => { setAbility(e.target.value); setRolled(null); }} className="h-9 rounded-md border bg-transparent px-2 text-sm">
               {["str", "dex", "con", "int", "wis", "cha"].map((a) => (
                 <option key={a} value={a}>
-                  {a.toUpperCase()}
+                  {abilityAbbr(a)}
                 </option>
               ))}
             </select>
             <label className="flex items-center gap-1.5 text-xs">
-              <input type="checkbox" checked={half} onChange={(e) => { setHalf(e.target.checked); setRolled(null); }} className="size-4" /> half on a success
+              <input type="checkbox" checked={half} onChange={(e) => { setHalf(e.target.checked); setRolled(null); }} className="size-4" /> {t("campaign.fight.halfOnSuccess")}
             </label>
           </>
         )}
         <Button size="sm" variant="outline" className="h-9" disabled={!n} onClick={roll}>
-          <DicesIcon /> {dc ? "Roll their saves" : "Work it out"}
+          <DicesIcon /> {dc ? t("campaign.fight.rollSaves") : t("campaign.fight.workOut")}
         </Button>
         <Button size="sm" variant="ghost" className="h-9" onClick={onClear}>
-          Clear
+          {t("campaign.fight.clear")}
         </Button>
       </div>
       {rolled && (
@@ -514,7 +524,7 @@ function AreaDamage({ targets, onClear, onApply }: { targets: Combatant[]; onCle
               <li key={r.id} className="flex justify-between gap-2 rounded bg-muted/60 px-2 py-1">
                 <span>{r.name}</span>
                 <span>
-                  {r.roll !== null ? `${r.saved ? "saved" : "failed"} (${r.roll}) · ` : ""}
+                  {r.roll !== null ? `${r.saved ? t("campaign.fight.saved") : t("campaign.fight.failed")} (${r.roll}) · ` : ""}
                   <span className="font-semibold">{r.damage}</span>
                 </span>
               </li>
@@ -525,11 +535,11 @@ function AreaDamage({ targets, onClear, onApply }: { targets: Combatant[]; onCle
             className="h-9 bg-amber-500 text-black hover:bg-amber-400"
             onClick={() => {
               onApply(new Map(rolled.map((r) => [r.id, r.damage])));
-              toast.success(`Damage applied to ${rolled.length} creatures`);
+              toast.success(t("campaign.fight.applied", { count: rolled.length }));
               setRolled(null);
             }}
           >
-            Apply the damage
+            {t("campaign.fight.apply")}
           </Button>
         </div>
       )}

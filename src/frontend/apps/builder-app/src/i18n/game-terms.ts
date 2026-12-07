@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { COIN_KINDS, formatCoins, type CoinKind, type Coins } from "@/lib/rules/ledger";
 
 const ABILITY_KEYS = ["STR", "DEX", "CON", "INT", "WIS", "CHA"] as const;
 type AbilityKey = (typeof ABILITY_KEYS)[number];
@@ -56,4 +57,22 @@ export function useConditionTerms() {
       return key ? t(`conditions.${key}.effect`) : fallback;
     },
   };
+}
+
+const RARITY_KEYS = { common: "common", uncommon: "uncommon", rare: "rare", "very rare": "veryRare", legendary: "legendary", artifact: "artifact" } as const;
+
+/** A magic item's rarity in the interface language (an unknown one as it is). */
+export function useRarityName() {
+  const { t } = useTranslation();
+  return (rarity: string) => {
+    const r = rarity.trim().toLowerCase();
+    return r in RARITY_KEYS ? t(`rarities.${RARITY_KEYS[r as keyof typeof RARITY_KEYS]}`) : rarity;
+  };
+}
+
+/** Coins written in the interface language: "12 po 5 pa" in French, "12 gp 5 sp" in English. */
+export function useCoinFormat() {
+  const { t, i18n } = useTranslation();
+  const abbr = Object.fromEntries(COIN_KINDS.map((k) => [k, t(`coinAbbr.${k}`)])) as Record<CoinKind, string>;
+  return { format: (c: Coins, signed = false) => formatCoins(c, signed, abbr, i18n.language), abbr: (k: CoinKind) => abbr[k] };
 }

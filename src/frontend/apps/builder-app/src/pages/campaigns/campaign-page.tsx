@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeftIcon, ChevronDownIcon, CoinsIcon, CrownIcon, DownloadIcon, EyeOffIcon, LockIcon, PencilIcon, PlusIcon, ScrollTextIcon, SearchIcon, SettingsIcon, SwordsIcon, Trash2Icon, UsersIcon } from "lucide-react";
 import { lazy, Suspense, useId, useMemo, useRef, useState } from "react";
@@ -13,15 +14,16 @@ import { apiClient } from "@/lib/api-client";
 import { CampaignLockedError, downloadCampaignExport, unlockCampaignDm, useCampaign, useCampaignActions, type CampaignEntry, type CampaignView, type EntryKind, type PartyMember, type ItemHolder } from "@/lib/api/campaigns";
 import { shrinkImage } from "@/lib/image";
 import type { CompendiumLink } from "@/lib/lore/campaign-links";
-import { formatCoins, gpValue, ledgerRows, partyFund, totalsByRecipient, type LedgerLine } from "@/lib/rules/ledger";
+import { gpValue, ledgerRows, partyFund, totalsByRecipient, type LedgerLine } from "@/lib/rules/ledger";
 import { normalizeText } from "@/lib/rules/picker";
 import { cn } from "@/lib/utils";
 import { ItemPicker } from "@/components/item-picker";
 import { DmNotes, EntryDialog, GiveDialog, Prose, ShareOutDialog, UnlockCampaign } from "./campaign-dialogs";
-import { CODEX_KINDS, KIND_NAMES, textareaClass, useCampaignRestricted, whereaboutsLabel } from "./campaign-shared";
+import { useCoinFormat, useRarityName } from "@/i18n/game-terms";
+import { CODEX_KINDS, textareaClass, useCampaignRestricted, useKindName, useWhereabouts } from "./campaign-shared";
 import { PartySummary } from "./party-summary";
 import { CampaignNotes } from "./campaign-notes";
-import { campaignSessions, matchingSessions, sessionLabel } from "./session-navigation";
+import { campaignSessions, matchingSessions, useSessionLabel } from "./session-navigation";
 
 type Editing = { kind: EntryKind; entry?: CampaignEntry | null } | null;
 
@@ -31,6 +33,7 @@ type Editing = { kind: EntryKind; entry?: CampaignEntry | null } | null;
  * asks the server as a player would; players see what the DM revealed and never the DM's notes.
  */
 export function CampaignPage() {
+  const { t } = useTranslation();
   const { id = "" } = useParams();
   const [asPlayer, setAsPlayer] = useState(false);
   const own = useCampaign(id, false);
@@ -60,7 +63,7 @@ export function CampaignPage() {
   return (
     <div className="container mx-auto max-w-5xl space-y-6 px-4 py-6 pb-24 3xl:max-w-7xl">
       <Link to="/campaigns" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeftIcon className="size-4" /> Campaigns
+        <ArrowLeftIcon className="size-4" /> {t("campaign.list.title")}
       </Link>
 
       <header className="relative space-y-4">
@@ -70,14 +73,14 @@ export function CampaignPage() {
           <div className="min-w-0 flex-1">
             <h1 className="flex items-center gap-2 font-heading text-3xl tracking-wide">
               {view.campaign.name}
-              {view.campaign.locked && <LockIcon className="size-5 text-muted-foreground" aria-label="Has a password" />}
+              {view.campaign.locked && <LockIcon className="size-5 text-muted-foreground" aria-label={t("campaign.list.hasPassword")} />}
             </h1>
-            {view.campaign.dmName && <p className="text-sm text-muted-foreground">DM: {view.campaign.dmName}</p>}
+            {view.campaign.dmName && <p className="text-sm text-muted-foreground">{t("campaign.list.dm", { name: view.campaign.dmName })}</p>}
             <Description text={view.campaign.description} />
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {/* Player | DM: the DM side asks for the DM password (or the site's admin password) the first time */}
-            <div role="tablist" aria-label="Whose view" className="inline-flex rounded-md border p-0.5">
+            <div role="tablist" aria-label={t("campaign.page.whoseView")} className="inline-flex rounded-md border p-0.5">
               <button
                 type="button"
                 role="tab"
@@ -85,7 +88,7 @@ export function CampaignPage() {
                 onClick={() => setAsPlayer(true)}
                 className={cn("rounded px-3 py-1 text-sm", !dm || asPlayer ? "bg-muted font-medium" : "text-muted-foreground hover:text-foreground")}
               >
-                <UsersIcon className="mr-1 inline size-3.5" /> Player
+                <UsersIcon className="mr-1 inline size-3.5" /> {t("campaign.page.player")}
               </button>
               <button
                 type="button"
@@ -94,12 +97,12 @@ export function CampaignPage() {
                 onClick={() => (dm ? setAsPlayer(false) : setUnlocking(true))}
                 className={cn("rounded px-3 py-1 text-sm", dm && !asPlayer ? "bg-muted font-medium" : "text-muted-foreground hover:text-foreground")}
               >
-                {dm ? <CrownIcon className="mr-1 inline size-3.5" /> : <LockIcon className="mr-1 inline size-3.5" />} DM
+                {dm ? <CrownIcon className="mr-1 inline size-3.5" /> : <LockIcon className="mr-1 inline size-3.5" />} {t("campaign.page.dm")}
               </button>
             </div>
             {dm && !asPlayer && (
               <Button variant="outline" size="sm" onClick={() => setSettings(true)}>
-                <SettingsIcon /> Campaign settings
+                <SettingsIcon /> {t("campaign.settings.title")}
               </Button>
             )}
           </div>
@@ -118,16 +121,16 @@ export function CampaignPage() {
 
       <Tabs value={!canEdit && tab === "party" ? "sessions" : tab} onValueChange={setTab}>
         <TabsList className="max-w-full justify-start overflow-x-auto">
-          {canEdit && <TabsTrigger value="party">Party</TabsTrigger>}
-          <TabsTrigger value="sessions">Sessions</TabsTrigger>
-          <TabsTrigger value="npcs">NPCs</TabsTrigger>
-          <TabsTrigger value="encounters">Encounters</TabsTrigger>
-          <TabsTrigger value="codex">Codex</TabsTrigger>
-          <TabsTrigger value="quests">Quests</TabsTrigger>
-          <TabsTrigger value="maps">Maps</TabsTrigger>
-          <TabsTrigger value="items">Magic items</TabsTrigger>
-          <TabsTrigger value="gold">Gold</TabsTrigger>
-          <TabsTrigger value="notes">Notes</TabsTrigger>
+          {canEdit && <TabsTrigger value="party">{t("campaign.tabs.party")}</TabsTrigger>}
+          <TabsTrigger value="sessions">{t("campaign.tabs.sessions")}</TabsTrigger>
+          <TabsTrigger value="npcs">{t("campaign.tabs.npcs")}</TabsTrigger>
+          <TabsTrigger value="encounters">{t("campaign.tabs.encounters")}</TabsTrigger>
+          <TabsTrigger value="codex">{t("campaign.tabs.codex")}</TabsTrigger>
+          <TabsTrigger value="quests">{t("campaign.tabs.quests")}</TabsTrigger>
+          <TabsTrigger value="maps">{t("campaign.tabs.maps")}</TabsTrigger>
+          <TabsTrigger value="items">{t("campaign.tabs.items")}</TabsTrigger>
+          <TabsTrigger value="gold">{t("campaign.tabs.gold")}</TabsTrigger>
+          <TabsTrigger value="notes">{t("campaign.tabs.notes")}</TabsTrigger>
         </TabsList>
         {canEdit && (
           <TabsContent value="party" className="mt-4">
@@ -183,7 +186,8 @@ export function CampaignPage() {
 }
 
 function Party({ party }: { party: PartyMember[] }) {
-  if (party.length === 0) return <p className="text-sm text-muted-foreground">No characters in the party yet. Players add theirs from their character's page (Campaigns).</p>;
+  const { t } = useTranslation();
+  if (party.length === 0) return <p className="text-sm text-muted-foreground">{t("campaign.page.noParty")}</p>;
   return (
     <div className="flex flex-wrap gap-2">
       {party.map((m) => {
@@ -199,7 +203,7 @@ function Party({ party }: { party: PartyMember[] }) {
             <span className="text-sm leading-tight">
               <span className="block font-medium">{m.name}</span>
               <span className="block text-xs text-muted-foreground">
-                {m.missing ? "removed from Starfall" : [m.build && `${m.build}${m.level ? ` ${m.level}` : ""}`, m.playerName].filter(Boolean).join(" · ")}
+                {m.missing ? t("campaign.page.removed") : [m.build && `${m.build}${m.level ? ` ${m.level}` : ""}`, m.playerName].filter(Boolean).join(" · ")}
               </span>
             </span>
           </span>
@@ -236,10 +240,11 @@ function EntryLinks({ entry }: { entry: CampaignEntry }) {
 }
 
 function HiddenBadge({ entry, canEdit }: { entry: CampaignEntry; canEdit: boolean }) {
+  const { t } = useTranslation();
   if (!canEdit || entry.visible) return null;
   return (
     <Badge variant="outline" className="gap-1 border-amber-500/60 text-amber-700 dark:text-amber-400">
-      <EyeOffIcon className="size-3" /> hidden from players
+      <EyeOffIcon className="size-3" /> {t("campaign.page.hidden")}
     </Badge>
   );
 }
@@ -254,6 +259,8 @@ function EditButton({ onClick, label }: { onClick: () => void; label: string }) 
 
 function Sessions({ view, canEdit, onEdit }: TabProps) {
   // Search only the current server-provided view. Never index the separately cached DM response.
+  const { t } = useTranslation();
+  const sessionLabel = useSessionLabel();
   const dmSide = canEdit && view.dm;
   const sessions = useMemo(() => campaignSessions(view.entries, dmSide), [view.entries, dmSide]);
   const [query, setQuery] = useState("");
@@ -284,14 +291,14 @@ function Sessions({ view, canEdit, onEdit }: TabProps) {
   };
   return (
     <div className="space-y-3">
-      <div className="space-y-3 rounded-lg border bg-card p-3 sm:p-4" aria-label="Session navigation" role="search">
+      <div className="space-y-3 rounded-lg border bg-card p-3 sm:p-4" aria-label={t("campaign.sessions.navigation")} role="search">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm text-muted-foreground" role="status">
-            {query.trim() ? `${shown.length} of ${sessions.length} sessions` : `${sessions.length} ${sessions.length === 1 ? "session" : "sessions"}`}
+            {query.trim() ? t("campaign.sessions.shownOf", { shown: shown.length, count: sessions.length }) : t("campaign.sessions.count", { count: sessions.length })}
           </p>
           {canEdit && (
             <Button size="sm" onClick={() => onEdit("session")}>
-              <PlusIcon /> Add a session
+              <PlusIcon /> {t("campaign.sessions.add")}
             </Button>
           )}
         </div>
@@ -299,19 +306,19 @@ function Sessions({ view, canEdit, onEdit }: TabProps) {
           <>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="min-w-0 space-y-1 text-sm font-medium" htmlFor={`${prefix}-search`}>
-                <span>Search sessions</span>
+                <span>{t("campaign.sessions.search")}</span>
                 <Input
                   ref={search}
                   id={`${prefix}-search`}
                   type="search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder={dmSide ? "Title, notes or DM notes…" : "Title or notes…"}
+                  placeholder={dmSide ? t("campaign.sessions.searchDm") : t("campaign.sessions.searchPlayer")}
                   aria-describedby={`${prefix}-hint`}
                 />
               </label>
               <label className="min-w-0 space-y-1 text-sm font-medium" htmlFor={`${prefix}-jump`}>
-                <span>Jump to session</span>
+                <span>{t("campaign.sessions.jump")}</span>
                 <select
                   id={`${prefix}-jump`}
                   value=""
@@ -319,7 +326,7 @@ function Sessions({ view, canEdit, onEdit }: TabProps) {
                   disabled={shown.length === 0}
                   className="h-9 w-full min-w-0 truncate rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50 max-sm:min-h-11"
                 >
-                  <option value="">Choose a session…</option>
+                  <option value="">{t("campaign.sessions.choose")}</option>
                   {shown.map((s) => (
                     <option key={s.id} value={s.id}>
                       {sessionLabel(s)}
@@ -329,7 +336,7 @@ function Sessions({ view, canEdit, onEdit }: TabProps) {
               </label>
             </div>
             <p id={`${prefix}-hint`} className="text-xs text-muted-foreground">
-              Newest session first. Search also matches session numbers and dates{dmSide ? "; DM notes stay on the DM side" : ""}.
+              {dmSide ? t("campaign.sessions.hintDm") : t("campaign.sessions.hint")}
             </p>
             <div className="flex flex-wrap gap-2">
               <Button
@@ -338,7 +345,7 @@ function Sessions({ view, canEdit, onEdit }: TabProps) {
                 disabled={shown.length === 0 || shown.every((s) => expanded.has(s.id))}
                 onClick={() => setExpanded((previous) => new Set([...previous, ...shown.map((s) => s.id)]))}
               >
-                Expand shown
+                {t("campaign.sessions.expand")}
               </Button>
               <Button
                 size="sm"
@@ -352,7 +359,7 @@ function Sessions({ view, canEdit, onEdit }: TabProps) {
                   })
                 }
               >
-                Collapse shown
+                {t("campaign.sessions.collapse")}
               </Button>
               {query && (
                 <Button
@@ -363,16 +370,16 @@ function Sessions({ view, canEdit, onEdit }: TabProps) {
                     search.current?.focus();
                   }}
                 >
-                  Clear search
+                  {t("campaign.sessions.clear")}
                 </Button>
               )}
             </div>
           </>
         )}
       </div>
-      {sessions.length === 0 && <p className="text-sm text-muted-foreground">No sessions yet.</p>}
+      {sessions.length === 0 && <p className="text-sm text-muted-foreground">{t("campaign.sessions.none")}</p>}
       {sessions.length > 0 && shown.length === 0 && (
-        <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">No sessions match. Try another title or phrase, or clear the search.</p>
+        <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">{t("campaign.sessions.noMatch")}</p>
       )}
       {shown.map((s) => (
         <article key={s.id} data-ornament="corner" className="min-w-0 rounded-lg border border-[var(--ornament-faint)] bg-card p-3 sm:p-4" aria-labelledby={`${prefix}-${s.id}-heading`}>
@@ -392,12 +399,12 @@ function Sessions({ view, canEdit, onEdit }: TabProps) {
               >
                 <ChevronDownIcon aria-hidden="true" className={cn("mt-1 size-4 shrink-0", !expanded.has(s.id) && "-rotate-90")} />
                 <span className="min-w-0 break-words">
-                  {s.number != null && <span className="text-muted-foreground">Session {s.number} · </span>}
+                  {s.number != null && <span className="text-muted-foreground">{t("campaign.sessions.number", { n: s.number })}</span>}
                   {s.title}
                 </span>
               </button>
             </h3>
-            {canEdit && <EditButton onClick={() => onEdit("session", s)} label={`Edit ${s.title}`} />}
+            {canEdit && <EditButton onClick={() => onEdit("session", s)} label={t("campaign.page.edit", { name: s.title })} />}
           </div>
           {(s.occurredOn || !s.visible) && (
             <div className="flex flex-wrap items-center gap-2 pl-6">
@@ -413,7 +420,7 @@ function Sessions({ view, canEdit, onEdit }: TabProps) {
                 <EntryLinks entry={s} />
                 {dmSide && <DmNotes text={s.dmNotes} />}
                 <Button size="sm" variant="ghost" className="mt-3" onClick={backToNavigation}>
-                  Back to session navigation
+                  {t("campaign.sessions.back")}
                 </Button>
               </>
             )}
@@ -426,6 +433,8 @@ function Sessions({ view, canEdit, onEdit }: TabProps) {
 
 /** A searchable grid of entries with pictures: the NPCs, or the codex's places, factions, items and handouts. */
 function Codex({ view, canEdit, onEdit, kinds }: TabProps & { kinds: EntryKind[] }) {
+  const { t } = useTranslation();
+  const kindName = useKindName();
   const [kind, setKind] = useState<EntryKind | "all">("all");
   const CODEX_KINDS = kinds;
   const [query, setQuery] = useState("");
@@ -446,20 +455,20 @@ function Codex({ view, canEdit, onEdit, kinds }: TabProps & { kinds: EntryKind[]
             onClick={() => setKind(k)}
             className={cn("rounded-full border px-3 py-1 text-sm", kind === k ? "border-primary bg-primary/10" : "text-muted-foreground hover:text-foreground")}
           >
-            {k === "all" ? "All" : `${KIND_NAMES[k]}s`}
+            {k === "all" ? t("campaign.codex.all") : t(`campaign.kindsPlural.${k}`)}
           </button>
         ))}
         <div className="relative min-w-40 flex-1">
           <SearchIcon className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search…" className="h-8 pl-8" aria-label="Search the codex" />
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("campaign.codex.search")} className="h-8 pl-8" aria-label={t("campaign.codex.searchLabel")} />
         </div>
         {canEdit && (
           <Button size="sm" onClick={() => onEdit(kind === "all" ? CODEX_KINDS[0] : kind)}>
-            <PlusIcon /> {CODEX_KINDS.length === 1 ? `Add an ${KIND_NAMES[CODEX_KINDS[0]]}` : "Add"}
+            <PlusIcon /> {CODEX_KINDS.length === 1 ? t(`campaign.codex.addOne.${CODEX_KINDS[0]}`) : t("campaign.ui.add")}
           </Button>
         )}
       </div>
-      {entries.length === 0 && <p className="text-sm text-muted-foreground">Nothing here yet.</p>}
+      {entries.length === 0 && <p className="text-sm text-muted-foreground">{t("campaign.codex.empty")}</p>}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {entries.map((e) => (
           <button key={e.id} type="button" onClick={() => setOpen(e)} className="flex min-w-0 gap-3 rounded-lg border p-3 text-left hover:bg-muted/50">
@@ -474,7 +483,7 @@ function Codex({ view, canEdit, onEdit, kinds }: TabProps & { kinds: EntryKind[]
               <span className="block break-words font-medium">{e.title}</span>
               {typeof e.data.role === "string" && e.data.role && <span className="block text-xs text-muted-foreground">{e.data.role}</span>}
               <span className="flex flex-wrap gap-1">
-                {CODEX_KINDS.length > 1 && <Badge variant="secondary">{KIND_NAMES[e.kind]}</Badge>}
+                {CODEX_KINDS.length > 1 && <Badge variant="secondary">{kindName(e.kind)}</Badge>}
                 {typeof e.data.status === "string" && e.data.status && (
                   <Badge variant="outline" className="max-w-full truncate" title={e.data.status}>
                     {e.data.status}
@@ -493,7 +502,7 @@ function Codex({ view, canEdit, onEdit, kinds }: TabProps & { kinds: EntryKind[]
             <DialogHeader>
               <DialogTitle>{open.title}</DialogTitle>
               <DialogDescription>
-                {[KIND_NAMES[open.kind], open.data.role, open.data.status].filter((x) => typeof x === "string" && x).join(" · ")}
+                {[kindName(open.kind), open.data.role, open.data.status].filter((x) => typeof x === "string" && x).join(" · ")}
               </DialogDescription>
             </DialogHeader>
             {open.imageUrl && <img src={open.imageUrl} alt="" className="max-h-80 w-full rounded-md border object-contain" />}
@@ -508,7 +517,7 @@ function Codex({ view, canEdit, onEdit, kinds }: TabProps & { kinds: EntryKind[]
                   setOpen(null);
                 }}
               >
-                <PencilIcon /> Edit
+                <PencilIcon /> {t("campaign.codex.edit")}
               </Button>
             )}
           </DialogContent>
@@ -518,24 +527,22 @@ function Codex({ view, canEdit, onEdit, kinds }: TabProps & { kinds: EntryKind[]
   );
 }
 
-const ENCOUNTER_STATES = [
-  ["planned", "Planned"],
-  ["done", "Done"],
-  ["skipped", "Skipped"],
-] as const;
+const ENCOUNTER_STATES = ["planned", "done", "skipped"] as const;
 
 /** Encounters: what the players see, the creatures and where; the DM's tactics apart. */
 function Encounters({ view, canEdit, onEdit }: TabProps) {
+  const { t } = useTranslation();
   const encounters = view.entries.filter((e) => e.kind === "encounter");
   return (
     <div className="space-y-4">
       {canEdit && (
         <Button size="sm" onClick={() => onEdit("encounter")}>
-          <PlusIcon /> Add an encounter
+          <PlusIcon /> {t("campaign.encounters.add")}
         </Button>
       )}
-      {encounters.length === 0 && <p className="text-sm text-muted-foreground">No encounters yet.</p>}
-      {ENCOUNTER_STATES.map(([state, title]) => {
+      {encounters.length === 0 && <p className="text-sm text-muted-foreground">{t("campaign.encounters.none")}</p>}
+      {ENCOUNTER_STATES.map((state) => {
+        const title = t(`campaign.dialog.encounterStatus.${state}`);
         const list = encounters.filter((e) => (e.data.status ?? "planned") === state).sort((a, b) => a.sort - b.sort || a.title.localeCompare(b.title));
         if (list.length === 0) return null;
         return (
@@ -549,16 +556,16 @@ function Encounters({ view, canEdit, onEdit }: TabProps) {
                     <h4 className="font-medium">{e.title}</h4>
                     {typeof e.data.location === "string" && e.data.location && <span className="text-xs text-muted-foreground">{e.data.location}</span>}
                     <HiddenBadge entry={e} canEdit={canEdit} />
-                    {canEdit && <EditButton onClick={() => onEdit("encounter", e)} label={`Edit ${e.title}`} />}
+                    {canEdit && <EditButton onClick={() => onEdit("encounter", e)} label={t("campaign.page.edit", { name: e.title })} />}
                     <Button asChild size="sm" variant={canEdit ? "default" : "outline"} className="h-7">
                       <Link to={`/campaigns/${view.campaign.id}/fight/${e.id}`}>
-                        <SwordsIcon /> {canEdit ? "Run the fight" : "Follow the fight"}
+                        <SwordsIcon /> {canEdit ? t("campaign.encounters.run") : t("campaign.encounters.follow")}
                       </Link>
                     </Button>
                   </div>
                   {typeof e.data.creatures === "string" && e.data.creatures.trim() && (
                     <p className="mt-1 text-sm">
-                      <span className="text-muted-foreground">Creatures: </span>
+                      <span className="text-muted-foreground">{t("campaign.encounters.creatures")}</span>
                       {e.data.creatures.split("\n").map((c) => c.trim()).filter(Boolean).join(", ")}
                     </p>
                   )}
@@ -575,23 +582,21 @@ function Encounters({ view, canEdit, onEdit }: TabProps) {
   );
 }
 
-const QUEST_STATES = [
-  ["open", "Open"],
-  ["done", "Done"],
-  ["failed", "Failed"],
-] as const;
+const QUEST_STATES = ["open", "done", "failed"] as const;
 
 function Quests({ view, canEdit, onEdit }: TabProps) {
+  const { t } = useTranslation();
   const quests = view.entries.filter((e) => e.kind === "quest");
   return (
     <div className="space-y-4">
       {canEdit && (
         <Button size="sm" onClick={() => onEdit("quest")}>
-          <PlusIcon /> Add a quest
+          <PlusIcon /> {t("campaign.quests.add")}
         </Button>
       )}
-      {quests.length === 0 && <p className="text-sm text-muted-foreground">No quests yet.</p>}
-      {QUEST_STATES.map(([state, title]) => {
+      {quests.length === 0 && <p className="text-sm text-muted-foreground">{t("campaign.quests.none")}</p>}
+      {QUEST_STATES.map((state) => {
+        const title = t(`campaign.dialog.questStatus.${state}`);
         const list = quests.filter((q) => (q.data.status ?? "open") === state);
         if (list.length === 0) return null;
         return (
@@ -602,7 +607,7 @@ function Quests({ view, canEdit, onEdit }: TabProps) {
                 <div className="flex flex-wrap items-center gap-2">
                   <h4 className={cn("font-medium", state === "done" && "line-through decoration-muted-foreground/60")}>{q.title}</h4>
                   <HiddenBadge entry={q} canEdit={canEdit} />
-                  {canEdit && <EditButton onClick={() => onEdit("quest", q)} label={`Edit ${q.title}`} />}
+                  {canEdit && <EditButton onClick={() => onEdit("quest", q)} label={t("campaign.page.edit", { name: q.title })} />}
                 </div>
                 <Prose text={q.body} className="mt-1" />
                 <EntryLinks entry={q} />
@@ -629,6 +634,9 @@ function toLine(e: CampaignEntry): LedgerLine {
 }
 
 function Ledger({ view, canEdit, onEdit }: TabProps) {
+  const { t } = useTranslation();
+  const { format: formatCoins } = useCoinFormat();
+  const lang = useTranslation().i18n.language;
   const entries = useMemo(() => view.entries.filter((e) => e.kind === "ledger"), [view.entries]);
   const lines = useMemo(() => entries.map(toLine), [entries]);
   const rows = ledgerRows(lines);
@@ -636,7 +644,7 @@ function Ledger({ view, canEdit, onEdit }: TabProps) {
   const totals = totalsByRecipient(lines);
   const [sharing, setSharing] = useState(false);
   const [givingCoins, setGivingCoins] = useState(false);
-  const nameOf = (to: string) => (to === "party" ? "Party fund" : to === "other" ? "Someone else" : (view.party.find((p) => p.characterId === to)?.name ?? "A character no longer in the party"));
+  const nameOf = (to: string) => (to === "party" ? t("campaign.ledger.fund") : to === "other" ? t("campaign.dialog.someoneElse") : (view.party.find((p) => p.characterId === to)?.name ?? t("campaign.ledger.gone")));
   const byId = new Map(entries.map((e) => [e.id, e]));
 
   return (
@@ -644,52 +652,52 @@ function Ledger({ view, canEdit, onEdit }: TabProps) {
       <div className="flex flex-wrap items-stretch gap-3">
         <div className="rounded-lg border px-4 py-3">
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <CoinsIcon className="size-3.5" /> Party fund
+            <CoinsIcon className="size-3.5" /> {t("campaign.ledger.fund")}
           </p>
           <p className="text-xl font-semibold tabular-nums">{formatCoins(fund)}</p>
-          <p className="text-xs text-muted-foreground tabular-nums">worth {gpValue(fund).toLocaleString("en")} gp</p>
+          <p className="text-xs text-muted-foreground tabular-nums">{t("campaign.ledger.worth", { gp: gpValue(fund).toLocaleString(lang) })}</p>
         </div>
         {view.party
           .filter((p) => totals.has(p.characterId))
           .map((p) => {
-            const t = totals.get(p.characterId)!;
+            const total = totals.get(p.characterId)!;
             return (
               <div key={p.characterId} className="rounded-lg border px-4 py-3">
-                <p className="text-xs text-muted-foreground">{p.name} has had</p>
-                <p className="font-medium tabular-nums">{formatCoins(t.coins)}</p>
-                {t.items.length > 0 && <p className="max-w-56 truncate text-xs text-muted-foreground">{t.items.join(", ")}</p>}
+                <p className="text-xs text-muted-foreground">{t("campaign.ledger.hasHad", { name: p.name })}</p>
+                <p className="font-medium tabular-nums">{formatCoins(total.coins)}</p>
+                {total.items.length > 0 && <p className="max-w-56 truncate text-xs text-muted-foreground">{total.items.join(", ")}</p>}
               </div>
             );
           })}
         {canEdit && (
           <div className="ms-auto flex flex-wrap items-start gap-2">
             <Button size="sm" onClick={() => onEdit("ledger")}>
-              <PlusIcon /> Add a line
+              <PlusIcon /> {t("campaign.ledger.addLine")}
             </Button>
             <Button size="sm" variant="outline" onClick={() => setSharing(true)} disabled={view.party.length === 0 || gpValue(fund) <= 0}>
-              Share out the fund
+              {t("campaign.ledger.shareOut")}
             </Button>
             <Button size="sm" variant="outline" onClick={() => setGivingCoins(true)} disabled={view.party.length === 0}>
-              Give coins
+              {t("campaign.give.coinsTitle")}
             </Button>
           </div>
         )}
       </div>
 
       {rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No ledger lines yet: treasure found, coins spent, shares handed out.</p>
+        <p className="text-sm text-muted-foreground">{t("campaign.ledger.none")}</p>
       ) : (
         <div className="overflow-x-auto rounded-lg border">
           <table className="w-full min-w-[640px] text-sm">
             <thead className="bg-muted/40 text-left text-xs text-muted-foreground">
               <tr>
-                <th className="px-3 py-2 font-medium">Date</th>
-                <th className="px-3 py-2 font-medium">What</th>
-                <th className="px-3 py-2 font-medium">For</th>
-                <th className="px-3 py-2 text-right font-medium">Coins</th>
-                <th className="px-3 py-2 font-medium">Items</th>
-                <th className="px-3 py-2 text-right font-medium">Fund after</th>
-                <th className="px-3 py-2 text-right font-medium">≈ gp</th>
+                <th className="px-3 py-2 font-medium">{t("campaign.ledger.date")}</th>
+                <th className="px-3 py-2 font-medium">{t("campaign.ledger.what")}</th>
+                <th className="px-3 py-2 font-medium">{t("campaign.dialog.for")}</th>
+                <th className="px-3 py-2 text-right font-medium">{t("campaign.ui.coins")}</th>
+                <th className="px-3 py-2 font-medium">{t("campaign.dialog.items")}</th>
+                <th className="px-3 py-2 text-right font-medium">{t("campaign.ledger.fundAfter")}</th>
+                <th className="px-3 py-2 text-right font-medium">{t("campaign.ledger.approxGp")}</th>
                 {canEdit && <th />}
               </tr>
             </thead>
@@ -703,7 +711,7 @@ function Ledger({ view, canEdit, onEdit }: TabProps) {
                     <td className="px-3 py-2">
                       {line.title}
                       {entry.body && <span className="block text-xs text-muted-foreground">{entry.body}</span>}
-                      {entry.dmNotes && <span className="block text-xs text-amber-700 dark:text-amber-400">DM: {entry.dmNotes}</span>}
+                      {entry.dmNotes && <span className="block text-xs text-amber-700 dark:text-amber-400">{t("campaign.list.dm", { name: entry.dmNotes })}</span>}
                     </td>
                     <td className="px-3 py-2">{nameOf(line.to)}</td>
                     <td className={cn("whitespace-nowrap px-3 py-2 text-right tabular-nums", gp < 0 ? "text-destructive" : gp > 0 ? "text-green-700 dark:text-green-400" : "")}>
@@ -711,10 +719,10 @@ function Ledger({ view, canEdit, onEdit }: TabProps) {
                     </td>
                     <td className="px-3 py-2 text-xs">{line.items.join(", ")}</td>
                     <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{line.to === "party" ? formatCoins(balance) : ""}</td>
-                    <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-muted-foreground">{line.to === "party" ? balanceGp.toLocaleString("en") : ""}</td>
+                    <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-muted-foreground">{line.to === "party" ? balanceGp.toLocaleString(lang) : ""}</td>
                     {canEdit && (
                       <td className="px-1 py-1">
-                        <EditButton onClick={() => onEdit("ledger", entry)} label={`Edit ${line.title}`} />
+                        <EditButton onClick={() => onEdit("ledger", entry)} label={t("campaign.page.edit", { name: line.title })} />
                       </td>
                     )}
                   </tr>
@@ -732,26 +740,27 @@ function Ledger({ view, canEdit, onEdit }: TabProps) {
 
 /** Maps of the campaign, each shown to the players once the DM reveals it. */
 function Maps({ view, canEdit, onEdit }: TabProps) {
+  const { t } = useTranslation();
   const maps = view.entries.filter((e) => e.kind === "map").sort((a, b) => a.sort - b.sort || a.title.localeCompare(b.title));
   const [open, setOpen] = useState<CampaignEntry | null>(null);
   return (
     <div className="space-y-3">
       {canEdit && (
         <Button size="sm" onClick={() => onEdit("map")}>
-          <PlusIcon /> Add a map
+          <PlusIcon /> {t("campaign.maps.add")}
         </Button>
       )}
-      {maps.length === 0 && <p className="text-sm text-muted-foreground">No maps yet.</p>}
+      {maps.length === 0 && <p className="text-sm text-muted-foreground">{t("campaign.maps.none")}</p>}
       <div className="grid gap-3 sm:grid-cols-2">
         {maps.map((m) => (
           <figure key={m.id} className="overflow-hidden rounded-lg border">
-            <button type="button" onClick={() => setOpen(m)} className="block w-full" aria-label={`Open the map ${m.title}`}>
-              {m.imageUrl ? <img src={m.imageUrl} alt={m.title} className="aspect-video w-full object-cover" /> : <span className="flex aspect-video items-center justify-center bg-muted text-sm text-muted-foreground">No picture yet</span>}
+            <button type="button" onClick={() => setOpen(m)} className="block w-full" aria-label={t("campaign.maps.open", { name: m.title })}>
+              {m.imageUrl ? <img src={m.imageUrl} alt={m.title} className="aspect-video w-full object-cover" /> : <span className="flex aspect-video items-center justify-center bg-muted text-sm text-muted-foreground">{t("campaign.maps.noPicture")}</span>}
             </button>
             <figcaption className="flex flex-wrap items-center gap-2 p-3">
               <span className="font-medium">{m.title}</span>
               <HiddenBadge entry={m} canEdit={canEdit} />
-              {canEdit && <EditButton onClick={() => onEdit("map", m)} label={`Edit ${m.title}`} />}
+              {canEdit && <EditButton onClick={() => onEdit("map", m)} label={t("campaign.page.edit", { name: m.title })} />}
               <Prose text={m.body} className="w-full text-muted-foreground" />
               <EntryLinks entry={m} />
               <div className="w-full">
@@ -769,7 +778,7 @@ function Maps({ view, canEdit, onEdit }: TabProps) {
               <DialogDescription>
                 {open.imageUrl && (
                   <a href={open.imageUrl} target="_blank" rel="noreferrer" className="underline">
-                    Open full size
+                    {t("campaign.maps.fullSize")}
                   </a>
                 )}
               </DialogDescription>
@@ -787,6 +796,8 @@ function Maps({ view, canEdit, onEdit }: TabProps) {
  * characters; the DM gives them (or items of the books) to party members, straight into their equipment.
  */
 function MagicItems({ view, canEdit, onEdit }: TabProps) {
+  const { t } = useTranslation();
+  const rarityName = useRarityName();
   const [show, setShow] = useState("all");
   const holdersOf = (e: CampaignEntry) => (view.carried ?? []).filter((h) => h.entryId === e.id);
   const items = view.entries
@@ -809,30 +820,30 @@ function MagicItems({ view, canEdit, onEdit }: TabProps) {
       {canEdit && (
         <div className="flex flex-wrap gap-2">
           <Button size="sm" onClick={() => onEdit("magicitem")}>
-            <PlusIcon /> New magic item
+            <PlusIcon /> {t("campaign.items.new")}
           </Button>
           <Button size="sm" variant="outline" onClick={() => setPicking(true)} disabled={view.party.length === 0}>
-            Give an item from the books
+            {t("campaign.items.giveBook")}
           </Button>
         </div>
       )}
       <label className="flex items-center gap-2 text-sm">
-        <span className="text-muted-foreground">Show</span>
+        <span className="text-muted-foreground">{t("campaign.items.show")}</span>
         <select value={show} onChange={(e) => setShow(e.target.value)} className="h-8 rounded-md border bg-background px-2 text-sm">
-          <option value="all">Every item</option>
-          <option value="carried">Carried by the party</option>
+          <option value="all">{t("campaign.items.every")}</option>
+          <option value="carried">{t("campaign.items.carriedParty")}</option>
           {view.party
             .filter((p) => !p.missing)
             .map((p) => (
               <option key={p.characterId} value={`char:${p.characterId}`}>
-                Carried by {p.name}
+                {t("campaign.items.carriedBy", { names: p.name })}
               </option>
             ))}
-          <option value="where:stash">In the party stash</option>
-          {canEdit && <option value="where:">Not found yet</option>}
+          <option value="where:stash">{t("campaign.whereabouts.stash")}</option>
+          {canEdit && <option value="where:">{t("campaign.whereabouts.notFound")}</option>}
         </select>
       </label>
-      {items.length === 0 && <p className="text-sm text-muted-foreground">{canEdit ? "Make your own magic items here; they stay in this campaign." : "No magic items revealed yet."}</p>}
+      {items.length === 0 && <p className="text-sm text-muted-foreground">{canEdit ? t("campaign.items.emptyDm") : t("campaign.items.empty")}</p>}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((it) => (
           <article key={it.id} className="flex flex-col rounded-lg border">
@@ -847,12 +858,12 @@ function MagicItems({ view, canEdit, onEdit }: TabProps) {
               <span className="min-w-0 space-y-1">
                 <span className="block font-medium">{it.title}</span>
                 <span className="block text-xs italic text-muted-foreground">
-                  {[it.data.category, it.data.rarity, it.data.attunement ? `requires attunement${/^yes$/i.test(String(it.data.attunement)) ? "" : ` ${it.data.attunement}`}` : null]
+                  {[it.data.category, typeof it.data.rarity === "string" ? rarityName(it.data.rarity) : null, it.data.attunement ? `${t("builder.equipment.requiresAttunement")}${/^yes$/i.test(String(it.data.attunement)) ? "" : ` ${it.data.attunement}`}` : null]
                     .filter(Boolean)
                     .join(", ")}
                 </span>
                 <Whereabouts entry={it} holders={holdersOf(it)} canEdit={canEdit} />
-                {canEdit && typeof it.data.bookName === "string" && <span className="block text-xs text-muted-foreground">Given as {it.data.bookName}</span>}
+                {canEdit && typeof it.data.bookName === "string" && <span className="block text-xs text-muted-foreground">{t("campaign.items.givenAs", { name: it.data.bookName })}</span>}
                 <HiddenBadge entry={it} canEdit={canEdit} />
                 <span className="line-clamp-2 block text-xs text-muted-foreground">{it.body}</span>
               </span>
@@ -860,9 +871,9 @@ function MagicItems({ view, canEdit, onEdit }: TabProps) {
             {canEdit && (
               <div className="mt-auto flex gap-2 border-t p-2">
                 <Button size="sm" variant="outline" onClick={() => setGiving(it)} disabled={view.party.length === 0}>
-                  Give to…
+                  {t("campaign.items.giveTo")}
                 </Button>
-                <EditButton onClick={() => onEdit("magicitem", it)} label={`Edit ${it.title}`} />
+                <EditButton onClick={() => onEdit("magicitem", it)} label={t("campaign.page.edit", { name: it.title })} />
               </div>
             )}
           </article>
@@ -873,7 +884,7 @@ function MagicItems({ view, canEdit, onEdit }: TabProps) {
           <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
             <DialogHeader>
               <DialogTitle>{open.title}</DialogTitle>
-              <DialogDescription>{[open.data.category, open.data.rarity].filter(Boolean).join(", ")}</DialogDescription>
+              <DialogDescription>{[open.data.category, typeof open.data.rarity === "string" ? rarityName(open.data.rarity) : null].filter(Boolean).join(", ")}</DialogDescription>
             </DialogHeader>
             {open.imageUrl && <img src={open.imageUrl} alt="" className="max-h-80 w-full rounded-md border object-contain" />}
             <Whereabouts entry={open} holders={holdersOf(open)} canEdit={canEdit} />
@@ -891,7 +902,7 @@ function MagicItems({ view, canEdit, onEdit }: TabProps) {
         restrictedSources={restricted}
         onAdd={(add) => {
           if (!add.item) {
-            toast.info("Make your own items with \"New magic item\": they get a picture and stay in this campaign.");
+            toast.info(t("campaign.items.ownHint"));
             return;
           }
           setPicking(false);
@@ -904,22 +915,25 @@ function MagicItems({ view, canEdit, onEdit }: TabProps) {
 
 /** Who carries a magic item (from the party's equipment), or where the DM says it is. */
 function Whereabouts({ entry, holders, canEdit }: { entry: CampaignEntry; holders: ItemHolder[]; canEdit: boolean }) {
+  const { t } = useTranslation();
+  const { labelOf } = useWhereabouts();
   if (holders.length > 0) {
     return (
       <span className="flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
         <UsersIcon className="size-3.5 shrink-0" />
-        Carried by {holders.map((h) => (h.quantity > 1 ? `${h.name} (×${h.quantity})` : h.name)).join(", ")}
+        {t("campaign.items.carriedBy", { names: holders.map((h) => (h.quantity > 1 ? `${h.name} (×${h.quantity})` : h.name)).join(", ") })}
       </span>
     );
   }
   const where = typeof entry.data.whereabouts === "string" ? entry.data.whereabouts : "";
   if (!where && !canEdit) return null;
-  return <span className="block text-xs text-muted-foreground">{whereaboutsLabel(where)}</span>;
+  return <span className="block text-xs text-muted-foreground">{labelOf(where)}</span>;
 }
 
 /** The campaign's description: on a phone its first lines and "Read more", so the tabs are not a long scroll away. */
 function Description({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
+  const { t } = useTranslation();
   const long = text.length > 400;
   return (
     <div className="mt-1">
@@ -929,7 +943,7 @@ function Description({ text }: { text: string }) {
       </div>
       {long && (
         <button type="button" className="mt-1 text-sm underline sm:hidden" onClick={() => setOpen((o) => !o)}>
-          {open ? "Show less" : "Read more"}
+          {open ? t("campaign.page.showLess") : t("campaign.page.readMore")}
         </button>
       )}
     </div>
@@ -939,17 +953,18 @@ function Description({ text }: { text: string }) {
 /** The DM side, locked: the campaign's DM password (or the site's admin password) opens it on this device. */
 function BecomeDm({ campaignId, open, onOpenChange, onDone }: { campaignId: string; open: boolean; onOpenChange: (o: boolean) => void; onDone: () => void }) {
   const [password, setPassword] = useState("");
+  const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   async function submit() {
     setBusy(true);
     try {
       await unlockCampaignDm(campaignId, password);
-      toast.success("DM side open on this device");
+      toast.success(t("campaign.becomeDm.opened"));
       setPassword("");
       onOpenChange(false);
       onDone();
     } catch {
-      toast.error("That is not the DM password");
+      toast.error(t("campaign.becomeDm.wrong"));
     } finally {
       setBusy(false);
     }
@@ -958,8 +973,8 @@ function BecomeDm({ campaignId, open, onOpenChange, onDone }: { campaignId: stri
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>The DM side is locked</DialogTitle>
-          <DialogDescription>Give the DM password. Players stay on the Player side, which shows only what the DM has revealed.</DialogDescription>
+          <DialogTitle>{t("campaign.becomeDm.title")}</DialogTitle>
+          <DialogDescription>{t("campaign.becomeDm.description")}</DialogDescription>
         </DialogHeader>
         <form
           className="space-y-3"
@@ -968,9 +983,9 @@ function BecomeDm({ campaignId, open, onOpenChange, onDone }: { campaignId: stri
             void submit();
           }}
         >
-          <Input type="password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} aria-label="DM password" />
+          <Input type="password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} aria-label={t("campaign.list.dmPassword")} />
           <Button type="submit" className="w-full" disabled={!password || busy}>
-            Open the DM side
+            {t("campaign.becomeDm.open")}
           </Button>
         </form>
       </DialogContent>
@@ -980,6 +995,7 @@ function BecomeDm({ campaignId, open, onOpenChange, onDone }: { campaignId: stri
 
 /** Name, description, cover, party, homebrew, password; deleting the campaign. */
 function CampaignSettings({ view, onClose }: { view: CampaignView; onClose: () => void }) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const actions = useCampaignActions(view.campaign.id);
   const [name, setName] = useState(view.campaign.name);
@@ -995,7 +1011,7 @@ function CampaignSettings({ view, onClose }: { view: CampaignView; onClose: () =
     queryKey: ["campaign-settings-characters"],
     queryFn: () => apiClient.get<{ characters: { characterId: string; name: string; playerName: string }[] }>("/api/characters"),
   });
-  const failed = (e: Error) => toast.error("Could not save", { description: e.message });
+  const failed = (e: Error) => toast.error(t("campaign.ui.saveFailed"), { description: e.message });
 
   async function cover(file: File | undefined) {
     if (!file) return;
@@ -1010,32 +1026,32 @@ function CampaignSettings({ view, onClose }: { view: CampaignView; onClose: () =
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Campaign settings</DialogTitle>
-          <DialogDescription>Players see the name, description, cover and party.</DialogDescription>
+          <DialogTitle>{t("campaign.settings.title")}</DialogTitle>
+          <DialogDescription>{t("campaign.settings.description")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <label className="block space-y-1 text-sm font-medium">
-            Name
+            {t("campaign.settings.name")}
             <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={200} />
           </label>
           <label className="block space-y-1 text-sm font-medium">
-            Description
+            {t("campaign.settings.descriptionField")}
             <textarea rows={4} className={textareaClass} value={description} onChange={(e) => setDescription(e.target.value)} />
           </label>
           <div className="flex items-center gap-2 text-sm">
             {coverUrl && <img src={coverUrl} alt="" className="h-12 w-20 rounded border object-cover" />}
             <label className="cursor-pointer rounded-md border px-3 py-1.5 hover:bg-muted">
-              {coverUrl ? "Change cover" : "Add a cover picture"}
+              {coverUrl ? t("campaign.settings.changeCover") : t("campaign.settings.addCover")}
               <input type="file" accept="image/*" hidden onChange={(e) => cover(e.target.files?.[0])} />
             </label>
             {coverUrl && (
               <Button size="sm" variant="ghost" onClick={() => setCoverUrl(null)}>
-                Remove
+                {t("campaign.settings.remove")}
               </Button>
             )}
           </div>
           <div className="space-y-1">
-            <p className="text-sm font-medium">Party</p>
+            <p className="text-sm font-medium">{t("campaign.tabs.party")}</p>
             <div className="max-h-48 space-y-1 overflow-y-auto rounded-md border p-2">
               {(characters.data?.characters ?? []).map((c) => (
                 <label key={c.characterId} className="flex items-center gap-2 text-sm">
@@ -1052,9 +1068,9 @@ function CampaignSettings({ view, onClose }: { view: CampaignView; onClose: () =
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" className="mt-1" checked={useHomebrew} onChange={(e) => setUseHomebrew(e.target.checked)} />
             <span>
-              <span className="font-medium">Use homebrew</span>
+              <span className="font-medium">{t("campaign.settings.homebrew")}</span>
               <span className="block text-xs text-muted-foreground">
-                Homebrew magic items and monsters (Homebrew page) can be given and added to encounters in this campaign.
+                {t("campaign.settings.homebrewHint")}
               </span>
             </span>
           </label>
@@ -1066,7 +1082,7 @@ function CampaignSettings({ view, onClose }: { view: CampaignView; onClose: () =
                 { name, description, coverUrl, party, useHomebrew },
                 {
                   onSuccess: () => {
-                    toast.success("Saved");
+                    toast.success(t("campaign.saved"));
                     onClose();
                   },
                   onError: failed,
@@ -1074,58 +1090,57 @@ function CampaignSettings({ view, onClose }: { view: CampaignView; onClose: () =
               )
             }
           >
-            Save
+            {t("campaign.ui.save")}
           </Button>
 
           <div className="space-y-2 rounded-md border p-3">
             <p className="flex items-center gap-1.5 text-sm font-medium">
-              <LockIcon className="size-4" /> Password {view.campaign.locked ? "(set)" : "(none: anyone on the site can read what you revealed)"}
+              <LockIcon className="size-4" /> {view.campaign.locked ? t("campaign.settings.passwordSet") : t("campaign.settings.passwordNone")}
             </p>
-            <p className="text-xs text-muted-foreground">With a password, players give it once to read the campaign or add their character. You always get in.</p>
+            <p className="text-xs text-muted-foreground">{t("campaign.settings.passwordHint")}</p>
             <div className="flex gap-2">
-              <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="New password (6+ characters)" aria-label="Campaign password" />
+              <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t("campaign.settings.newPassword")} aria-label={t("campaign.unlock.password")} />
               <Button
                 variant="outline"
                 disabled={password.length < 6}
-                onClick={() => actions.setPassword.mutate(password, { onSuccess: () => (toast.success("Password set"), setPassword("")), onError: failed })}
+                onClick={() => actions.setPassword.mutate(password, { onSuccess: () => (toast.success(t("campaign.settings.passwordDone")), setPassword("")), onError: failed })}
               >
-                Set
+                {t("campaign.settings.set")}
               </Button>
             </div>
             {view.campaign.locked && (
-              <Button size="sm" variant="ghost" onClick={() => actions.setPassword.mutate("", { onSuccess: () => toast.success("Password removed"), onError: failed })}>
-                Remove the password
+              <Button size="sm" variant="ghost" onClick={() => actions.setPassword.mutate("", { onSuccess: () => toast.success(t("campaign.settings.passwordRemoved")), onError: failed })}>
+                {t("campaign.settings.removePassword")}
               </Button>
             )}
           </div>
 
           <div className="space-y-2 rounded-md border p-3">
             <p className="flex items-center gap-1.5 text-sm font-medium">
-              <CrownIcon className="size-4" /> The DM
+              <CrownIcon className="size-4" /> {t("campaign.settings.theDm")}
             </p>
             <p className="text-xs text-muted-foreground">
-              Whoever has the DM password runs this campaign (“I'm the DM” on its page). Change it to hand the campaign over, or if a player has seen it.
-              {view.campaign.hasDmPassword ? "" : " There is none yet: only the site's admin runs it."}
+              {t("campaign.settings.dmHint")}
+              {view.campaign.hasDmPassword ? "" : ` ${t("campaign.settings.dmNone")}`}
             </p>
-            <Input value={dmName} onChange={(e) => setDmName(e.target.value)} maxLength={100} placeholder="The DM's name (everyone sees it)" aria-label="The DM's name" />
-            <Input type="password" autoComplete="new-password" value={dmPassword} onChange={(e) => setDmPassword(e.target.value)} placeholder="New DM password (6+ characters; empty keeps it)" aria-label="New DM password" />
+            <Input value={dmName} onChange={(e) => setDmName(e.target.value)} maxLength={100} placeholder={t("campaign.list.dmName")} aria-label={t("campaign.settings.dmNameLabel")} />
+            <Input type="password" autoComplete="new-password" value={dmPassword} onChange={(e) => setDmPassword(e.target.value)} placeholder={t("campaign.settings.newDmPassword")} aria-label={t("campaign.settings.newDmPasswordLabel")} />
             <Button
               variant="outline"
               size="sm"
               disabled={(dmPassword.length > 0 && dmPassword.length < 6) || actions.setDm.isPending}
-              onClick={() => actions.setDm.mutate({ name: dmName, password: dmPassword }, { onSuccess: () => (toast.success("Saved"), setDmPassword("")), onError: failed })}
+              onClick={() => actions.setDm.mutate({ name: dmName, password: dmPassword }, { onSuccess: () => (toast.success(t("campaign.saved")), setDmPassword("")), onError: failed })}
             >
-              Save the DM
+              {t("campaign.settings.saveDm")}
             </Button>
           </div>
 
           <div className="space-y-2 rounded-md border p-3">
             <p className="flex items-center gap-1.5 text-sm font-medium">
-              <DownloadIcon className="size-4" /> Export the campaign
+              <DownloadIcon className="size-4" /> {t("campaign.settings.exportTitle")}
             </p>
             <p className="text-xs text-muted-foreground">
-              One .zip file to keep: the sessions, codex, quests, ledger and stash, magic items, notes, encounters, the party's characters and the pictures. It
-              holds your DM notes, so keep it private. Passwords and players' private notes are left out.
+              {t("campaign.settings.exportHint")}
             </p>
             <Button
               size="sm"
@@ -1134,11 +1149,11 @@ function CampaignSettings({ view, onClose }: { view: CampaignView; onClose: () =
               onClick={() => {
                 setExporting(true);
                 downloadCampaignExport(view.campaign.id)
-                  .catch((e: Error) => toast.error("Could not export the campaign", { description: e.message }))
+                  .catch((e: Error) => toast.error(t("campaign.settings.exportFailed"), { description: e.message }))
                   .finally(() => setExporting(false));
               }}
             >
-              {exporting ? <Spinner /> : <DownloadIcon />} Export campaign
+              {exporting ? <Spinner /> : <DownloadIcon />} {t("campaign.settings.export")}
             </Button>
           </div>
 
@@ -1146,11 +1161,11 @@ function CampaignSettings({ view, onClose }: { view: CampaignView; onClose: () =
             variant="ghost"
             className="w-full text-destructive"
             onClick={() => {
-              if (!window.confirm(`Delete "${view.campaign.name}" with all its sessions, codex, quests and ledger? This cannot be undone.`)) return;
+              if (!window.confirm(t("campaign.settings.deleteConfirm", { name: view.campaign.name }))) return;
               actions.remove.mutate(undefined, { onSuccess: () => navigate("/campaigns"), onError: failed });
             }}
           >
-            <Trash2Icon /> Delete the campaign
+            <Trash2Icon /> {t("campaign.settings.delete")}
           </Button>
         </div>
       </DialogContent>

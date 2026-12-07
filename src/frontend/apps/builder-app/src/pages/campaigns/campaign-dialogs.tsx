@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { EyeIcon, EyeOffIcon, ImagePlusIcon, LockIcon, Trash2Icon } from "lucide-react";
 import { lazy, Suspense, useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -10,9 +11,10 @@ import { unlockCampaign, useCampaignActions, type CampaignEntry, type EntryInput
 import { shrinkImage } from "@/lib/image";
 import { creatureDetails, type CompendiumLink } from "@/lib/lore/campaign-links";
 import { useLoreMeta } from "@/lib/lore/data";
-import { COIN_KINDS, formatCoins, isEmpty, shareOut, type Coins } from "@/lib/rules/ledger";
+import { COIN_KINDS, isEmpty, shareOut, type Coins } from "@/lib/rules/ledger";
 import { cn } from "@/lib/utils";
-import { CODEX_KINDS, KIND_NAMES, textareaClass, useCampaignRestricted, WHEREABOUTS } from "./campaign-shared";
+import { useCoinFormat, useRarityName } from "@/i18n/game-terms";
+import { CODEX_KINDS, textareaClass, useCampaignRestricted, useKindName, useWhereabouts } from "./campaign-shared";
 
 import { useUnits } from "@/components/units-provider";
 import { WeightInput } from "@/components/weight-input";
@@ -46,13 +48,14 @@ const FOLD_AT = 1200;
 
 /** The DM's notes, set apart so they are never mistaken for what the players see. Long notes start folded. */
 export function DmNotes({ text }: { text?: string | null }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   if (!text?.trim()) return null;
   const long = text.length > FOLD_AT;
   return (
     <div className="mt-2 rounded-md border border-amber-500/50 bg-amber-500/5 p-3">
       <p className="mb-1 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-amber-700 dark:text-amber-400">
-        <EyeOffIcon className="size-3.5" /> DM only
+        <EyeOffIcon className="size-3.5" /> {t("campaign.ui.dmOnly")}
       </p>
       <div className={cn(long && !open && "relative max-h-48 overflow-hidden")}>
         <Prose text={text} />
@@ -60,7 +63,7 @@ export function DmNotes({ text }: { text?: string | null }) {
       </div>
       {long && (
         <Button size="sm" variant="ghost" className="mt-1 h-7 px-2 text-amber-700 dark:text-amber-400" onClick={() => setOpen(!open)} aria-expanded={open}>
-          {open ? "Fold the notes" : `Show all the notes (${Math.max(1, Math.round(text.split(/\s+/).length / 230))} min read)`}
+          {open ? t("campaign.dialog.foldNotes") : t("campaign.dialog.showNotes", { count: Math.max(1, Math.round(text.split(/\s+/).length / 230)) })}
         </Button>
       )}
     </div>
@@ -115,6 +118,11 @@ export function EntryDialog({
   sort: number;
   useHomebrew?: boolean;
 }) {
+  const { t } = useTranslation();
+  const kindName = useKindName();
+  const whereabouts = useWhereabouts();
+  const rarityName = useRarityName();
+  const { abbr } = useCoinFormat();
   const u = useUnits();
   const actions = useCampaignActions(campaignId);
   const restricted = useCampaignRestricted(useHomebrew);
@@ -160,7 +168,7 @@ export function EntryDialog({
       const { url } = await actions.uploadImage(await shrinkImage(file, 1200));
       set({ imageUrl: url });
     } catch (e) {
-      toast.error("Could not upload the picture", { description: (e as Error).message });
+      toast.error(t("campaign.ui.uploadFailed"), { description: (e as Error).message });
     } finally {
       setUploading(false);
     }
@@ -171,44 +179,45 @@ export function EntryDialog({
       { ...form, id: entry?.id, visible: k === "ledger" ? true : form.visible },
       {
         onSuccess: () => {
-          toast.success(entry ? "Saved" : `${KIND_NAMES[k]} added`);
+          toast.success(entry ? t("campaign.saved") : t("campaign.dialog.added", { kind: kindName(k) }));
           onOpenChange(false);
         },
-        onError: (e) => toast.error("Could not save", { description: e.message }),
+        onError: (e) => toast.error(t("campaign.ui.saveFailed"), { description: e.message }),
       },
     );
   }
 
-  const titleLabel = k === "session" ? "Title" : k === "ledger" ? "What happened" : k === "quest" ? "Quest" : "Name";
-  const bodyLabel =
+  const titleLabel = t(k === "session" ? "campaign.dialog.title.session" : k === "ledger" ? "campaign.dialog.title.ledger" : k === "quest" ? "campaign.dialog.title.quest" : "campaign.dialog.title.other");
+  const bodyLabel = t(
     k === "session"
-      ? "Recap"
+      ? "campaign.dialog.body.session"
       : k === "handout"
-        ? "Text of the handout"
+        ? "campaign.dialog.body.handout"
         : k === "ledger"
-          ? "Note"
+          ? "campaign.dialog.body.ledger"
           : k === "magicitem"
-            ? "What it does (shown on the card)"
+            ? "campaign.dialog.body.magicitem"
             : k === "encounter"
-              ? "What the players see (read aloud)"
-              : "Description";
+              ? "campaign.dialog.body.encounter"
+              : "campaign.dialog.body.other",
+  );
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{entry ? `Edit ${KIND_NAMES[k].toLowerCase()}` : `New ${KIND_NAMES[k].toLowerCase()}`}</DialogTitle>
+          <DialogTitle>{entry ? t("campaign.dialog.editTitle", { kind: kindName(k) }) : t("campaign.dialog.newTitle", { kind: kindName(k) })}</DialogTitle>
           <DialogDescription>
-            {k === "ledger" ? "Everyone in the campaign sees ledger lines, so the party fund adds up the same for all." : "What players read is in the text; your secrets go in the DM-only notes."}
+            {k === "ledger" ? t("campaign.dialog.ledgerDescription") : t("campaign.dialog.description")}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           {CODEX_KINDS.includes(k) && (
-            <Field label="Kind">
+            <Field label={t("campaign.dialog.kind")}>
               <select value={k} onChange={(e) => set({ kind: e.target.value as EntryKind })} disabled={!!entry} className={cn(textareaClass, "h-9")}>
                 {CODEX_KINDS.map((x) => (
                   <option key={x} value={x}>
-                    {KIND_NAMES[x]}
+                    {kindName(x)}
                   </option>
                 ))}
               </select>
@@ -216,7 +225,7 @@ export function EntryDialog({
           )}
           <div className="flex gap-3">
             {k === "session" && (
-              <Field label="Number">
+              <Field label={t("campaign.dialog.number")}>
                 <Input type="number" min={0} className="w-20" value={form.number ?? ""} onChange={(e) => set({ number: e.target.value === "" ? null : Number(e.target.value) })} />
               </Field>
             )}
@@ -227,59 +236,59 @@ export function EntryDialog({
             </div>
           </div>
           {(k === "session" || k === "ledger") && (
-            <Field label="Date" hint="As you like it: 2026-09-28, or an in-world date">
+            <Field label={t("campaign.dialog.date")} hint={t("campaign.dialog.dateHint")}>
               <Input value={form.occurredOn ?? ""} onChange={(e) => set({ occurredOn: e.target.value })} maxLength={60} />
             </Field>
           )}
           {k === "npc" && (
-            <Field label="Who they are" hint="Innkeeper at the Blood on the Vine, Ireena's brother… (players see it)">
+            <Field label={t("campaign.dialog.role")} hint={t("campaign.dialog.roleHint")}>
               <Input value={(form.data.role as string) ?? ""} onChange={(e) => setData({ role: e.target.value })} maxLength={200} />
             </Field>
           )}
           {k === "encounter" && (
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Status">
+              <Field label={t("campaign.dialog.status")}>
                 <select value={(form.data.status as string) ?? "planned"} onChange={(e) => setData({ status: e.target.value })} className={cn(textareaClass, "h-9")}>
-                  <option value="planned">Planned</option>
-                  <option value="done">Done</option>
-                  <option value="skipped">Skipped</option>
+                  <option value="planned">{t("campaign.dialog.encounterStatus.planned")}</option>
+                  <option value="done">{t("campaign.dialog.encounterStatus.done")}</option>
+                  <option value="skipped">{t("campaign.dialog.encounterStatus.skipped")}</option>
                 </select>
               </Field>
-              <Field label="Where">
+              <Field label={t("campaign.dialog.where")}>
                 <Input value={(form.data.location as string) ?? ""} onChange={(e) => setData({ location: e.target.value })} maxLength={200} />
               </Field>
               <div className="sm:col-span-2">
-                <Field label="Creatures" hint="One per line: 3 wolves, Ghoul ×2 (players see them once revealed)">
+                <Field label={t("campaign.dialog.creatures")} hint={t("campaign.dialog.creaturesHint")}>
                   <textarea rows={3} className={textareaClass} value={(form.data.creatures as string) ?? ""} onChange={(e) => setData({ creatures: e.target.value.slice(0, 2000) })} />
                 </Field>
               </div>
             </div>
           )}
           {(CODEX_KINDS.includes(k) || k === "npc") && (
-            <Field label="Status" hint="Alive, dead, ally, destroyed… (players see it)">
+            <Field label={t("campaign.dialog.status")} hint={t("campaign.dialog.statusHint")}>
               <Input value={(form.data.status as string) ?? ""} onChange={(e) => setData({ status: e.target.value })} maxLength={60} />
             </Field>
           )}
           {k === "magicitem" && (
-            <Field group label="Item from the books (optional)" hint="Give it as that item, so its rules count on the sheet, with your picture and name">
+            <Field group label={t("campaign.dialog.bookItem")} hint={t("campaign.dialog.bookItemHint")}>
               {form.data.elementId ? (
                 <div className="flex items-center gap-2 text-sm">
-                  <span className="font-medium">{(form.data.bookName as string) ?? "An item of the books"}</span>
+                  <span className="font-medium">{(form.data.bookName as string) ?? t("campaign.dialog.anyBookItem")}</span>
                   <Button size="sm" variant="ghost" onClick={() => setData({ elementId: null, baseElementId: null, bookName: null })}>
-                    <Trash2Icon /> Unlink
+                    <Trash2Icon /> {t("campaign.dialog.unlink")}
                   </Button>
                 </div>
               ) : (
                 <Button size="sm" variant="outline" onClick={() => setPickingBook(true)}>
-                  Choose an item…
+                  {t("campaign.dialog.chooseItem")}
                 </Button>
               )}
             </Field>
           )}
           {k === "magicitem" && (
-            <Field label="Where is it, when no one carries it?" hint="Who carries it shows by itself, from the characters' equipment (after Give, a trade, or a player adding it).">
+            <Field label={t("campaign.dialog.whereabouts")} hint={t("campaign.dialog.whereaboutsHint")}>
               <select value={(form.data.whereabouts as string) ?? ""} onChange={(e) => setData({ whereabouts: e.target.value || null })} className={cn(textareaClass, "h-9")}>
-                {WHEREABOUTS.map((w) => (
+                {whereabouts.list.map((w) => (
                   <option key={w.value} value={w.value}>
                     {w.label}
                   </option>
@@ -289,49 +298,51 @@ export function EntryDialog({
           )}
           {k === "magicitem" && (
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Rarity">
+              <Field label={t("campaign.dialog.rarity")}>
                 <select value={(form.data.rarity as string) ?? ""} onChange={(e) => setData({ rarity: e.target.value })} className={cn(textareaClass, "h-9")}>
                   {RARITIES.map((r) => (
-                    <option key={r}>{r}</option>
+                    <option key={r} value={r}>
+                      {rarityName(r)}
+                    </option>
                   ))}
                 </select>
               </Field>
-              <Field label="Kind of item">
-                <Input value={(form.data.category as string) ?? ""} onChange={(e) => setData({ category: e.target.value })} maxLength={100} placeholder="Wondrous Item, Weapon (longsword)…" />
+              <Field label={t("campaign.dialog.category")}>
+                <Input value={(form.data.category as string) ?? ""} onChange={(e) => setData({ category: e.target.value })} maxLength={100} placeholder={t("campaign.dialog.categoryPlaceholder")} />
               </Field>
-              <Field label="Attunement" hint="Empty for none; 'Yes', or 'by a cleric'">
+              <Field label={t("campaign.dialog.attunement")} hint={t("campaign.dialog.attunementHint")}>
                 <Input value={(form.data.attunement as string) ?? ""} onChange={(e) => setData({ attunement: e.target.value })} maxLength={100} />
               </Field>
-              <Field label={`Weight (${u.weightUnit})`}>
+              <Field label={t("campaign.dialog.weight", { unit: u.weightUnit })}>
                 <WeightInput pounds={form.data.weight as number | undefined} onPounds={(weight) => setData({ weight })} />
               </Field>
             </div>
           )}
           {k === "quest" && (
-            <Field label="Status">
+            <Field label={t("campaign.dialog.status")}>
               <select value={(form.data.status as string) ?? "open"} onChange={(e) => setData({ status: e.target.value })} className={cn(textareaClass, "h-9")}>
-                <option value="open">Open</option>
-                <option value="done">Done</option>
-                <option value="failed">Failed</option>
+                <option value="open">{t("campaign.dialog.questStatus.open")}</option>
+                <option value="done">{t("campaign.dialog.questStatus.done")}</option>
+                <option value="failed">{t("campaign.dialog.questStatus.failed")}</option>
               </select>
             </Field>
           )}
           {k === "ledger" && (
             <>
-              <Field label="For">
+              <Field label={t("campaign.dialog.for")}>
                 <select value={(form.data.to as string) ?? "party"} onChange={(e) => setData({ to: e.target.value })} className={cn(textareaClass, "h-9")}>
-                  <option value="party">The party fund</option>
+                  <option value="party">{t("campaign.dialog.partyFund")}</option>
                   {party.filter((p) => !p.missing).map((p) => (
                     <option key={p.characterId} value={p.characterId}>
                       {p.name}
                     </option>
                   ))}
-                  <option value="other">Someone else</option>
+                  <option value="other">{t("campaign.dialog.someoneElse")}</option>
                 </select>
               </Field>
               <div className="space-y-1">
-                <span className="text-sm font-medium">Coins</span>
-                <div className="inline-flex rounded-md border p-0.5" role="group" aria-label="Coming in or going out">
+                <span className="text-sm font-medium">{t("campaign.ui.coins")}</span>
+                <div className="inline-flex rounded-md border p-0.5" role="group" aria-label={t("campaign.dialog.direction")}>
                   {([1, -1] as const).map((d) => (
                     <button
                       key={d}
@@ -340,14 +351,14 @@ export function EntryDialog({
                       onClick={() => setData({ coins: Object.fromEntries(Object.entries(coins).map(([c, n]) => [c, Math.abs(n ?? 0) * d])) })}
                       className={cn("rounded px-2.5 py-1 text-sm", direction === d ? "bg-muted font-medium" : "text-muted-foreground")}
                     >
-                      {d === 1 ? "Coming in" : "Going out"}
+                      {d === 1 ? t("campaign.dialog.comingIn") : t("campaign.dialog.goingOut")}
                     </button>
                   ))}
                 </div>
                 <div className="grid grid-cols-5 gap-2">
                   {COIN_KINDS.map((c) => (
                     <label key={c} className="text-center text-xs text-muted-foreground">
-                      {c}
+                      {abbr(c)}
                       <Input
                         type="number"
                         min={0}
@@ -355,13 +366,13 @@ export function EntryDialog({
                         value={Math.abs(coins[c] ?? 0) || ""}
                         onChange={(e) => setData({ coins: { ...coins, [c]: Math.trunc(Math.abs(Number(e.target.value) || 0)) * direction } })}
                         className="mt-1 px-1 text-center"
-                        aria-label={c}
+                        aria-label={t(`coins.${c}`)}
                       />
                     </label>
                   ))}
                 </div>
               </div>
-              <Field label="Items" hint="One per line">
+              <Field label={t("campaign.dialog.items")} hint={t("campaign.dialog.onePerLine")}>
                 <textarea
                   rows={3}
                   className={textareaClass}
@@ -372,10 +383,10 @@ export function EntryDialog({
               </Field>
             </>
           )}
-          <Field label={bodyLabel} hint={k === "ledger" ? undefined : "What the players read once you show it to them"}>
+          <Field label={bodyLabel} hint={k === "ledger" ? undefined : t("campaign.dialog.bodyHint")}>
             <textarea rows={k === "session" || k === "handout" ? 7 : 4} className={textareaClass} value={form.body} onChange={(e) => set({ body: e.target.value })} />
           </Field>
-          <Field label="DM only" hint={k === "encounter" ? "Tactics, treasure, what happens if…: never shown to players" : "Secrets, plans, the beat map: never shown to players"}>
+          <Field label={t("campaign.ui.dmOnly")} hint={k === "encounter" ? t("campaign.dialog.dmHintEncounter") : t("campaign.dialog.dmHint")}>
             <textarea rows={4} className={cn(textareaClass, "border-amber-500/50")} value={form.dmNotes} onChange={(e) => set({ dmNotes: e.target.value })} />
           </Field>
           {k !== "ledger" && (
@@ -384,12 +395,12 @@ export function EntryDialog({
                 <div className="flex items-center gap-2">
                   <img src={form.imageUrl} alt="" className="h-16 w-16 rounded-md border object-cover" />
                   <Button size="sm" variant="ghost" onClick={() => set({ imageUrl: null })}>
-                    <Trash2Icon /> Remove picture
+                    <Trash2Icon /> {t("campaign.ui.removePicture")}
                   </Button>
                 </div>
               ) : (
                 <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-sm hover:bg-muted">
-                  <ImagePlusIcon className="size-4" /> {uploading ? "Uploading…" : "Add a picture"}
+                  <ImagePlusIcon className="size-4" /> {uploading ? t("campaign.ui.uploading") : t("campaign.ui.addPicture")}
                   <input type="file" accept="image/*" hidden onChange={(e) => pickImage(e.target.files?.[0])} />
                 </label>
               )}
@@ -398,8 +409,8 @@ export function EntryDialog({
           {k !== "ledger" && (
             <Field
               group
-              label="From the Compendium"
-              hint="Links to creatures, items, spells and places in the books: players get a preview card once you reveal this. The eye keeps a link for you alone, for a stat block that would give away who someone really is."
+              label={t("campaign.dialog.compendium")}
+              hint={t("campaign.dialog.compendiumHint")}
             >
               <Suspense fallback={null}>
                 <CompendiumLinks
@@ -411,16 +422,16 @@ export function EntryDialog({
               </Suspense>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" onClick={() => setPicker("everything")}>
-                  Link from the Compendium
+                  {t("campaign.dialog.linkCompendium")}
                 </Button>
                 {(k === "npc" || k === "encounter") && (
                   <Button size="sm" variant="outline" onClick={() => setPicker("creatures")}>
-                    {k === "npc" ? "Fill from a creature" : "Add a creature"}
+                    {k === "npc" ? t("campaign.dialog.fillFromCreature") : t("campaign.dialog.addCreature")}
                   </Button>
                 )}
                 {k === "map" && (
                   <Button size="sm" variant="outline" onClick={() => setPicker("maps")}>
-                    Use a map from the books
+                    {t("campaign.dialog.useMap")}
                   </Button>
                 )}
               </div>
@@ -441,7 +452,7 @@ export function EntryDialog({
                     title: f.title.trim() ? f.title : map.playerUrl ? map.title.replace(/;\s*DM Version/i, "").replace(/\s*\(DM Version\)/i, "") : map.title,
                     // the players' version as the picture; the DM's (with secrets) only in the DM notes
                     imageUrl: map.playerUrl ?? map.url,
-                    dmNotes: map.playerUrl ? `${f.dmNotes.trim() ? `${f.dmNotes.trim()}\n\n` : ""}DM version of the map: ${map.url}` : f.dmNotes,
+                    dmNotes: map.playerUrl ? `${f.dmNotes.trim() ? `${f.dmNotes.trim()}\n\n` : ""}${t("campaign.dialog.dmMap", { url: map.url })}` : f.dmNotes,
                   }));
                 }}
               />
@@ -455,15 +466,15 @@ export function EntryDialog({
               aria-pressed={form.visible}
             >
               {form.visible ? <EyeIcon className="size-4" /> : <EyeOffIcon className="size-4" />}
-              {form.visible ? "Players can see this" : "Hidden from players (until you reveal it)"}
+              {form.visible ? t("campaign.dialog.visible") : t("campaign.dialog.hidden")}
             </button>
           )}
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t("campaign.ui.cancel")}
             </Button>
             <Button onClick={save} disabled={!form.title.trim() || actions.saveEntry.isPending || uploading}>
-              {entry ? "Save" : "Add"}
+              {entry ? t("campaign.ui.save") : t("campaign.ui.add")}
             </Button>
           </div>
         </div>
@@ -504,6 +515,8 @@ export function EntryDialog({
  * stays in the fund. Makes one line out of the fund and one line per character.
  */
 export function ShareOutDialog({ campaignId, open, onOpenChange, fund, party }: { campaignId: string; open: boolean; onOpenChange: (open: boolean) => void; fund: Coins; party: PartyMember[] }) {
+  const { t } = useTranslation();
+  const { format: formatCoins, abbr } = useCoinFormat();
   const actions = useCampaignActions(campaignId);
   const members = party.filter((p) => !p.missing);
   const [chosen, setChosen] = useState<string[]>(members.map((m) => m.characterId));
@@ -520,22 +533,22 @@ export function ShareOutDialog({ campaignId, open, onOpenChange, fund, party }: 
       if (purses) {
         // straight into each one's coin purse, each paid out of the fund (the Gold tab gets both lines)
         for (const id of chosen) {
-          await actions.give.mutateAsync({ characterId: id, quantity: 0, coins: each as Record<string, number>, fromFund: true, note: `Share of ${chosen.length}` });
+          await actions.give.mutateAsync({ characterId: id, quantity: 0, coins: each as Record<string, number>, fromFund: true, note: t("campaign.share.note", { count: chosen.length }) });
         }
-        toast.success("Shared out into their purses");
+        toast.success(t("campaign.share.donePurses"));
         onOpenChange(false);
         return;
       }
       const base = { visible: true, body: "", dmNotes: "", imageUrl: null, number: null, occurredOn: date, sort: 0 };
-      await actions.saveEntry.mutateAsync({ ...base, kind: "ledger", title: `Shared out among ${chosen.length}`, data: { coins: handedOut, to: "party", items: [] } });
+      await actions.saveEntry.mutateAsync({ ...base, kind: "ledger", title: t("campaign.share.lineTitle", { count: chosen.length }), data: { coins: handedOut, to: "party", items: [] } });
       for (const id of chosen) {
-        const name = members.find((m) => m.characterId === id)?.name ?? "a character";
-        await actions.saveEntry.mutateAsync({ ...base, kind: "ledger", title: `${name}'s share`, data: { coins: each, to: id, items: [] } });
+        const name = members.find((m) => m.characterId === id)?.name ?? t("campaign.share.aCharacter");
+        await actions.saveEntry.mutateAsync({ ...base, kind: "ledger", title: t("campaign.share.lineFor", { name }), data: { coins: each, to: id, items: [] } });
       }
-      toast.success("Shared out");
+      toast.success(t("campaign.share.done"));
       onOpenChange(false);
     } catch (e) {
-      toast.error("Could not share out", { description: (e as Error).message });
+      toast.error(t("campaign.share.failed"), { description: (e as Error).message });
     } finally {
       setBusy(false);
     }
@@ -545,14 +558,14 @@ export function ShareOutDialog({ campaignId, open, onOpenChange, fund, party }: 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Share out the party fund</DialogTitle>
-          <DialogDescription>Each chosen character gets the same whole coins; what does not divide stays in the fund. The fund holds {formatCoins(fund)}.</DialogDescription>
+          <DialogTitle>{t("campaign.share.title")}</DialogTitle>
+          <DialogDescription>{t("campaign.share.description", { fund: formatCoins(fund) })}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="grid grid-cols-5 gap-2">
             {COIN_KINDS.map((c) => (
               <label key={c} className="text-center text-xs text-muted-foreground">
-                {c}
+                {abbr(c)}
                 <Input
                   type="number"
                   min={0}
@@ -560,7 +573,7 @@ export function ShareOutDialog({ campaignId, open, onOpenChange, fund, party }: 
                   value={amount[c] || ""}
                   onChange={(e) => setAmount({ ...amount, [c]: Math.min(Math.max(0, Math.trunc(Number(e.target.value) || 0)), Math.max(0, fund[c] ?? 0)) })}
                   className="mt-1 px-1 text-center"
-                  aria-label={c}
+                  aria-label={t(`coins.${c}`)}
                 />
               </label>
             ))}
@@ -578,18 +591,18 @@ export function ShareOutDialog({ campaignId, open, onOpenChange, fund, party }: 
             ))}
           </div>
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={purses} onChange={(e) => setPurses(e.target.checked)} /> Put each share in their coin purse (on their Equipment tab)
+            <input type="checkbox" checked={purses} onChange={(e) => setPurses(e.target.checked)} /> {t("campaign.share.purses")}
           </label>
           <p className="text-sm">
-            Each gets <b>{formatCoins(each)}</b>
-            {!isEmpty(remainder) && <>; {formatCoins(remainder)} stays in the fund</>}.
+            {t("campaign.share.each")} <b>{formatCoins(each)}</b>
+            {!isEmpty(remainder) && <>{t("campaign.share.remainder", { coins: formatCoins(remainder) })}</>}.
           </p>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t("campaign.ui.cancel")}
             </Button>
             <Button onClick={share} disabled={busy || chosen.length === 0 || isEmpty(each)}>
-              Share out
+              {t("campaign.share.submit")}
             </Button>
           </div>
         </div>
@@ -600,6 +613,7 @@ export function ShareOutDialog({ campaignId, open, onOpenChange, fund, party }: 
 
 /** Asks for a campaign's password; the token it gives is kept in this browser. */
 export function UnlockCampaign({ campaignId, name, onUnlocked }: { campaignId: string; name?: string; onUnlocked: () => void }) {
+  const { t } = useTranslation();
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   async function submit() {
@@ -608,7 +622,7 @@ export function UnlockCampaign({ campaignId, name, onUnlocked }: { campaignId: s
       await unlockCampaign(campaignId, password);
       onUnlocked();
     } catch {
-      toast.error("That is not the campaign's password");
+      toast.error(t("campaign.unlock.wrong"));
     } finally {
       setBusy(false);
     }
@@ -622,11 +636,11 @@ export function UnlockCampaign({ campaignId, name, onUnlocked }: { campaignId: s
       }}
     >
       <LockIcon className="mx-auto size-8 text-muted-foreground" />
-      <p className="font-heading text-lg">{name ?? "This campaign"} has a password</p>
-      <p className="text-sm text-muted-foreground">Ask your DM for it. This browser remembers it once given.</p>
-      <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Campaign password" aria-label="Campaign password" autoFocus />
+      <p className="font-heading text-lg">{t("campaign.unlock.title", { name: name ?? t("campaign.unlock.thisCampaign") })}</p>
+      <p className="text-sm text-muted-foreground">{t("campaign.unlock.hint")}</p>
+      <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t("campaign.unlock.password")} aria-label={t("campaign.unlock.password")} autoFocus />
       <Button type="submit" className="w-full" disabled={!password || busy}>
-        Open
+        {t("campaign.unlock.open")}
       </Button>
     </form>
   );
@@ -653,6 +667,8 @@ export function GiveDialog({
   book?: { elementId: string; baseElementId?: string | null; name: string } | null;
   coinsOnly?: boolean;
 }) {
+  const { t } = useTranslation();
+  const { abbr } = useCoinFormat();
   const actions = useCampaignActions(campaignId);
   const members = party.filter((p) => !p.missing);
   const [to, setTo] = useState(members[0]?.characterId ?? "");
@@ -670,7 +686,7 @@ export function GiveDialog({
     try {
       setPicture((await actions.uploadImage(await shrinkImage(file, 1200))).url);
     } catch (e) {
-      toast.error("Could not upload the picture", { description: (e as Error).message });
+      toast.error(t("campaign.ui.uploadFailed"), { description: (e as Error).message });
     } finally {
       setUploading(false);
     }
@@ -691,10 +707,10 @@ export function GiveDialog({
       },
       {
         onSuccess: (r) => {
-          toast.success(`Gave ${r.given} to ${members.find((m) => m.characterId === to)?.name}`);
+          toast.success(t("campaign.give.done", { what: r.given, name: members.find((m) => m.characterId === to)?.name }));
           onOpenChange(false);
         },
-        onError: (e) => toast.error("Could not give it", { description: e.message }),
+        onError: (e) => toast.error(t("campaign.give.failed"), { description: e.message }),
       },
     );
   }
@@ -703,14 +719,14 @@ export function GiveDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{what ? `Give ${what}` : "Give coins"}</DialogTitle>
-          <DialogDescription>It goes straight into their equipment; they can remove it if they want. The Gold tab records it.</DialogDescription>
+          <DialogTitle>{what ? t("campaign.give.title", { what }) : t("campaign.give.coinsTitle")}</DialogTitle>
+          <DialogDescription>{t("campaign.give.description")}</DialogDescription>
         </DialogHeader>
         {members.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nobody is in the party yet.</p>
+          <p className="text-sm text-muted-foreground">{t("campaign.give.nobody")}</p>
         ) : (
           <div className="space-y-4">
-            <Field label="To">
+            <Field label={t("campaign.give.to")}>
               <select value={to} onChange={(e) => setTo(e.target.value)} className={cn(textareaClass, "h-9")}>
                 {members.map((m) => (
                   <option key={m.characterId} value={m.characterId}>
@@ -721,16 +737,16 @@ export function GiveDialog({
               </select>
             </Field>
             {what && (
-              <Field label="How many">
+              <Field label={t("campaign.give.howMany")}>
                 <Input type="number" min={1} max={1000} className="w-24" value={quantity} onChange={(e) => setQuantity(Math.max(1, Math.min(1000, Math.trunc(Number(e.target.value) || 1))))} />
               </Field>
             )}
             <div className="space-y-1">
-              <span className="text-sm font-medium">{coinsOnly ? "Coins" : "And coins (optional)"}</span>
+              <span className="text-sm font-medium">{coinsOnly ? t("campaign.ui.coins") : t("campaign.give.andCoins")}</span>
               <div className="grid grid-cols-5 gap-2">
                 {COIN_KINDS.map((c) => (
                   <label key={c} className="text-center text-xs text-muted-foreground">
-                    {c}
+                    {abbr(c)}
                     <Input
                       type="number"
                       min={0}
@@ -738,43 +754,43 @@ export function GiveDialog({
                       value={coins[c] || ""}
                       onChange={(e) => setCoins({ ...coins, [c]: Math.max(0, Math.trunc(Number(e.target.value) || 0)) })}
                       className="mt-1 px-1 text-center"
-                      aria-label={c}
+                      aria-label={t(`coins.${c}`)}
                     />
                   </label>
                 ))}
               </div>
               {!isEmpty(coins) && (
                 <label className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" checked={fromFund} onChange={(e) => setFromFund(e.target.checked)} /> Take the coins out of the party fund
+                  <input type="checkbox" checked={fromFund} onChange={(e) => setFromFund(e.target.checked)} /> {t("campaign.give.fromFund")}
                 </label>
               )}
             </div>
             {what && (
-              <Field group label="Picture (optional)" hint="Shown next to the item in their equipment, like an item card">
+              <Field group label={t("campaign.give.picture")} hint={t("campaign.give.pictureHint")}>
                 {picture ? (
                   <div className="flex items-center gap-2">
                     <img src={picture} alt="" className="size-16 rounded-md border object-cover" />
                     <Button size="sm" variant="ghost" onClick={() => setPicture(null)}>
-                      <Trash2Icon /> Remove picture
+                      <Trash2Icon /> {t("campaign.ui.removePicture")}
                     </Button>
                   </div>
                 ) : (
                   <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-sm hover:bg-muted">
-                    <ImagePlusIcon className="size-4" /> {uploading ? "Uploading…" : "Add a picture"}
+                    <ImagePlusIcon className="size-4" /> {uploading ? t("campaign.ui.uploading") : t("campaign.ui.addPicture")}
                     <input type="file" accept="image/*" hidden onChange={(e) => pickPicture(e.target.files?.[0])} />
                   </label>
                 )}
               </Field>
             )}
-            <Field label="Note (optional)">
-              <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="Found in Death House" />
+            <Field label={t("campaign.give.note")}>
+              <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder={t("campaign.give.notePlaceholder")} />
             </Field>
             <div className="flex justify-end gap-2">
               <Button variant="ghost" onClick={() => onOpenChange(false)}>
-                Cancel
+                {t("campaign.ui.cancel")}
               </Button>
               <Button onClick={give} disabled={!to || actions.give.isPending || uploading || (!what && isEmpty(coins))}>
-                Give
+                {t("campaign.give.submit")}
               </Button>
             </div>
           </div>

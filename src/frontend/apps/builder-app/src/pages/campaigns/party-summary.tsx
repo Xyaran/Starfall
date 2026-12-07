@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { ExternalLinkIcon, SparklesIcon, UsersIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -7,6 +8,7 @@ import { useSheetData, type SheetData } from "@/lib/api/sheet";
 import { formatCoins } from "@/lib/rules/ledger";
 import { cn } from "@/lib/utils";
 
+import { useGameTerms } from "@/i18n/game-terms";
 import { useUnits } from "@/components/units-provider";
 const signed = (n: number) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);
 
@@ -15,10 +17,11 @@ const signed = (n: number) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);
  * (armour class, hit points, passive scores, save DCs, languages, coins and magic items). Only the DM sees it.
  */
 export function PartySummary({ party }: { party: PartyMember[] }) {
-  if (party.length === 0) return <p className="text-sm text-muted-foreground">Nobody has added a character to this campaign yet. Players add theirs from their character's page (Campaigns).</p>;
+  const { t } = useTranslation();
+  if (party.length === 0) return <p className="text-sm text-muted-foreground">{t("campaign.party.empty")}</p>;
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">Only you see this. It reads each character as it is now, so it changes when the players level up or change their gear.</p>
+      <p className="text-sm text-muted-foreground">{t("campaign.party.onlyYou")}</p>
       <div className="grid gap-3 lg:grid-cols-2">
         {party.map((m) => (m.missing ? <Missing key={m.characterId} member={m} /> : <MemberCard key={m.characterId} member={m} />))}
       </div>
@@ -27,15 +30,17 @@ export function PartySummary({ party }: { party: PartyMember[] }) {
 }
 
 function Missing({ member }: { member: PartyMember }) {
+  const { t } = useTranslation();
   return (
     <article className="rounded-lg border p-3 opacity-60">
       <p className="font-medium">{member.name}</p>
-      <p className="text-xs text-muted-foreground">This character was removed from Starfall.</p>
+      <p className="text-xs text-muted-foreground">{t("campaign.party.removed")}</p>
     </article>
   );
 }
 
 function MemberCard({ member }: { member: PartyMember }) {
+  const { t } = useTranslation();
   const sheet = useSheetData(member.characterId);
   return (
     <article className="space-y-3 rounded-lg border p-3">
@@ -49,14 +54,14 @@ function MemberCard({ member }: { member: PartyMember }) {
         )}
         <div className="min-w-0 flex-1">
           <h3 className="font-medium leading-tight">{member.name}</h3>
-          <p className="text-xs text-muted-foreground">{[sheet.data?.classLine ?? (member.build && `${member.build}${member.level ? ` ${member.level}` : ""}`), member.playerName && `played by ${member.playerName}`].filter(Boolean).join(" · ")}</p>
+          <p className="text-xs text-muted-foreground">{[sheet.data?.classLine ?? (member.build && `${member.build}${member.level ? ` ${member.level}` : ""}`), member.playerName && t("campaign.party.playedBy", { name: member.playerName })].filter(Boolean).join(" · ")}</p>
         </div>
-        <Link to={`/characters/${member.characterId}/sheet`} className="shrink-0 text-muted-foreground hover:text-foreground" aria-label={`Open ${member.name}'s sheet`}>
+        <Link to={`/characters/${member.characterId}/sheet`} className="shrink-0 text-muted-foreground hover:text-foreground" aria-label={t("campaign.party.openSheet", { name: member.name })}>
           <ExternalLinkIcon className="size-4" />
         </Link>
       </header>
       {sheet.error ? (
-        <p className="text-sm text-destructive">Could not read this character: {sheet.error.message}</p>
+        <p className="text-sm text-destructive">{t("campaign.party.readFailed", { message: sheet.error.message })}</p>
       ) : !sheet.data ? (
         <Spinner className="mx-auto size-4" />
       ) : (
@@ -72,49 +77,51 @@ function skill(s: SheetData, name: string) {
 
 function Details({ s }: { s: SheetData }) {
   const u = useUnits();
-  const speeds = [u.distance(s.speeds.walk), s.speeds.fly && `fly ${u.distanceNumber(s.speeds.fly)}`, s.speeds.swim && `swim ${u.distanceNumber(s.speeds.swim)}`, s.speeds.climb && `climb ${u.distanceNumber(s.speeds.climb)}`].filter(Boolean).join(", ");
+  const { t } = useTranslation();
+  const terms = useGameTerms();
+  const speeds = [u.distance(s.speeds.walk), s.speeds.fly && t("vitals.fly", { n: u.distanceNumber(s.speeds.fly) }), s.speeds.swim && t("vitals.swim", { n: u.distanceNumber(s.speeds.swim) }), s.speeds.climb && t("vitals.climb", { n: u.distanceNumber(s.speeds.climb) })].filter(Boolean).join(", ");
   const defenses = [
-    s.defenses.resistances.length && `Resists ${s.defenses.resistances.join(", ")}`,
-    s.defenses.immunities.length && `Immune to ${s.defenses.immunities.join(", ")}`,
-    s.defenses.vulnerabilities.length && `Vulnerable to ${s.defenses.vulnerabilities.join(", ")}`,
+    s.defenses.resistances.length && t("battle.header.resists", { list: s.defenses.resistances.join(", ") }),
+    s.defenses.immunities.length && t("battle.header.immune", { list: s.defenses.immunities.join(", ") }),
+    s.defenses.vulnerabilities.length && t("battle.header.vulnerable", { list: s.defenses.vulnerabilities.join(", ") }),
   ].filter(Boolean);
   const magic = s.equipment.magicGear;
   return (
     <div className="space-y-3 text-sm">
       <dl className="grid grid-cols-3 gap-2">
-        <Stat label="Armor class" value={s.armorClass} />
-        <Stat label="Max HP" value={s.hitPoints ?? "—"} />
-        <Stat label="Initiative" value={signed(s.initiative)} />
+        <Stat label={t("vitals.ac")} value={s.armorClass} />
+        <Stat label={t("campaign.party.maxHp")} value={s.hitPoints ?? "—"} />
+        <Stat label={t("vitals.initiative")} value={signed(s.initiative)} />
       </dl>
       <p className="leading-snug">
-        <span className="mr-1.5 text-xs font-medium uppercase text-muted-foreground">Passive</span>
-        Perception <strong>{s.passivePerception}</strong> · Insight <strong>{10 + skill(s, "Insight")}</strong> · Investigation <strong>{10 + skill(s, "Investigation")}</strong>
+        <span className="mr-1.5 text-xs font-medium uppercase text-muted-foreground">{t("campaign.party.passive")}</span>
+        {terms.skill("Perception")} <strong>{s.passivePerception}</strong> · {terms.skill("Insight")} <strong>{10 + skill(s, "Insight")}</strong> · {terms.skill("Investigation")} <strong>{10 + skill(s, "Investigation")}</strong>
       </p>
       <div className="grid grid-cols-6 gap-1 text-center">
         {s.abilities.map((a) => {
           const save = s.saves.find((x) => x.abilityScoreAbbreviation === a.abbreviation);
           return (
             <div key={a.abbreviation} className="rounded-md bg-muted/50 px-1 py-1">
-              <div className="text-[11px] font-medium uppercase text-muted-foreground">{a.abbreviation}</div>
+              <div className="text-[11px] font-medium uppercase text-muted-foreground">{terms.abilityAbbr(a.abbreviation)}</div>
               <div className="font-medium">{a.calculatedScore}</div>
-              <div className={cn("text-[11px]", save?.proficiency && save.proficiency !== "none" ? "font-semibold text-foreground" : "text-muted-foreground")} title="Saving throw">
-                save {signed(save?.calculatedBonus ?? a.calculatedModifier)}
+              <div className={cn("text-[11px]", save?.proficiency && save.proficiency !== "none" ? "font-semibold text-foreground" : "text-muted-foreground")} title={t("campaign.party.savingThrow")}>
+                {t("campaign.party.save")} {signed(save?.calculatedBonus ?? a.calculatedModifier)}
               </div>
             </div>
           );
         })}
       </div>
-      <Line label="Speed">{speeds}</Line>
-      {s.vision.length > 0 && <Line label="Senses">{s.vision.join(", ")}</Line>}
+      <Line label={t("vitals.speed")}>{speeds}</Line>
+      {s.vision.length > 0 && <Line label={t("campaign.party.senses")}>{s.vision.join(", ")}</Line>}
       {s.spellcasting.length > 0 && (
-        <Line label="Spells">
-          {s.spellcasting.map((c) => `${c.name}: save DC ${c.saveDc}, attack ${signed(c.attackBonus)}`).join(" · ")}
+        <Line label={t("battle.tabs.spells")}>
+          {s.spellcasting.map((c) => t("campaign.party.casting", { name: c.name, dc: c.saveDc, attack: signed(c.attackBonus) })).join(" · ")}
         </Line>
       )}
-      {defenses.length > 0 && <Line label="Defenses">{defenses.join(" · ")}</Line>}
-      <Line label="Languages">{s.languages.join(", ") || "—"}</Line>
-      <Line label="Coins">{formatCoins(s.equipment.coins)}</Line>
-      <Line label="Magic items">
+      {defenses.length > 0 && <Line label={t("campaign.party.defenses")}>{defenses.join(" · ")}</Line>}
+      <Line label={t("campaign.party.languages")}>{s.languages.join(", ") || "—"}</Line>
+      <Line label={t("campaign.party.coins")}>{formatCoins(s.equipment.coins)}</Line>
+      <Line label={t("campaign.party.magicItems")}>
         {magic.length === 0 ? (
           "—"
         ) : (
@@ -128,7 +135,7 @@ function Details({ s }: { s: SheetData }) {
             ))}
           </span>
         )}
-        {s.equipment.attunementMax > 0 && <span className="text-xs text-muted-foreground"> · attuned {s.equipment.attuned}/{s.equipment.attunementMax}</span>}
+        {s.equipment.attunementMax > 0 && <span className="text-xs text-muted-foreground"> · {t("campaign.party.attuned", { n: s.equipment.attuned, max: s.equipment.attunementMax })}</span>}
       </Line>
     </div>
   );

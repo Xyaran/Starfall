@@ -1,4 +1,5 @@
 /** Names and styles the campaign pages share. */
+import { useTranslation } from "react-i18next";
 import type { EntryKind } from "@/lib/api/campaigns";
 import { homebrewSources, useSources } from "@/lib/api/sources";
 
@@ -17,6 +18,12 @@ export const KIND_NAMES: Record<EntryKind, string> = {
   note: "Note",
 };
 
+/** A kind of entry in the interface language: "Session", "PNJ"… */
+export function useKindName() {
+  const { t } = useTranslation();
+  return (kind: EntryKind) => t(`campaign.kinds.${kind}`);
+}
+
 /** The codex: everything with a picture and a status that is not an NPC, encounter, map or magic item. */
 export const CODEX_KINDS: EntryKind[] = ["place", "faction", "item", "handout"];
 
@@ -30,12 +37,18 @@ export function useCampaignRestricted(useHomebrew: boolean | undefined): string[
 }
 
 /** Where a magic item is when no party member carries it (the DM sets it; who carries it is worked out). */
-export const WHEREABOUTS: { value: string; label: string }[] = [
-  { value: "", label: "Not found yet" },
-  { value: "stash", label: "In the party stash" },
-  { value: "sold", label: "Sold or given away" },
-  { value: "used", label: "Used up or destroyed" },
-  { value: "lost", label: "Lost" },
-];
+export const WHEREABOUTS = [
+  { value: "", key: "notFound" },
+  { value: "stash", key: "stash" },
+  { value: "sold", key: "sold" },
+  { value: "used", key: "used" },
+  { value: "lost", key: "lost" },
+] as const;
 
-export const whereaboutsLabel = (value: unknown) => WHEREABOUTS.find((w) => w.value === (typeof value === "string" ? value : ""))?.label ?? WHEREABOUTS[0].label;
+/** The whereabouts with their names in the interface language, and the name of a stored value. */
+export function useWhereabouts() {
+  const { t } = useTranslation();
+  const list = WHEREABOUTS.map((w) => ({ value: w.value as string, label: t(`campaign.whereabouts.${w.key}`) }));
+  const labelOf = (value: unknown) => list.find((w) => w.value === (typeof value === "string" ? value : ""))?.label ?? list[0].label;
+  return { list, labelOf };
+}
