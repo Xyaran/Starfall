@@ -4,7 +4,7 @@ const build = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/aurora-sheet", () => ({ buildAuroraSheet: build }));
 
 describe("PDF worker picture support", () => {
-  let receive: (event: { data: { id: number; data: object; paragraphs: object } }) => void;
+  let receive: (event: { data: { id: number; data: object; paragraphs: object; language?: string } }) => void;
   let reply: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
