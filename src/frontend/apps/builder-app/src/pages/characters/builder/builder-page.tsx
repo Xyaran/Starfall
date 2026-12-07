@@ -1,4 +1,5 @@
 import { ArrowDownIcon, ArrowLeftIcon, CheckIcon, ChurchIcon, CircleAlertIcon, CircleCheckIcon, FileTextIcon, ImageIcon, InfoIcon, MinusIcon, PencilIcon, PlusIcon, ScaleIcon, ScrollTextIcon, SparklesIcon, SwordsIcon, Trash2Icon, UserIcon, UsersIcon, XIcon } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { SaveBar } from "./save-bar";
@@ -50,6 +51,14 @@ import { isOpen, openByTab, stepChoices, type BuilderTab } from "@/lib/rules/wiz
 import { cn } from "@/lib/utils";
 
 import { useUnits } from "@/components/units-provider";
+const SECTION_KEYS: Record<string, "class" | "species" | "background" | "alignment" | "deity" | "equipment"> = {
+  Class: "class",
+  Species: "species",
+  Background: "background",
+  Alignment: "alignment",
+  Deity: "deity",
+  Equipment: "equipment",
+};
 const SECTION_ORDER = ["Class", "Species", "Background", "Alignment", "Deity"];
 const SECTION_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   Class: SwordsIcon,
@@ -64,6 +73,7 @@ export function CharacterBuilderPage() {
   const isMobile = useIsMobile();
   const { data: choicesData, isLoading } = useBuilderChoices(id);
   const header = useCharacterHeader(id);
+  const { t } = useTranslation();
 
   const [preview, setPreview] = useState<string | null>(null); // option under the pointer in an open list
   const [focus, setFocus] = useState<string | null>(null); // last picked or inspected element
@@ -97,11 +107,11 @@ export function CharacterBuilderPage() {
       <div className="container mx-auto px-4 py-16 text-center">
         <p className="text-muted-foreground">
           {locked
-            ? "This character belongs to a player who locked their characters with a password. Pick that player (and enter the password) to open it."
-            : "This character does not exist (any more)."}
+            ? t("builder.page.locked")
+            : t("builder.page.missing")}
         </p>
         <Link to="/characters" className="mt-4 inline-block underline">
-          Back to the characters
+          {t("builder.page.back")}
         </Link>
       </div>
     );
@@ -122,7 +132,7 @@ export function CharacterBuilderPage() {
           rules={<SourcesTab characterId={id} />}
           aside={
             <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto rounded-lg border bg-background/60 p-5">
-              <ElementPanel id={preview ?? focus} emptyHint="Open a list and point at an option to read about it here." />
+              <ElementPanel id={preview ?? focus} emptyHint={t("builder.page.emptyHint")} />
             </div>
           }
           onExit={() => setParams({}, { replace: true })}
@@ -133,23 +143,23 @@ export function CharacterBuilderPage() {
         <div className="flex flex-wrap items-center gap-2">
         <TabsList className="h-auto max-w-full flex-wrap justify-start">
           <TabsTrigger value="build">
-            Build
+            {t("builder.page.tabs.build")}
             {openTabs.build > 0 && <span className="ms-1 rounded-full bg-amber-500/90 px-1.5 text-[11px] text-black">{openTabs.build}</span>}
           </TabsTrigger>
-          <TabsTrigger value="abilities">Abilities</TabsTrigger>
+          <TabsTrigger value="abilities">{t("builder.page.tabs.abilities")}</TabsTrigger>
           <TabsTrigger value="magic">
-            Magic
+            {t("builder.page.tabs.magic")}
             {openSpells > 0 && <span className="ms-1 rounded-full bg-amber-500/90 px-1.5 text-[11px] text-black">{openSpells}</span>}
           </TabsTrigger>
           <TabsTrigger value="equipment">
-            Equipment
+            {t("builder.page.tabs.equipment")}
             {openTabs.equipment > 0 && <span className="ms-1 rounded-full bg-amber-500/90 px-1.5 text-[11px] text-black">{openTabs.equipment}</span>}
           </TabsTrigger>
-          <TabsTrigger value="story">Story</TabsTrigger>
-          <TabsTrigger value="sources">Sources</TabsTrigger>
+          <TabsTrigger value="story">{t("builder.page.tabs.story")}</TabsTrigger>
+          <TabsTrigger value="sources">{t("builder.page.tabs.sources")}</TabsTrigger>
         </TabsList>
           <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => setParams({ guide: "1" })}>
-            Step by step
+            {t("builder.page.stepByStep")}
           </Button>
         </div>
 
@@ -195,10 +205,10 @@ export function CharacterBuilderPage() {
                 >
                   <SparklesIcon className="size-5 shrink-0 text-muted-foreground" />
                   <span className="min-w-0 flex-1">
-                    <span className="font-medium">Spells</span>{" "}
-                    {openSpells > 0 ? `${openSpells} to choose: on the Magic tab` : "all chosen: see or change them on the Magic tab"}
+                    <span className="font-medium">{t("builder.page.spells")}</span>{" "}
+                    {openSpells > 0 ? t("builder.page.spellsOpen", { count: openSpells }) : t("builder.page.spellsDone")}
                   </span>
-                  <span className="shrink-0 underline">Magic tab</span>
+                  <span className="shrink-0 underline">{t("builder.page.magicTab")}</span>
                 </button>
               )}
               {sections
@@ -241,7 +251,7 @@ export function CharacterBuilderPage() {
               <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto rounded-lg border bg-background/60 p-5">
                 <ElementPanel
                   id={preview ?? focus}
-                  emptyHint="Open a list and point at an option to read about it here, or use the ⓘ button next to a pick."
+                  emptyHint={t("builder.page.emptyHintInfo")}
                 />
               </div>
             </aside>
@@ -253,7 +263,7 @@ export function CharacterBuilderPage() {
       <Drawer open={drawerId !== null} onOpenChange={(open) => !open && setDrawerId(null)}>
         <DrawerContent>
           <DrawerHeader className="sr-only">
-            <DrawerTitle>Description</DrawerTitle>
+            <DrawerTitle>{t("builder.page.description")}</DrawerTitle>
           </DrawerHeader>
           <div className="max-h-[75vh] overflow-y-auto px-4 pb-8">
             <ElementPanel id={drawerId} />
@@ -267,13 +277,14 @@ export function CharacterBuilderPage() {
 /** The character's name, with a pencil to rename it (Enter or the tick saves, Escape or the cross cancels). */
 function CharacterName({ characterId, name }: { characterId: string; name?: string }) {
   const rename = useRenameCharacter(characterId);
+  const { t } = useTranslation();
   const [draft, setDraft] = useState<string | null>(null);
   if (draft === null) {
     return (
       <div className="flex min-w-0 items-center gap-1">
         <h1 className="truncate font-heading text-3xl tracking-wide">{name ?? "…"}</h1>
         {name !== undefined && (
-          <Button variant="ghost" size="icon-sm" aria-label="Rename the character" title="Rename" onClick={() => setDraft(name)}>
+          <Button variant="ghost" size="icon-sm" aria-label={t("builder.page.rename")} title={t("builder.page.renameShort")} onClick={() => setDraft(name)}>
             <PencilIcon />
           </Button>
         )}
@@ -285,10 +296,10 @@ function CharacterName({ characterId, name }: { characterId: string; name?: stri
     if (!next || next === name) return setDraft(null);
     rename.mutate(next, {
       onSuccess: (saved) => {
-        toast.success(`Renamed to ${saved.name}`);
+        toast.success(t("builder.page.renamed", { name: saved.name }));
         setDraft(null);
       },
-      onError: (e) => toast.error("Could not rename the character", { description: e.message }),
+      onError: (e) => toast.error(t("builder.page.renameFailed"), { description: e.message }),
     });
   };
   return (
@@ -300,7 +311,7 @@ function CharacterName({ characterId, name }: { characterId: string; name?: stri
       }}
     >
       <Input
-        aria-label="Character name"
+        aria-label={t("builder.page.nameLabel")}
         autoFocus
         value={draft}
         maxLength={MAX_CHARACTER_NAME}
@@ -308,10 +319,10 @@ function CharacterName({ characterId, name }: { characterId: string; name?: stri
         onKeyDown={(e) => e.key === "Escape" && setDraft(null)}
         className="h-10 w-72 max-w-full font-heading text-xl"
       />
-      <Button type="submit" size="icon-sm" aria-label="Save the name" disabled={!next || rename.isPending}>
+      <Button type="submit" size="icon-sm" aria-label={t("builder.page.saveName")} disabled={!next || rename.isPending}>
         {rename.isPending ? <Spinner /> : <CheckIcon />}
       </Button>
-      <Button type="button" variant="ghost" size="icon-sm" aria-label="Cancel renaming" onClick={() => setDraft(null)}>
+      <Button type="button" variant="ghost" size="icon-sm" aria-label={t("builder.page.cancelRename")} onClick={() => setDraft(null)}>
         <XIcon />
       </Button>
     </form>
@@ -324,6 +335,7 @@ function BuilderHeader({ characterId, choices, pending, guided }: { characterId:
   const { data: classData } = useCharacterClassList(characterId);
   const setLevel = useSetClassLevel(characterId);
   const assignPlayer = useAssignPlayer(characterId);
+  const { t } = useTranslation();
 
   const character = headerData?.character;
   const primary = classData?.classes.find((c) => c.isPrimary) ?? classData?.classes[0];
@@ -334,20 +346,20 @@ function BuilderHeader({ characterId, choices, pending, guided }: { characterId:
   return (
     <header className="space-y-3">
       <Link to="/characters" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeftIcon className="size-4" /> Characters
+        <ArrowLeftIcon className="size-4" /> {t("builder.page.characters")}
       </Link>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex min-w-0 items-center gap-4">
         <PortraitEditor characterId={characterId} url={character?.portraitUrl} />
         <div className="min-w-0">
           <CharacterName characterId={characterId} name={character?.name} />
-          <p className="text-muted-foreground">{summary || "Pick a class, species and background to get started."}</p>
+          <p className="text-muted-foreground">{summary || t("builder.page.getStarted")}</p>
           <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             <UserIcon className="size-4" />
-            {owner ? `Player: ${owner}` : "No player"}
+            {owner ? t("builder.page.player", { name: owner }) : t("builder.page.noPlayer")}
             {player && owner?.toLowerCase() !== player.toLowerCase() && (
               <Button variant="outline" size="sm" className="h-7" disabled={assignPlayer.isPending} onClick={() => assignPlayer.mutate(player)}>
-                Move to {player}
+                {t("builder.page.moveTo", { name: player })}
               </Button>
             )}
           </p>
@@ -363,7 +375,7 @@ function BuilderHeader({ characterId, choices, pending, guided }: { characterId:
             <>
               <Button variant="outline" asChild>
                 <Link to={`/characters/${characterId}/play`}>
-                  <FileTextIcon /> Character sheet
+                  <FileTextIcon /> {t("builder.page.sheet")}
                 </Link>
               </Button>
               <AuroraUpdateDialog characterId={characterId} />
@@ -372,11 +384,11 @@ function BuilderHeader({ characterId, choices, pending, guided }: { characterId:
           )}
           {(pending || setLevel.isPending) && (
             <span className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Spinner className="size-4" /> Updating…
+              <Spinner className="size-4" /> {t("builder.page.updating")}
             </span>
           )}
           <ClassLevels characterId={characterId} classes={classData?.classes ?? []} busy={setLevel.isPending} onLevel={(characterClassId, newLevel) =>
-            setLevel.mutate({ characterClassId, newLevel }, { onError: (e) => toast.error("Could not change the level", { description: e.message }) })
+            setLevel.mutate({ characterClassId, newLevel }, { onError: (e) => toast.error(t("builder.page.levelFailed"), { description: e.message }) })
           } />
         </div>
       </div>
@@ -402,6 +414,7 @@ function ClassLevels({
   const multiclass = useMulticlass(characterId);
   const add = useAddMulticlass(characterId);
   const remove = useRemoveMulticlass(characterId);
+  const { t } = useTranslation();
   const [adding, setAdding] = useState(false);
   const total = classes.reduce((n, c) => n + c.level, 0);
   const sorted = [...classes].sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary));
@@ -413,24 +426,24 @@ function ClassLevels({
         const taken = takenOf(c.name);
         return (
           <div key={c.characterClassId} className="flex items-center gap-1 rounded-lg border px-2 py-1">
-            <Button variant="ghost" size="icon-sm" aria-label={`${c.name} level down`} disabled={c.level <= 1 || busy} onClick={() => onLevel(c.characterClassId, c.level - 1)}>
+            <Button variant="ghost" size="icon-sm" aria-label={t("builder.page.levelDown", { name: c.name })} disabled={c.level <= 1 || busy} onClick={() => onLevel(c.characterClassId, c.level - 1)}>
               <MinusIcon />
             </Button>
             <div className="min-w-16 text-center">
-              <div className="text-xs uppercase tracking-widest text-muted-foreground">{classes.length > 1 ? c.name : "Level"}</div>
+              <div className="text-xs uppercase tracking-widest text-muted-foreground">{classes.length > 1 ? c.name : t("builder.page.level")}</div>
               <div className="font-heading text-xl">{c.level}</div>
             </div>
-            <Button variant="ghost" size="icon-sm" aria-label={`${c.name} level up`} disabled={total >= 20 || busy} onClick={() => onLevel(c.characterClassId, c.level + 1)}>
+            <Button variant="ghost" size="icon-sm" aria-label={t("builder.page.levelUp", { name: c.name })} disabled={total >= 20 || busy} onClick={() => onLevel(c.characterClassId, c.level + 1)}>
               <PlusIcon />
             </Button>
             {taken && (
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={`Remove the ${c.name} levels`}
-                title={`Remove the ${c.name} levels`}
+                aria-label={t("builder.page.removeLevels", { name: c.name })}
+                title={t("builder.page.removeLevels", { name: c.name })}
                 disabled={remove.isPending}
-                onClick={() => remove.mutate(taken.extraId, { onError: (e) => toast.error("Could not remove the class", { description: e.message }) })}
+                onClick={() => remove.mutate(taken.extraId, { onError: (e) => toast.error(t("builder.page.removeClassFailed"), { description: e.message }) })}
               >
                 ×
               </Button>
@@ -440,16 +453,16 @@ function ClassLevels({
       })}
       {classes.length > 0 && (
         <Button variant="outline" size="sm" disabled={total >= 20} onClick={() => setAdding(true)}>
-          <PlusIcon /> Add a class
+          <PlusIcon /> {t("builder.page.addClass")}
         </Button>
       )}
-      {classes.length > 1 && <span className="text-sm text-muted-foreground">Level {total}</span>}
+      {classes.length > 1 && <span className="text-sm text-muted-foreground">{t("builder.page.levelN", { level: total })}</span>}
       <Dialog open={adding} onOpenChange={setAdding}>
         <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Add a class (multiclass)</DialogTitle>
+            <DialogTitle>{t("builder.page.multiclassTitle")}</DialogTitle>
             <DialogDescription>
-              The new class starts at level 1 and raises the character's level by one. You get its hit die and features, but only some of its starting proficiencies. You need the ability scores it asks for.
+              {t("builder.page.multiclassText")}
             </DialogDescription>
           </DialogHeader>
           {multiclass.isLoading ? (
@@ -465,9 +478,9 @@ function ClassLevels({
                       add.mutate(o.elementId, {
                         onSuccess: () => {
                           setAdding(false);
-                          toast.success(`${o.name} added at level 1`);
+                          toast.success(t("builder.page.classAdded", { name: o.name }));
                         },
-                        onError: (e) => toast.error("Could not add the class", { description: e.message }),
+                        onError: (e) => toast.error(t("builder.page.addClassFailed"), { description: e.message }),
                       })
                     }
                     className={cn("flex w-full items-center justify-between gap-3 rounded-md border px-3 py-2 text-left", o.eligible ? "hover:bg-muted" : "cursor-not-allowed opacity-50")}
@@ -476,7 +489,7 @@ function ClassLevels({
                       <span className="font-medium">{o.name}</span>
                       <span className="block text-xs text-muted-foreground">{o.source}</span>
                     </span>
-                    <span className="text-right text-xs text-muted-foreground">{o.prerequisite ? `Needs ${o.prerequisite}` : ""}{!o.eligible && <span className="block text-destructive">not met</span>}</span>
+                    <span className="text-right text-xs text-muted-foreground">{o.prerequisite ? t("builder.page.needs", { what: o.prerequisite }) : ""}{!o.eligible && <span className="block text-destructive">{t("builder.page.notMet")}</span>}</span>
                   </button>
                 </li>
               ))}
@@ -488,7 +501,6 @@ function ClassLevels({
   );
 }
 
-const TAB_NAMES: Record<BuilderTab, string> = { build: "Build", magic: "Magic", equipment: "Equipment" };
 
 /**
  * What is still to choose, on top of the builder while it scrolls: how many on each tab, and a button that opens the
@@ -496,12 +508,13 @@ const TAB_NAMES: Record<BuilderTab, string> = { build: "Build", magic: "Magic", 
  */
 function ToDoBar({ open, loading, tab, setTab }: { open: Record<BuilderTab, number>; loading: boolean; tab: string; setTab: (t: string) => void }) {
   const next = useRef(0);
+  const { t } = useTranslation();
   const total = open.build + open.magic + open.equipment;
   if (loading) return null;
   if (total === 0) {
     return (
       <p className="mb-3 flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-800 dark:text-emerald-200">
-        <CircleCheckIcon className="size-4" /> Everything is chosen.
+        <CircleCheckIcon className="size-4" /> {t("builder.page.allChosen")}
       </p>
     );
   }
@@ -523,40 +536,42 @@ function ToDoBar({ open, loading, tab, setTab }: { open: Record<BuilderTab, numb
     setTab(target);
     setTimeout(go, 250);
   }
-  const parts = (["build", "magic", "equipment"] as BuilderTab[]).filter((t) => open[t] > 0).map((t) => `${TAB_NAMES[t]} ${open[t]}`);
+  const parts = (["build", "magic", "equipment"] as BuilderTab[]).filter((t) => open[t] > 0).map((k) => `${t(`builder.page.tabs.${k}`)} ${open[k]}`);
   return (
     <div className="sticky top-16 z-20 mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-amber-500/60 bg-background/95 px-3 py-2 shadow-md backdrop-blur">
       <CircleAlertIcon className="size-4 shrink-0 text-amber-500" />
       <span className="min-w-0 flex-1 text-sm">
         <span className="font-semibold">
-          {total} {total === 1 ? "choice" : "choices"} still to make
+          {t("builder.page.choicesLeft", { count: total })}
         </span>
         <span className="text-muted-foreground"> · {parts.join(" · ")}</span>
       </span>
       <Button size="sm" className="bg-amber-500 text-black hover:bg-amber-400" onClick={showNext}>
-        <ArrowDownIcon /> Show me the next one
+        <ArrowDownIcon /> {t("builder.page.showNext")}
       </Button>
     </div>
   );
 }
 
 function SectionCard({ section, choices, children }: { section: string; choices: BuilderChoice[]; children: ReactNode }) {
+  const { t } = useTranslation();
   const Icon = SECTION_ICONS[section] ?? SparklesIcon;
+  const key = SECTION_KEYS[section];
   const open = choices.filter((c) => !c.selected && !c.optional).length;
 
   return (
     <section className="rounded-lg border bg-background/60">
       <div className="ornament-section-head flex items-center gap-2 border-b px-4 py-3">
         <Icon className="size-5" />
-        <h2 className="font-heading text-lg tracking-wide">{section}</h2>
+        <h2 className="font-heading text-lg tracking-wide">{key ? t(`builder.page.sections.${key}`) : section}</h2>
         {open > 0 ? (
           <Badge variant="secondary" className="ms-auto">
-            {open} to choose
+            {t("builder.page.toChooseN", { count: open })}
           </Badge>
         ) : (
           choices.every((c) => c.optional && !c.selected) && (
             <Badge variant="outline" className="ms-auto">
-              optional
+              {t("builder.page.optional")}
             </Badge>
           )
         )}
@@ -582,6 +597,7 @@ function ChoiceRow({
   onInspect: (id: string) => void;
 }) {
   const u = useUnits();
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const optionsQuery = useChoiceOptions(characterId, choice.ruleId, open);
   const pickChoice = usePickChoice(characterId);
@@ -598,7 +614,7 @@ function ChoiceRow({
         // a spell's line says what it is (level, school, concentration, ritual); filters and the details strip read the rest
         hint: [
           o.spell ? spellHint(o.spell) : null,
-          o.eligible === false ? `Needs ${o.prerequisite || "something you don't have yet"}` : o.prerequisite,
+          o.eligible === false ? t("builder.page.needs", { what: o.prerequisite || t("builder.page.notYet") }) : o.prerequisite,
           o.source,
         ]
           .filter(Boolean)
@@ -607,16 +623,16 @@ function ChoiceRow({
         facets: o.spell ? spellFacets(o.spell) : undefined,
         kind: o.spell ? spellKind(o.spell) : null,
         details: o.spell ? spellDetails(o.spell).map((d) => (d.label === "Range" ? { ...d, value: u.label(d.value) } : d)) : undefined,
-        needs: o.prerequisite ?? (o.eligible === false ? "something you don't have yet" : null),
+        needs: o.prerequisite ?? (o.eligible === false ? t("builder.page.notYet") : null),
       })),
-    [optionsQuery.data, u],
+    [optionsQuery.data, u, t],
   );
   const facets = useMemo(() => (optionsQuery.data?.options.some((o) => o.spell) ? SPELL_FACETS : undefined), [optionsQuery.data]);
 
   const meta = [
-    choice.slots > 1 ? `${choice.slot} of ${choice.slots}` : null,
-    choice.level > 0 ? `level ${choice.level}` : null,
-    choice.depth > 0 && !choice.name.includes(choice.parentName) ? `from ${choice.parentName}` : null,
+    choice.slots > 1 ? t("builder.page.slotOf", { slot: choice.slot, slots: choice.slots }) : null,
+    choice.level > 0 ? t("builder.page.levelLower", { level: choice.level }) : null,
+    choice.depth > 0 && !choice.name.includes(choice.parentName) ? t("builder.page.from", { name: choice.parentName }) : null,
   ].filter(Boolean);
 
   if (choice.type === "Spell") return <SpellChoice characterId={characterId} choice={choice} />;
@@ -640,7 +656,7 @@ function ChoiceRow({
             <span className="truncate">{choice.name}</span>
             {todo && (
               <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500 px-1.5 text-[11px] font-semibold text-black">
-                <span className="size-1.5 animate-pulse rounded-full bg-black/70" /> To choose
+                <span className="size-1.5 animate-pulse rounded-full bg-black/70" /> {t("builder.page.toChoose")}
               </span>
             )}
           </div>
@@ -655,7 +671,7 @@ function ChoiceRow({
           options={options}
           facets={facets}
           loading={optionsQuery.isLoading}
-          placeholder={`Choose ${placeholderOf(choice)}…`}
+          placeholder={t("builder.page.choose", { what: /^Improvement Option\b/i.test(choice.name) ? t("builder.page.asiOrFeat") : placeholderOf(choice) })}
           disabled={busy}
           onOpenChange={(next) => {
             setOpen(next);
@@ -666,18 +682,18 @@ function ChoiceRow({
             onPicked(elementId);
             pickChoice.mutate(
               { choice, elementId },
-              { onError: (e) => toast.error(`Could not pick for ${choice.name}`, { description: e.message }) },
+              { onError: (e) => toast.error(t("builder.page.pickFailed", { name: choice.name }), { description: e.message }) },
             );
           }}
           onClear={() =>
-            clearChoice.mutate(choice, { onError: (e) => toast.error(`Could not clear ${choice.name}`, { description: e.message }) })
+            clearChoice.mutate(choice, { onError: (e) => toast.error(t("builder.page.clearFailed", { name: choice.name }), { description: e.message }) })
           }
         />
         {busy ? (
           <Spinner className="mx-2 size-4 shrink-0" />
         ) : (
           choice.selected && (
-            <Button variant="ghost" size="icon-sm" className="shrink-0" aria-label={`About ${choice.selected.name}`} onClick={() => onInspect(choice.selected!.elementId)}>
+            <Button variant="ghost" size="icon-sm" className="shrink-0" aria-label={t("builder.page.about", { name: choice.selected.name })} onClick={() => onInspect(choice.selected!.elementId)}>
               <InfoIcon />
             </Button>
           )
@@ -691,19 +707,20 @@ function SourcesTab({ characterId }: { characterId: string }) {
   const { data: sourceData, isLoading } = useSources();
   const { data: characterSources } = useCharacterSources(characterId);
   const setSources = useSetCharacterSources(characterId);
+  const { t } = useTranslation();
 
   const save = (restricted: string[]) =>
-    setSources.mutate(restricted, { onError: (e) => toast.error("Could not save the sources", { description: e.message }) });
+    setSources.mutate(restricted, { onError: (e) => toast.error(t("builder.page.sourcesFailed"), { description: e.message }) });
 
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">Which rules does this character use?</p>
+      <p className="text-sm text-muted-foreground">{t("builder.page.whichRules")}</p>
       <EditionPicker
         value={sourceData && characterSources ? editionOf(characterSources.restricted, sourceData.sources) : null}
         onChange={(edition) => sourceData && characterSources && save(switchEdition(edition, characterSources.restricted, sourceData.sources))}
       />
       <p className="pt-3 text-sm text-muted-foreground">
-        Or tick the books yourself. The dropdowns only offer content from ticked books; picks you already made stay.
+        {t("builder.page.tickBooks")}
       </p>
       <SourcesPicker
         sources={sourceData?.sources}
@@ -719,6 +736,7 @@ function SourcesTab({ characterId }: { characterId: string }) {
 function PortraitEditor({ characterId, url }: { characterId: string; url?: string | null }) {
   const upload = usePortraitUpload(characterId);
   const remove = useRemovePortrait(characterId);
+  const { t } = useTranslation();
   const input = useRef<HTMLInputElement>(null);
   const busy = upload.isPending || remove.isPending;
   const { over, handlers } = usePictureDrop(upload.send);
@@ -732,7 +750,7 @@ function PortraitEditor({ characterId, url }: { characterId: string; url?: strin
       )}
     >
       {url ? (
-        <img src={url} alt="Portrait" className="size-full object-cover" />
+        <img src={url} alt={t("builder.page.portrait")} className="size-full object-cover" />
       ) : (
         <button
           type="button"
@@ -740,24 +758,24 @@ function PortraitEditor({ characterId, url }: { characterId: string; url?: strin
           className="flex size-full flex-col items-center justify-center gap-1 px-1 text-center text-xs text-muted-foreground hover:text-foreground"
         >
           <ImageIcon className="size-6" />
-          Add portrait
-          <span className="text-[11px] leading-tight">drop a picture or click</span>
+          {t("builder.page.addPortrait")}
+          <span className="text-[11px] leading-tight">{t("builder.page.dropOrClick")}</span>
         </button>
       )}
       {url && (
         // on a phone two icons a finger can hit (the words did not fit under the picture); on a computer on hover
         <div className="absolute inset-x-0 bottom-0 flex justify-center gap-2 bg-black/70 py-0.5 text-xs text-white sm:py-1 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100">
-          <button type="button" aria-label="Change the portrait" onClick={() => input.current?.click()} className="flex min-h-9 min-w-9 items-center justify-center hover:underline sm:min-h-0 sm:min-w-0">
+          <button type="button" aria-label={t("builder.page.changePortrait")} onClick={() => input.current?.click()} className="flex min-h-9 min-w-9 items-center justify-center hover:underline sm:min-h-0 sm:min-w-0">
             <ImageIcon className="size-4 sm:hidden" />
-            <span className="max-sm:sr-only">Change</span>
+            <span className="max-sm:sr-only">{t("builder.page.change")}</span>
           </button>
-          <button type="button" aria-label="Remove the portrait" onClick={() => remove.mutate()} className="flex min-h-9 min-w-9 items-center justify-center hover:underline sm:min-h-0 sm:min-w-0">
+          <button type="button" aria-label={t("builder.page.removePortrait")} onClick={() => remove.mutate()} className="flex min-h-9 min-w-9 items-center justify-center hover:underline sm:min-h-0 sm:min-w-0">
             <Trash2Icon className="size-4 sm:hidden" />
-            <span className="max-sm:sr-only">Remove</span>
+            <span className="max-sm:sr-only">{t("builder.page.remove")}</span>
           </button>
         </div>
       )}
-      {over && <div className="absolute inset-0 flex items-center justify-center bg-primary/30 text-xs font-medium text-white">Drop it</div>}
+      {over && <div className="absolute inset-0 flex items-center justify-center bg-primary/30 text-xs font-medium text-white">{t("builder.page.dropIt")}</div>}
       {busy && (
         <div className="absolute inset-0 flex items-center justify-center bg-black/50">
           <Spinner className="size-5 text-white" />

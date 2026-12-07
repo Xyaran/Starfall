@@ -1,9 +1,10 @@
 import { useId, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { useOrdinal, useSchoolName } from "@/i18n/ordinal";
 import type { SpellOptionDataModel } from "@starlights/api-client";
 import { ElementDetails } from "@/components/element-details";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ordinal } from "@/lib/rules/magic";
 
 import { useUnits } from "@/components/units-provider";
 export interface SpellEntry {
@@ -20,6 +21,9 @@ export interface SpellEntry {
 
 /** Shared accessible spell presentation; fetching descriptions waits until the player expands a row. */
 export function SpellCard({ entry }: { entry: SpellEntry }) {
+  const { t } = useTranslation();
+  const ord = useOrdinal();
+  const schoolName = useSchoolName();
   const u = useUnits();
   const [expanded, setExpanded] = useState(false);
   const f = entry.figures;
@@ -29,16 +33,16 @@ export function SpellCard({ entry }: { entry: SpellEntry }) {
         <div className="min-w-0 flex-1 basis-40">
           <h4 className="font-semibold">{entry.name}</h4>
           <p className="text-sm text-muted-foreground">
-            {f?.level === 0 ? "Cantrip" : f?.level != null ? `${ordinal(f.level)} level` : "Spell"}
-            {f?.school ? ` · ${f.school}` : ""}
+            {f?.level === 0 ? t("spells.cantrip") : f?.level != null ? t("spells.level", { ord: ord(f.level) }) : t("spells.spell")}
+            {f?.school ? ` · ${schoolName(f.school)}` : ""}
           </p>
         </div>
         {entry.action}
       </div>
       <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground">
         {entry.status && <span className="font-medium text-primary-text">{entry.status}</span>}
-        {f?.concentration && <span>Concentration</span>}
-        {f?.ritual && <span>Ritual</span>}
+        {f?.concentration && <span>{t("spells.concentration")}</span>}
+        {f?.ritual && <span>{t("spells.ritual")}</span>}
         {f?.castingTime && <span>{f.castingTime}</span>}
         {f?.range && <span>{u.label(f.range)}</span>}
       </div>
@@ -46,15 +50,15 @@ export function SpellCard({ entry }: { entry: SpellEntry }) {
       {entry.requirement && <p className="mt-2 text-sm text-[var(--warning)]">{entry.requirement}</p>}
       <details className="mt-2 text-sm" onToggle={(e) => setExpanded(e.currentTarget.open)}>
         <summary className="py-2 font-medium text-primary-text">
-          Spell details<span className="sr-only"> for {entry.name}</span>
+          {t("spells.details")}<span className="sr-only">{t("spells.detailsFor", { name: entry.name })}</span>
         </summary>
         {expanded && (
           <div className="space-y-3 pt-2">
             <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {[
-                ["Components", f?.components],
-                ["Duration", f?.duration],
-                ["Spell lists", f?.lists?.join(", ")],
+                [t("spells.components"), f?.components],
+                [t("spells.duration"), f?.duration],
+                [t("spells.lists"), f?.lists?.join(", ")],
               ]
                 .filter(([, value]) => value)
                 .map(([label, value]) => (
@@ -75,6 +79,9 @@ export function SpellCard({ entry }: { entry: SpellEntry }) {
 
 /** Pagination uses the document scroll, never an inner scrolling list. */
 export function SpellBrowser({ entries, label }: { entries: SpellEntry[]; label: string }) {
+  const { t } = useTranslation();
+  const ord = useOrdinal();
+  const schoolName = useSchoolName();
   const id = useId();
   const [query, setQuery] = useState("");
   const [level, setLevel] = useState("");
@@ -105,33 +112,33 @@ export function SpellBrowser({ entries, label }: { entries: SpellEntry[]; label:
     <div className="spell-browser space-y-3" id={id} style={{ scrollMarginTop: "6rem" }}>
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="text-sm sm:col-span-3">
-          Search {label}
-          <Input className="mt-1" value={query} onChange={(e) => change(() => setQuery(e.target.value))} placeholder="Spell name…" />
+          {t("spells.search", { label })}
+          <Input className="mt-1" value={query} onChange={(e) => change(() => setQuery(e.target.value))} placeholder={t("spells.namePlaceholder")} />
         </label>
         <label className="min-w-0 text-sm">
-          Spell level
+          {t("spells.spellLevel")}
           <select value={level} onChange={(e) => change(() => setLevel(e.target.value))}>
-            <option value="">All levels</option>
+            <option value="">{t("spells.allLevels")}</option>
             {levels.map((n) => (
               <option key={n} value={n}>
-                {n === 0 ? "Cantrips" : `${ordinal(n)} level`}
+                {n === 0 ? t("spells.cantrips") : t("spells.level", { ord: ord(n) })}
               </option>
             ))}
           </select>
         </label>
         <label className="min-w-0 text-sm">
-          School
+          {t("spells.school")}
           <select value={school} onChange={(e) => change(() => setSchool(e.target.value))}>
-            <option value="">All schools</option>
+            <option value="">{t("spells.allSchools")}</option>
             {schools.map((s) => (
-              <option key={s}>{s}</option>
+              <option key={s} value={s}>{schoolName(s)}</option>
             ))}
           </select>
         </label>
         <label className="min-w-0 text-sm">
-          Source
+          {t("spells.source")}
           <select value={source} onChange={(e) => change(() => setSource(e.target.value))}>
-            <option value="">All sources</option>
+            <option value="">{t("spells.allSources")}</option>
             {sources.map((s) => (
               <option key={s}>{s}</option>
             ))}
@@ -140,8 +147,8 @@ export function SpellBrowser({ entries, label }: { entries: SpellEntry[]; label:
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <p role="status">
-          {visible.length} {visible.length === 1 ? "spell" : "spells"}
-          {visible.length > 8 ? ` · Page ${current + 1} of ${pages}` : ""}
+          {t("spells.count", { count: visible.length })}
+          {visible.length > 8 ? t("spells.page", { page: current + 1, pages }) : ""}
         </p>
         {(query || level || school || source) && (
           <Button
@@ -155,7 +162,7 @@ export function SpellBrowser({ entries, label }: { entries: SpellEntry[]; label:
               })
             }
           >
-            Clear filters
+            {t("spells.clear")}
           </Button>
         )}
       </div>
@@ -166,18 +173,18 @@ export function SpellBrowser({ entries, label }: { entries: SpellEntry[]; label:
           ))}
         </div>
       ) : (
-        <p className="rounded-lg bg-muted p-4 text-sm">No spells match these filters. Try another search or clear the filters.</p>
+        <p className="rounded-lg bg-muted p-4 text-sm">{t("spells.noMatch")}</p>
       )}
       {pages > 1 && (
-        <nav className="flex flex-wrap items-center justify-between gap-2" aria-label={`${label} pages`}>
+        <nav className="flex flex-wrap items-center justify-between gap-2" aria-label={t("spells.pages", { label })}>
           <Button variant="outline" disabled={current === 0} onClick={() => move(current - 1)}>
-            Previous
+            {t("spells.previous")}
           </Button>
           <span className="text-sm">
             {current + 1} / {pages}
           </span>
           <Button variant="outline" disabled={current === pages - 1} onClick={() => move(current + 1)}>
-            Next
+            {t("spells.next")}
           </Button>
         </nav>
       )}

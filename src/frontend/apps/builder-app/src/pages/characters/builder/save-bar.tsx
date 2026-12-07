@@ -4,6 +4,7 @@
  * back as it was when the builder was opened. Leaving the builder with unsaved changes asks which.
  */
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useBlocker } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,9 @@ import { unlockTokenHeader } from "@/lib/player";
 const time = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" }) : "");
 
 export function SaveBar({ characterId, name }: { characterId: string; name: string }) {
+  const { t } = useTranslation();
   const session = useBuilderSession(characterId);
+  const since = time(session.data?.since);
   const { start, save, discard } = useBuilderSessionActions(characterId);
   const [confirming, setConfirming] = useState(false);
   const changed = session.data?.changed ?? false;
@@ -24,7 +27,7 @@ export function SaveBar({ characterId, name }: { characterId: string; name: stri
 
   // the snapshot is taken when the builder opens (one already waiting to be saved or discarded is kept)
   useEffect(() => {
-    startSession(undefined, { onError: (e) => toast.error("Could not start editing safely", { description: e.message }) });
+    startSession(undefined, { onError: (e) => toast.error(t("builder.save.startFailed"), { description: e.message }) });
   }, [characterId, startSession]);
 
   // leaving the builder: the server drops the snapshot when nothing changed (so that later changes from elsewhere, an
@@ -63,23 +66,23 @@ export function SaveBar({ characterId, name }: { characterId: string; name: stri
   const doSave = (then?: () => void) =>
     save.mutate(undefined, {
       onSuccess: () => {
-        toast.success(`${name || "The character"} is saved`);
+        toast.success(t("builder.save.saved", { name: name || t("builder.save.theCharacter") }));
         if (then) then();
         // still editing: a new snapshot from here
         else startSession();
       },
-      onError: (e) => toast.error("Could not save", { description: e.message }),
+      onError: (e) => toast.error(t("builder.save.saveFailed"), { description: e.message }),
     });
   const doDiscard = (then?: () => void) =>
     discard.mutate(undefined, {
       onSuccess: () => {
-        toast.success("Changes discarded", { description: `Back as it was at ${time(session.data?.since)}.` });
+        toast.success(t("builder.save.discarded"), { description: t("builder.save.backAt", { time: since }) });
         setConfirming(false);
         if (then) then();
         // still editing: a new snapshot from here
         else startSession();
       },
-      onError: (e) => toast.error("Could not discard the changes", { description: e.message }),
+      onError: (e) => toast.error(t("builder.save.discardFailed"), { description: e.message }),
     });
 
   return (
@@ -89,18 +92,18 @@ export function SaveBar({ characterId, name }: { characterId: string; name: stri
           <p className="min-w-0 flex-1 text-sm">
             {changed ? (
               <>
-                <span className="font-medium text-amber-600 dark:text-amber-400">Unsaved changes</span>
-                <span className="text-muted-foreground"> since {time(session.data?.since)}: nothing is kept for good until you save.</span>
+                <span className="font-medium text-amber-600 dark:text-amber-400">{t("builder.save.unsaved")}</span>
+                <span className="text-muted-foreground">{t("builder.save.unsavedSince", { time: since })}</span>
               </>
             ) : (
-              <span className="text-muted-foreground">No unsaved changes.</span>
+              <span className="text-muted-foreground">{t("builder.save.noUnsaved")}</span>
             )}
           </p>
           <Button variant="outline" size="sm" disabled={!changed || busy} onClick={() => setConfirming(true)}>
-            Discard changes
+            {t("builder.save.discardChanges")}
           </Button>
           <Button size="sm" disabled={!changed || busy} onClick={() => doSave()}>
-            Save
+            {t("builder.save.save")}
           </Button>
         </div>
       </div>
@@ -108,18 +111,15 @@ export function SaveBar({ characterId, name }: { characterId: string; name: stri
       <Dialog open={confirming} onOpenChange={setConfirming}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Discard the changes?</DialogTitle>
-            <DialogDescription>
-              {name || "The character"} goes back to how it was at {time(session.data?.since)}. Everything changed since (choices, levels, abilities, equipment, spells,
-              story) is undone.
-            </DialogDescription>
+            <DialogTitle>{t("builder.save.discardTitle")}</DialogTitle>
+            <DialogDescription>{t("builder.save.discardText", { name: name || t("builder.save.theCharacter"), time: since })}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirming(false)}>
-              Keep editing
+              {t("builder.save.keepEditing")}
             </Button>
             <Button variant="destructive" disabled={busy} onClick={() => doDiscard()}>
-              Discard changes
+              {t("builder.save.discardChanges")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -128,18 +128,18 @@ export function SaveBar({ characterId, name }: { characterId: string; name: stri
       <Dialog open={blocker.state === "blocked"} onOpenChange={(open) => !open && blocker.state === "blocked" && blocker.reset()}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Save the changes to {name || "this character"}?</DialogTitle>
-            <DialogDescription>You changed the character since {time(session.data?.since)}. Save keeps the changes; Discard puts it back as it was.</DialogDescription>
+            <DialogTitle>{t("builder.save.leaveTitle", { name: name || t("builder.save.thisCharacter") })}</DialogTitle>
+            <DialogDescription>{t("builder.save.leaveText", { time: since })}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => blocker.state === "blocked" && blocker.reset()}>
-              Keep editing
+              {t("builder.save.keepEditing")}
             </Button>
             <Button variant="destructive" disabled={busy} onClick={() => doDiscard(() => blocker.state === "blocked" && blocker.proceed())}>
-              Discard
+              {t("builder.save.discard")}
             </Button>
             <Button disabled={busy} onClick={() => doSave(() => blocker.state === "blocked" && blocker.proceed())}>
-              Save
+              {t("builder.save.save")}
             </Button>
           </DialogFooter>
         </DialogContent>

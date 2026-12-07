@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   AlertTriangleIcon,
   BackpackIcon,
@@ -35,7 +36,6 @@ import { useBaseCandidates, useItemCatalog } from "@/lib/api/items";
 import { useCharacterSources } from "@/lib/api/sources";
 import {
   COINS,
-  COIN_NAMES,
   armorClass,
   attackModes,
   attacks,
@@ -57,6 +57,11 @@ import { TradeDialog, type TradeItem } from "./trade-dialog";
 import { CustomAttacksEditor } from "./custom-attacks-editor";
 
 import { useUnits } from "@/components/units-provider";
+const SLOT_KEYS = ["Armor", "Main Hand", "Off Hand", "Two-Handed", "Worn"] as const;
+type SlotKey = (typeof SLOT_KEYS)[number];
+const MODE_KEYS = ["One hand", "Two hands", "Thrown", "Ranged", "Off hand"] as const;
+type ModeKey = (typeof MODE_KEYS)[number];
+
 const newId = () => crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 
 /**
@@ -70,6 +75,7 @@ const newId = () => crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.
  * Build tab's choice row), so they can be made next to the items.
  */
 export function EquipmentTab({ characterId, itemChoices = [], renderChoice }: { characterId: string; itemChoices?: BuilderChoice[]; renderChoice?: (choice: BuilderChoice) => ReactNode }) {
+  const { t } = useTranslation();
   const u = useUnits();
   const { data: inventory, isLoading } = useInventory(characterId);
   const save = useSaveInventory(characterId);
@@ -93,7 +99,7 @@ export function EquipmentTab({ characterId, itemChoices = [], renderChoice }: { 
     };
   }, [inventory, byId, facts]);
 
-  const failed = (e: Error) => toast.error("Could not save the equipment", { description: e.message });
+  const failed = (e: Error) => toast.error(t("builder.equipment.saveFailed"), { description: e.message });
 
   function add(add: AddItem) {
     save.update((current) => {
@@ -115,7 +121,7 @@ export function EquipmentTab({ characterId, itemChoices = [], renderChoice }: { 
       };
       return { items: [...current.items, entry] };
     }, failed);
-    toast.success(`${add.item?.name ?? add.name} added`);
+    toast.success(t("builder.equipment.added", { name: add.item?.name ?? add.name }));
   }
 
   if (isLoading || !inventory || !groups) return <Spinner className="mx-auto my-8 size-5" />;
@@ -142,8 +148,8 @@ export function EquipmentTab({ characterId, itemChoices = [], renderChoice }: { 
     <div className="max-w-4xl space-y-5">
       {itemChoices.length > 0 && renderChoice && (
         <section className="rounded-lg border border-primary/30 bg-primary/5 p-3">
-          <h3 className="mb-1 text-sm font-medium">Choices your items bring</h3>
-          <p className="mb-2 text-xs text-muted-foreground">Pick what an item does (the spell it holds, the option it grants). These also show in the Build tab.</p>
+          <h3 className="mb-1 text-sm font-medium">{t("builder.equipment.itemChoices")}</h3>
+          <p className="mb-2 text-xs text-muted-foreground">{t("builder.equipment.itemChoicesHint")}</p>
           <div className="space-y-2">{itemChoices.map(renderChoice)}</div>
         </section>
       )}
@@ -155,20 +161,20 @@ export function EquipmentTab({ characterId, itemChoices = [], renderChoice }: { 
               <button type="button" className="flex items-center gap-2 rounded-lg border px-3 py-2 text-left hover:bg-muted/60">
                 <ShieldIcon className="size-5 text-muted-foreground" />
                 <span>
-                  <span className="block text-xs text-muted-foreground">Armor class</span>
+                  <span className="block text-xs text-muted-foreground">{t("builder.equipment.ac")}</span>
                   <span className="text-xl font-semibold tabular-nums">{summary.ac.total}</span>
                 </span>
               </button>
             </PopoverTrigger>
             <PopoverContent className="w-72 text-sm">
-              <p className="mb-2 font-medium">How it adds up</p>
+              <p className="mb-2 font-medium">{t("builder.equipment.acHow")}</p>
               {summary.ac.parts.map((p) => (
                 <p key={p.label} className="flex justify-between">
                   <span className="text-muted-foreground">{p.label}</span>
                   <span className="tabular-nums">{p.value >= 0 && p !== summary.ac.parts[0] ? `+${p.value}` : p.value}</span>
                 </p>
               ))}
-              {summary.ac.stealthDisadvantage && <p className="mt-2 text-xs text-muted-foreground">Disadvantage on Stealth checks in this armor.</p>}
+              {summary.ac.stealthDisadvantage && <p className="mt-2 text-xs text-muted-foreground">{t("builder.equipment.stealth")}</p>}
             </PopoverContent>
           </Popover>
         )}
@@ -176,7 +182,7 @@ export function EquipmentTab({ characterId, itemChoices = [], renderChoice }: { 
           <div className={cn("flex items-center gap-2 rounded-lg border px-3 py-2", summary.weight.encumbered && "border-destructive/60")}>
             <WeightIcon className="size-5 text-muted-foreground" />
             <span>
-              <span className="block text-xs text-muted-foreground">Carrying</span>
+              <span className="block text-xs text-muted-foreground">{t("builder.equipment.carrying")}</span>
               <span className="tabular-nums">
                 <span className="text-xl font-semibold">{u.weightNumber(summary.weight.carried)}</span> / {u.weight(summary.weight.capacity)}
               </span>
@@ -187,7 +193,7 @@ export function EquipmentTab({ characterId, itemChoices = [], renderChoice }: { 
           <div className={cn("flex items-center gap-2 rounded-lg border px-3 py-2", summary.problems.attuned > summary.problems.attunementMax && "border-destructive/60")}>
             <SparklesIcon className="size-5 text-muted-foreground" />
             <span>
-              <span className="block text-xs text-muted-foreground">Attuned</span>
+              <span className="block text-xs text-muted-foreground">{t("builder.equipment.attuned")}</span>
               <span className="text-xl font-semibold tabular-nums">
                 {summary.problems.attuned} / {summary.problems.attunementMax}
               </span>
@@ -195,7 +201,7 @@ export function EquipmentTab({ characterId, itemChoices = [], renderChoice }: { 
           </div>
         )}
         <Button className="ml-auto h-auto self-stretch" onClick={() => setPicking(true)}>
-          <PlusIcon /> Add equipment
+          <PlusIcon /> {t("builder.equipment.add")}
         </Button>
       </div>
 
@@ -208,12 +214,12 @@ export function EquipmentTab({ characterId, itemChoices = [], renderChoice }: { 
           ))}
           {summary.weight.overfull.map((id) => (
             <li key={id} className="flex items-center gap-2">
-              <AlertTriangleIcon className="size-4 shrink-0 text-amber-600" /> {containers.find((c) => c.entry.id === id)?.name} holds more than it can.
+              <AlertTriangleIcon className="size-4 shrink-0 text-amber-600" /> {t("builder.equipment.overfull", { name: containers.find((c) => c.entry.id === id)?.name })}
             </li>
           ))}
           {summary.weight.encumbered && (
             <li className="flex items-center gap-2">
-              <AlertTriangleIcon className="size-4 shrink-0 text-amber-600" /> Carrying more than your carrying capacity.
+              <AlertTriangleIcon className="size-4 shrink-0 text-amber-600" /> {t("builder.equipment.encumbered")}
             </li>
           )}
         </ul>
@@ -221,15 +227,15 @@ export function EquipmentTab({ characterId, itemChoices = [], renderChoice }: { 
 
       {inventory.items.length === 0 && (
         <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
-          Nothing yet.{" "}
+          {t("builder.equipment.nothing")}{" "}
           <button type="button" className="underline" onClick={() => setPicking(true)}>
-            Add equipment
+            {t("builder.equipment.add")}
           </button>
         </div>
       )}
 
-      <Group title="Equipped" icon={<SwordsIcon className="size-4" />} items={groups.equipped} {...rowProps} />
-      <Group title="Carried" icon={<BackpackIcon className="size-4" />} items={groups.carried} {...rowProps} />
+      <Group title={t("builder.equipment.equipped")} icon={<SwordsIcon className="size-4" />} items={groups.equipped} {...rowProps} />
+      <Group title={t("builder.equipment.carried")} icon={<BackpackIcon className="size-4" />} items={groups.carried} {...rowProps} />
       {groups.containers.map((g) => (
         <Group
           key={g.container.entry.id}
@@ -237,18 +243,19 @@ export function EquipmentTab({ characterId, itemChoices = [], renderChoice }: { 
           icon={<BackpackIcon className="size-4" />}
           note={
             <span className={cn(g.capacity !== null && g.contents > g.capacity && "text-destructive")}>
-              {u.weightNumber(g.contents)}
-              {g.capacity !== null ? ` / ${u.weightNumber(g.capacity)}` : ""} {u.weightUnit} inside
-              {g.container.container?.weightless ? " · weighs nothing to you" : ""}
-              {g.away ? " · not with you" : ""}
+              {g.capacity !== null
+                ? t("builder.equipment.insideOf", { amount: u.weightNumber(g.contents), capacity: u.weightNumber(g.capacity), unit: u.weightUnit })
+                : t("builder.equipment.inside", { amount: u.weightNumber(g.contents), unit: u.weightUnit })}
+              {g.container.container?.weightless ? t("builder.equipment.weightless") : ""}
+              {g.away ? t("builder.equipment.away") : ""}
             </span>
           }
           items={g.items}
-          empty="Empty. Use an item's menu to put it in here."
+          empty={t("builder.equipment.emptyContainer")}
           {...rowProps}
         />
       ))}
-      <Group title="Stored elsewhere" icon={<BackpackIcon className="size-4" />} items={groups.stored} note="not carried" {...rowProps} />
+      <Group title={t("builder.equipment.stored")} icon={<BackpackIcon className="size-4" />} items={groups.stored} note={t("builder.equipment.notCarried")} {...rowProps} />
 
       <CustomAttacksEditor characterId={characterId} inventory={inventory} />
 
@@ -256,8 +263,8 @@ export function EquipmentTab({ characterId, itemChoices = [], renderChoice }: { 
       {giving && <TradeDialog characterId={characterId} item={giving === "coins" ? null : giving} purse={inventory.coins} onClose={() => setGiving(null)} />}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <SavedText label="Additional treasure" value={inventory.treasure ?? ""} onCommit={(v) => save.update(() => ({ treasure: v || null }), failed)} />
-        <SavedText label="Quest items & trinkets" value={inventory.questItems ?? ""} onCommit={(v) => save.update(() => ({ questItems: v || null }), failed)} />
+        <SavedText label={t("builder.equipment.treasure")} value={inventory.treasure ?? ""} onCommit={(v) => save.update(() => ({ treasure: v || null }), failed)} />
+        <SavedText label={t("builder.equipment.questItems")} value={inventory.questItems ?? ""} onCommit={(v) => save.update(() => ({ questItems: v || null }), failed)} />
       </div>
 
       <ItemPicker open={picking} onOpenChange={setPicking} restrictedSources={sources?.restricted ?? []} onAdd={add} />
@@ -293,18 +300,19 @@ function Group({ title, icon, note, items, empty, ...row }: RowProps & { title: 
 
 /** A weapon's other ways to attack (two hands, thrown, off hand), the grip in use first and marked. */
 function AttackModes({ modes }: { modes: AttackMode[] }) {
+  const { t } = useTranslation();
   const u = useUnits();
   const sorted = [...modes].sort((a, b) => Number(b.current) - Number(a.current));
   return (
-    <ul className="flex flex-wrap gap-1.5 text-xs" aria-label="Ways to attack with it">
+    <ul className="flex flex-wrap gap-1.5 text-xs" aria-label={t("builder.equipment.waysToAttack")}>
       {sorted.map((m) => (
         <li
           key={m.mode}
           title={m.notes.join(". ") || undefined}
           className={cn("rounded-full border px-2 py-0.5", m.current ? "border-primary/50 bg-primary/10 text-foreground" : "text-muted-foreground")}
         >
-          <span className="font-medium">{m.mode}</span>
-          {m.action === "Bonus Action" ? " (bonus action)" : ""} {m.attack.replace(" vs AC", "")} · {m.damage}
+          <span className="font-medium">{(MODE_KEYS as readonly string[]).includes(m.mode) ? t(`builder.equipment.modes.${m.mode as ModeKey}`) : m.mode}</span>
+          {m.action === "Bonus Action" ? t("builder.equipment.bonusAction") : ""} {m.attack.replace(" vs AC", "")} · {m.damage}
           {m.mode === "Thrown" || m.mode === "Ranged" ? ` · ${u.range(m.range)}` : ""}
           {m.notes.some((n) => /\+2/.test(n) && !/when it is/.test(n)) ? " ✦" : ""}
         </li>
@@ -314,8 +322,10 @@ function AttackModes({ modes }: { modes: AttackMode[] }) {
 }
 
 function Row({ r, containers, nextAttack, attackOf, modesOf, onChange, onRemove, onGive }: RowProps & { r: Resolved }) {
+  const { t } = useTranslation();
   const u = useUnits();
   const { entry, item } = r;
+  const slotName = (s: string) => ((SLOT_KEYS as readonly string[]).includes(s) ? t(`builder.equipment.slots.${s as SlotKey}`) : s);
   const slots = equipSlots(r);
   const attack = attackOf(entry.id);
   const modes = modesOf(entry.id) ?? [];
@@ -334,7 +344,7 @@ function Row({ r, containers, nextAttack, attackOf, modesOf, onChange, onRemove,
               // the picture the DM handed over with it
               <Popover>
                 <PopoverTrigger asChild>
-                  <button type="button" className="shrink-0" aria-label={`Picture of ${r.name}`}>
+                  <button type="button" className="shrink-0" aria-label={t("builder.equipment.pictureOf", { name: r.name })}>
                     <img src={entry.imageUrl} alt="" className="size-6 rounded object-cover" />
                   </button>
                 </PopoverTrigger>
@@ -360,10 +370,10 @@ function Row({ r, containers, nextAttack, attackOf, modesOf, onChange, onRemove,
                   {entry.custom.imageUrl && <img src={entry.custom.imageUrl} alt="" className="max-h-48 w-full rounded-md object-contain" />}
                   <p className="font-medium">{r.name}</p>
                   <p className="text-xs italic text-muted-foreground">
-                    {[entry.custom.category, entry.custom.rarity, entry.custom.attunement ? "requires attunement" : null].filter(Boolean).join(", ")}
+                    {[entry.custom.category, entry.custom.rarity, entry.custom.attunement ? t("builder.equipment.requiresAttunement") : null].filter(Boolean).join(", ")}
                   </p>
                   {entry.custom.description && <p className="whitespace-pre-wrap">{entry.custom.description}</p>}
-                  {entry.custom.source && <p className="text-xs text-muted-foreground">From {entry.custom.source}</p>}
+                  {entry.custom.source && <p className="text-xs text-muted-foreground">{t("builder.equipment.from", { source: entry.custom.source })}</p>}
                 </PopoverContent>
               </Popover>
             ) : (
@@ -375,13 +385,13 @@ function Row({ r, containers, nextAttack, attackOf, modesOf, onChange, onRemove,
           <p className="truncate text-xs text-muted-foreground">
             {attack ? (
               <span className="text-foreground/80">
-                {attack.attack.replace(" vs AC", " to hit")} · {attack.damage} · {u.range(attack.range)}
-                {!attack.proficient && " · not proficient"}
+                {attack.attack.replace(" vs AC", t("builder.equipment.toHit"))} · {attack.damage} · {u.range(attack.range)}
+                {!attack.proficient && t("builder.equipment.notProficient")}
               </span>
             ) : (
               [r.categories[0], item?.magic?.rarity, r.weight ? u.weight(r.weight) : null].filter(Boolean).join(" · ")
             )}
-            {charges ? ` · ${charges - (entry.chargesUsed ?? 0)}/${charges} charges` : ""}
+            {charges ? t("builder.equipment.charges", { left: charges - (entry.chargesUsed ?? 0), total: charges }) : ""}
           </p>
           {modes.length > 1 && <AttackModes modes={modes} />}
           {needsBase && <BaseChooser r={r} onChange={(id) => onChange(entry.id, { baseElementId: id })} />}
@@ -389,25 +399,25 @@ function Row({ r, containers, nextAttack, attackOf, modesOf, onChange, onRemove,
 
         <div className="flex items-center gap-1.5">
           <div className="flex items-center rounded-md border">
-            <Button size="icon-sm" variant="ghost" aria-label={`One fewer ${r.name}`} disabled={entry.quantity <= 1} onClick={() => onChange(entry.id, { quantity: entry.quantity - 1 })}>
+            <Button size="icon-sm" variant="ghost" aria-label={t("builder.equipment.oneFewer", { name: r.name })} disabled={entry.quantity <= 1} onClick={() => onChange(entry.id, { quantity: entry.quantity - 1 })}>
               <MinusIcon />
             </Button>
-            <Button size="icon-sm" variant="ghost" aria-label={`One more ${r.name}`} onClick={() => onChange(entry.id, { quantity: entry.quantity + 1 })}>
+            <Button size="icon-sm" variant="ghost" aria-label={t("builder.equipment.oneMore", { name: r.name })} onClick={() => onChange(entry.id, { quantity: entry.quantity + 1 })}>
               <PlusIcon />
             </Button>
           </div>
 
           {slots.length > 0 && !entry.stored && (
             <select
-              aria-label={`Equip ${r.name}`}
+              aria-label={t("builder.equipment.equip", { name: r.name })}
               value={entry.equipped ?? ""}
               onChange={(e) => onChange(entry.id, { equipped: e.target.value || null, containerId: e.target.value ? null : entry.containerId })}
               className={cn("h-8 max-w-36 rounded-md border bg-background px-2 text-sm", entry.equipped && "border-primary text-primary-text")}
             >
-              <option value="">{slots[0] === "Worn" ? "Not worn" : "Not equipped"}</option>
+              <option value="">{slots[0] === "Worn" ? t("builder.equipment.notWorn") : t("builder.equipment.notEquipped")}</option>
               {slots.map((s) => (
                 <option key={s} value={s}>
-                  {s === "Worn" ? "Worn" : s}
+                  {slotName(s)}
                 </option>
               ))}
             </select>
@@ -420,67 +430,67 @@ function Row({ r, containers, nextAttack, attackOf, modesOf, onChange, onRemove,
               onClick={() => onChange(entry.id, { attuned: !entry.attuned })}
               className={cn("flex h-8 items-center gap-1 rounded-md border px-2 text-xs", entry.attuned ? "border-amber-500 bg-amber-500/10 text-amber-700 dark:text-amber-300" : "text-muted-foreground")}
             >
-              {entry.attuned && <CheckIcon className="size-3.5" />} Attuned
+              {entry.attuned && <CheckIcon className="size-3.5" />} {t("builder.equipment.attunedButton")}
             </button>
           )}
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button size="icon-sm" variant="ghost" aria-label={`More for ${r.name}`}>
+              <Button size="icon-sm" variant="ghost" aria-label={t("builder.equipment.more", { name: r.name })}>
                 <MoreHorizontalIcon />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel>Where is it?</DropdownMenuLabel>
+              <DropdownMenuLabel>{t("builder.equipment.where")}</DropdownMenuLabel>
               <DropdownMenuCheckboxItem checked={!entry.containerId && !entry.stored} onCheckedChange={() => onChange(entry.id, { containerId: null, stored: false })}>
-                On you
+                {t("builder.equipment.onYou")}
               </DropdownMenuCheckboxItem>
               {containers
                 .filter((c) => c.entry.id !== entry.id)
                 .map((c) => (
                   <DropdownMenuCheckboxItem key={c.entry.id} checked={entry.containerId === c.entry.id} onCheckedChange={() => onChange(entry.id, { containerId: c.entry.id, stored: false, equipped: null })}>
-                    In {c.name}
+                    {t("builder.equipment.inContainer", { name: c.name })}
                   </DropdownMenuCheckboxItem>
                 ))}
               <DropdownMenuCheckboxItem checked={!!entry.stored} onCheckedChange={() => onChange(entry.id, { stored: true, containerId: null, equipped: null, attuned: false })}>
-                Stored elsewhere
+                {t("builder.equipment.stored")}
               </DropdownMenuCheckboxItem>
               <DropdownMenuSeparator />
               {charges && (
                 <>
-                  <DropdownMenuItem onSelect={(e) => (e.preventDefault(), onChange(entry.id, { chargesUsed: Math.min(charges, (entry.chargesUsed ?? 0) + 1) }))}>Use a charge</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => onChange(entry.id, { chargesUsed: 0 })}>Recharge fully</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={(e) => (e.preventDefault(), onChange(entry.id, { chargesUsed: Math.min(charges, (entry.chargesUsed ?? 0) + 1) }))}>{t("builder.equipment.useCharge")}</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => onChange(entry.id, { chargesUsed: 0 })}>{t("builder.equipment.recharge")}</DropdownMenuItem>
                   <DropdownMenuSeparator />
                 </>
               )}
               <DropdownMenuItem
                 onSelect={() => {
-                  const name = window.prompt("Name for this item", entry.name ?? r.name);
+                  const name = window.prompt(t("builder.equipment.renamePrompt"), entry.name ?? r.name);
                   if (name !== null) onChange(entry.id, { name: name.trim() || null });
                 }}
               >
-                Rename…
+                {t("builder.equipment.rename")}
               </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setNotesOpen(true)}>Notes…</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setNotesOpen(true)}>{t("builder.equipment.notes")}</DropdownMenuItem>
               <DropdownMenuCheckboxItem checked={entry.card !== false} onCheckedChange={(checked) => onChange(entry.id, { card: !!checked })}>
-                Card on the sheet
+                {t("builder.equipment.card")}
               </DropdownMenuCheckboxItem>
               {r.weapon && (
                 <DropdownMenuCheckboxItem checked={!!entry.attack} onCheckedChange={(checked) => onChange(entry.id, { attack: checked ? nextAttack : null })}>
-                  On the sheet's attacks
+                  {t("builder.equipment.onAttacks")}
                 </DropdownMenuCheckboxItem>
               )}
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => onGive(r)}>Give to another character…</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => onGive(r)}>{t("builder.equipment.give")}</DropdownMenuItem>
               <DropdownMenuItem className="text-destructive" onSelect={() => onRemove(entry.id)}>
-                Remove
+                {t("builder.equipment.remove")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
       </div>
       {(notesOpen || entry.notes) && (
-        <SavedText label="" value={entry.notes ?? ""} rows={2} placeholder="Notes about this item" onCommit={(v) => onChange(entry.id, { notes: v || null })} />
+        <SavedText label="" value={entry.notes ?? ""} rows={2} placeholder={t("builder.equipment.notesPlaceholder")} onCommit={(v) => onChange(entry.id, { notes: v || null })} />
       )}
     </div>
   );
@@ -488,11 +498,12 @@ function Row({ r, containers, nextAttack, attackOf, modesOf, onChange, onRemove,
 
 /** A magic item added without its base weapon or armor ("Weapon, +1"): choose it here. */
 function BaseChooser({ r, onChange }: { r: Resolved; onChange: (id: string) => void }) {
+  const { t } = useTranslation();
   const { data, isLoading } = useBaseCandidates(r.item?.id);
   if (isLoading) return <Spinner className="mt-1 size-3" />;
   return (
     <select defaultValue="" onChange={(e) => e.target.value && onChange(e.target.value)} className="mt-1 h-7 rounded-md border border-amber-500/60 bg-background px-1 text-xs">
-      <option value="">Which {r.item?.base?.kind === "Armor" ? "armor" : "weapon"} is it?</option>
+      <option value="">{r.item?.base?.kind === "Armor" ? t("builder.equipment.whichArmor") : t("builder.equipment.whichWeapon")}</option>
       {(data?.items ?? [])
         .sort((a, b) => a.name.localeCompare(b.name))
         .map((o) => (
@@ -505,23 +516,24 @@ function BaseChooser({ r, onChange }: { r: Resolved; onChange: (id: string) => v
 }
 
 function Coins({ inventory, onChange, onGive }: { inventory: Partial<Record<(typeof COINS)[number], number>>; onChange: (coins: Partial<Record<(typeof COINS)[number], number>>) => void; onGive: () => void }) {
+  const { t } = useTranslation();
   const gp = (inventory.cp ?? 0) / 100 + (inventory.sp ?? 0) / 10 + (inventory.ep ?? 0) / 2 + (inventory.gp ?? 0) + (inventory.pp ?? 0) * 10;
   return (
     <section className="space-y-2">
       <h3 className="flex items-center gap-2 font-heading text-lg">
-        <CoinsIcon className="size-5 text-muted-foreground" /> Coins
+        <CoinsIcon className="size-5 text-muted-foreground" /> {t("builder.equipment.coins")}
         <Badge variant="outline" className="font-sans font-normal">
-          worth {Math.round(gp * 100) / 100} gp
+          {t("builder.equipment.worth", { gp: Math.round(gp * 100) / 100 })}
         </Badge>
         <Button size="sm" variant="ghost" className="ml-auto font-sans" onClick={onGive} disabled={gp === 0}>
-          Give coins…
+          {t("builder.equipment.giveCoins")}
         </Button>
       </h3>
       <div className="grid grid-cols-5 gap-2">
         {COINS.map((coin) => (
           <label key={coin} className="space-y-1 text-center text-xs text-muted-foreground">
-            {COIN_NAMES[coin]}
-            <NumberField value={inventory[coin] ?? 0} onCommit={(n) => onChange({ ...inventory, [coin]: n })} label={COIN_NAMES[coin]} />
+            {t(`coins.${coin}`)}
+            <NumberField value={inventory[coin] ?? 0} onCommit={(n) => onChange({ ...inventory, [coin]: n })} label={t(`coins.${coin}`)} />
           </label>
         ))}
       </div>

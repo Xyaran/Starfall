@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { MinusIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -29,11 +30,16 @@ const POINTS = 27;
 
 const fmt = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
 
+const ABILITY_KEYS = ["STR", "DEX", "CON", "INT", "WIS", "CHA"] as const;
+type AbilityKey = (typeof ABILITY_KEYS)[number];
+const abilityKey = (abbreviation: string): AbilityKey | null => ABILITY_KEYS.find((k) => k === abbreviation.toUpperCase()) ?? null;
+
 /**
  * Base ability scores by manual entry, the standard array or point buy; bonuses from species, background, feats
  * and ability score improvements are added by the builder.
  */
 export function AbilitiesTab({ characterId }: { characterId: string }) {
+  const { t } = useTranslation();
   const qc = useQueryClient();
   const { data, isLoading } = useQuery({
     queryKey: ["builder", characterId, "abilities"],
@@ -47,7 +53,7 @@ export function AbilitiesTab({ characterId }: { characterId: string }) {
       qc.invalidateQueries({ queryKey: ["builder", characterId, "abilities"] }).catch(() => {});
       refreshCharacter(qc, characterId);
     },
-    onError: (e) => toast.error("Could not change the score", { description: e.message }),
+    onError: (e) => toast.error(t("builder.abilities.changeFailed"), { description: e.message }),
   });
 
   if (isLoading || !data) return <Spinner className="mx-auto my-8 size-5" />;
@@ -68,9 +74,9 @@ export function AbilitiesTab({ characterId }: { characterId: string }) {
       <div className="flex flex-wrap items-center gap-2">
         {(
           [
-            ["manual", "Manual"],
-            ["array", "Standard array"],
-            ["pointbuy", "Point buy"],
+            ["manual", t("builder.abilities.manual")],
+            ["array", t("builder.abilities.array")],
+            ["pointbuy", t("builder.abilities.pointbuy")],
           ] as [Method, string][]
         ).map(([key, label]) => (
           <Button key={key} size="sm" variant={method === key ? "secondary" : "outline"} onClick={() => setMethod(key)}>
@@ -79,16 +85,16 @@ export function AbilitiesTab({ characterId }: { characterId: string }) {
         ))}
         {method === "array" && (
           <Button size="sm" variant="ghost" onClick={() => apply(STANDARD_ARRAY)}>
-            Reset to 15, 14, 13, 12, 10, 8
+            {t("builder.abilities.resetArray")}
           </Button>
         )}
         {method === "pointbuy" && (
           <>
             <Button size="sm" variant="ghost" onClick={() => apply(scores.map(() => 8))}>
-              Start from 8s
+              {t("builder.abilities.startFrom8")}
             </Button>
             <span className={cn("ms-auto text-sm", pointBuyValid && spent <= POINTS ? "text-muted-foreground" : "text-destructive")}>
-              {pointBuyValid ? `${POINTS - spent} of ${POINTS} points left` : "Point buy uses scores from 8 to 15"}
+              {pointBuyValid ? t("builder.abilities.pointsLeft", { left: POINTS - spent, total: POINTS }) : t("builder.abilities.pointBuyRange")}
             </span>
           </>
         )}
@@ -97,15 +103,17 @@ export function AbilitiesTab({ characterId }: { characterId: string }) {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {scores.map((a) => {
           const bonus = a.calculatedScore - a.baseScore;
+          const key = abilityKey(a.abbreviation);
+          const name = key ? t(`abilities.${key}.name`) : a.name;
           return (
             <div key={a.abilityScoreId} className="rounded-lg border bg-background/60 p-4">
               <div className="flex items-baseline justify-between">
-                <h3 className="font-heading text-lg tracking-wide">{a.name}</h3>
-                <span className="text-xs text-muted-foreground">{a.abbreviation}</span>
+                <h3 className="font-heading text-lg tracking-wide">{name}</h3>
+                <span className="text-xs text-muted-foreground">{key ? t(`abilities.${key}.abbr`) : a.abbreviation}</span>
               </div>
               <div className="mt-3 flex items-center gap-4">
                 <div className="flex-1">
-                  <div className="text-xs text-muted-foreground">Base</div>
+                  <div className="text-xs text-muted-foreground">{t("builder.abilities.base")}</div>
                   {method === "manual" && (
                     <Input
                       type="number"
@@ -138,7 +146,7 @@ export function AbilitiesTab({ characterId }: { characterId: string }) {
                       <Button
                         size="icon-sm"
                         variant="outline"
-                        aria-label={`Lower ${a.name}`}
+                        aria-label={t("builder.abilities.lower", { ability: name })}
                         disabled={a.baseScore <= 8 || setBase.isPending}
                         onClick={() => setBase.mutate({ id: a.abilityScoreId, value: a.baseScore - 1 })}
                       >
@@ -148,7 +156,7 @@ export function AbilitiesTab({ characterId }: { characterId: string }) {
                       <Button
                         size="icon-sm"
                         variant="outline"
-                        aria-label={`Raise ${a.name}`}
+                        aria-label={t("builder.abilities.raise", { ability: name })}
                         disabled={a.baseScore >= 15 || !pointBuyValid || spent - (POINT_COST[a.baseScore] ?? 0) + (POINT_COST[a.baseScore + 1] ?? 99) > POINTS || setBase.isPending}
                         onClick={() => setBase.mutate({ id: a.abilityScoreId, value: a.baseScore + 1 })}
                       >
@@ -158,11 +166,11 @@ export function AbilitiesTab({ characterId }: { characterId: string }) {
                   )}
                 </div>
                 <div className="text-center">
-                  <div className="text-xs text-muted-foreground">Bonus</div>
+                  <div className="text-xs text-muted-foreground">{t("builder.abilities.bonus")}</div>
                   <div className="text-lg">{bonus ? fmt(bonus) : "–"}</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-xs text-muted-foreground">Score</div>
+                  <div className="text-xs text-muted-foreground">{t("builder.abilities.score")}</div>
                   <div className="font-heading text-3xl">{a.calculatedScore}</div>
                 </div>
                 <div className="rounded-full border px-3 py-1 text-lg">{fmt(a.calculatedModifier)}</div>
@@ -171,7 +179,7 @@ export function AbilitiesTab({ characterId }: { characterId: string }) {
           );
         })}
       </div>
-      <p className="text-xs text-muted-foreground">Bonuses come from your species, background, feats and ability score improvements in the Build tab.</p>
+      <p className="text-xs text-muted-foreground">{t("builder.abilities.bonusNote")}</p>
 
       <ProficienciesCard characterId={characterId} />
     </div>

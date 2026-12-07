@@ -1,4 +1,5 @@
 import { CheckIcon, DicesIcon } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,7 @@ const revisedSource = (source: string | null | undefined) => /\((2024|2025)\)/.t
  * equipment in one go.
  */
 export function StartingEquipment({ characterId, choices }: { characterId: string; choices: BuilderChoice[] }) {
+  const { t } = useTranslation();
   const cls = choices.find((c) => c.section === "Class" && c.depth === 0 && c.selected)?.selected ?? null;
   const background = choices.find((c) => c.section === "Background" && c.depth === 0 && c.selected)?.selected ?? null;
   const revised = revisedSource(cls?.source ?? background?.source);
@@ -36,13 +38,13 @@ export function StartingEquipment({ characterId, choices }: { characterId: strin
   const classEntry = useBookEntry(meta.data, "classes", cls?.name, revised);
   const backgroundEntry = useBookEntry(meta.data, "backgrounds", background?.name, revised);
 
-  if (!cls && !background) return <p className="text-sm text-muted-foreground">Pick a class and a background first (the earlier steps): they decide what you start with.</p>;
-  if (meta.isError) return <p className="text-sm text-muted-foreground">The Compendium isn't set up on this site, so the books' starting equipment can't be shown. Add your gear in the Equipment tab.</p>;
+  if (!cls && !background) return <p className="text-sm text-muted-foreground">{t("builder.start.pickFirst")}</p>;
+  if (meta.isError) return <p className="text-sm text-muted-foreground">{t("builder.start.noCompendium")}</p>;
   if (meta.isLoading || !catalog || classEntry.loading || backgroundEntry.loading) return <Spinner className="mx-auto my-6 size-5" />;
 
   const sources = [
-    { key: "class", title: `${cls?.name ?? "Class"}`, se: classEntry.entry?.startingEquipment },
-    { key: "background", title: `${background?.name ?? "Background"} (background)`, se: backgroundEntry.entry?.startingEquipment },
+    { key: "class", title: cls?.name ?? t("builder.start.class"), se: classEntry.entry?.startingEquipment },
+    { key: "background", title: t("builder.start.backgroundTitle", { name: background?.name ?? t("builder.start.background") }), se: backgroundEntry.entry?.startingEquipment },
   ].filter((s) => s.se);
 
   const pickOf = (key: string, group: StartGroup) => picks[key] ?? group[0].label;
@@ -50,7 +52,7 @@ export function StartingEquipment({ characterId, choices }: { characterId: strin
   function add() {
     // a second kit by mistake (back to this step, or the guide opened again on a character with gear)
     const has = inventory.data?.items.length ?? 0;
-    if (has > 0 && !window.confirm(`This character already has ${has} ${has === 1 ? "item" : "items"}. Add the starting equipment as well?`)) return;
+    if (has > 0 && !window.confirm(t("builder.start.confirmMore", { count: has }))) return;
     const entries: InventoryEntry[] = [];
     let cp = 0;
     for (const s of sources) {
@@ -72,10 +74,10 @@ export function StartingEquipment({ characterId, choices }: { characterId: strin
         for (const [kind, n] of Object.entries(coinsOf(cp))) coins[kind as keyof typeof coins] = (coins[kind as keyof typeof coins] ?? 0) + n;
         return { items: [...current.items, ...entries], coins };
       },
-      (e) => toast.error("Could not add it", { description: e.message }),
+      (e) => toast.error(t("builder.start.addFailed"), { description: e.message }),
     );
     setAdded(true);
-    toast.success(`Added ${entries.length} items${cp ? ` and ${cp / 100} gp` : ""} to your equipment`);
+    toast.success(cp ? t("builder.start.addedGold", { count: entries.length, gp: cp / 100 }) : t("builder.start.added", { count: entries.length }));
   }
 
   function toEntries(it: StartItem, kindKey: string): InventoryEntry[] {
@@ -91,7 +93,7 @@ export function StartingEquipment({ characterId, choices }: { characterId: strin
   const entry = (item: ItemInfo, quantity: number, name?: string): InventoryEntry => ({ id: newId(), elementId: item.id, quantity, card: true, name: name ?? null });
   const custom = (name: string, quantity: number): InventoryEntry => ({ id: newId(), name: name.charAt(0).toUpperCase() + name.slice(1), quantity, card: false });
 
-  if (sources.length === 0) return <p className="text-sm text-muted-foreground">The books list no starting equipment for this class and background. Add your gear in the Equipment tab.</p>;
+  if (sources.length === 0) return <p className="text-sm text-muted-foreground">{t("builder.start.none")}</p>;
 
   return (
     <div className="space-y-5">
@@ -108,7 +110,7 @@ export function StartingEquipment({ characterId, choices }: { characterId: strin
               const options = [...group];
               return (
                 <div key={key} className="space-y-2">
-                  {(options.length > 1 || goldText) && <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Choose one</p>}
+                  {(options.length > 1 || goldText) && <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{t("builder.start.chooseOne")}</p>}
                   {options.map((o) => (
                     <label key={o.label || "only"} className={cn("flex cursor-pointer gap-3 rounded-md border p-3", chosen === o.label && "border-primary bg-primary/5")}>
                       {options.length > 1 || goldText ? (
@@ -117,8 +119,8 @@ export function StartingEquipment({ characterId, choices }: { characterId: strin
                         <CheckIcon className="mt-0.5 size-4 shrink-0 text-primary-text" />
                       )}
                       <span className="min-w-0 flex-1 space-y-1 text-sm">
-                        {o.label && <span className="font-medium">Option {o.label}</span>}
-                        {o.items.length === 0 && o.cp > 0 && <span className="block">{o.cp / 100} gp to buy your own gear</span>}
+                        {o.label && <span className="font-medium">{t("builder.start.option", { label: o.label })}</span>}
+                        {o.items.length === 0 && o.cp > 0 && <span className="block">{t("builder.start.buyOwn", { gp: o.cp / 100 })}</span>}
                         <ul className="space-y-1">
                           {o.items.map((it, n) => (
                             <ItemLine
@@ -130,7 +132,7 @@ export function StartingEquipment({ characterId, choices }: { characterId: strin
                               onPick={(id) => setPicks({ ...picks, [`${key}-${o.label}-${n}`]: id, [key]: o.label })}
                             />
                           ))}
-                          {o.items.length > 0 && o.cp > 0 && <li>{o.cp / 100} gp</li>}
+                          {o.items.length > 0 && o.cp > 0 && <li>{t("builder.start.gp", { gp: o.cp / 100 })}</li>}
                         </ul>
                       </span>
                     </label>
@@ -138,12 +140,12 @@ export function StartingEquipment({ characterId, choices }: { characterId: strin
                   {goldText && g === 0 && (
                     <label className={cn("flex cursor-pointer items-center gap-3 rounded-md border p-3 text-sm", chosen === "gold" && "border-primary bg-primary/5")}>
                       <input type="radio" name={key} checked={chosen === "gold"} onChange={() => setPicks({ ...picks, [key]: "gold" })} />
-                      <span className="flex-1">Or no class equipment, and {goldText} to buy your own</span>
+                      <span className="flex-1">{t("builder.start.orGold", { gold: goldText })}</span>
                       {chosen === "gold" && (
                         <span className="flex items-center gap-1">
-                          <Input aria-label="Gold rolled" inputMode="numeric" value={gold[key] ?? ""} placeholder="gp" onChange={(e) => setGold({ ...gold, [key]: Number(e.target.value.replace(/\D/g, "")) || 0 })} className="h-8 w-20" />
+                          <Input aria-label={t("builder.start.goldRolled")} inputMode="numeric" value={gold[key] ?? ""} placeholder={t("builder.start.gpPlaceholder")} onChange={(e) => setGold({ ...gold, [key]: Number(e.target.value.replace(/\D/g, "")) || 0 })} className="h-8 w-20" />
                           <Button type="button" size="sm" variant="outline" onClick={() => setGold({ ...gold, [key]: rollGold(goldText) })}>
-                            <DicesIcon /> Roll
+                            <DicesIcon /> {t("builder.start.roll")}
                           </Button>
                         </span>
                       )}
@@ -157,12 +159,12 @@ export function StartingEquipment({ characterId, choices }: { characterId: strin
       })}
       <div className="flex flex-wrap items-center gap-3">
         <Button onClick={add} disabled={added || save.isPending || !inventory.data}>
-          {added ? <CheckIcon /> : null} {added ? "Added to your equipment" : "Add this to my equipment"}
+          {added ? <CheckIcon /> : null} {added ? t("builder.start.addedButton") : t("builder.start.addButton")}
         </Button>
         <span className="text-xs text-muted-foreground">
           {inventory.data && inventory.data.items.length > 0 && !added
-            ? `This character already has ${inventory.data.items.length} items: add this only if they don't have their starting gear yet.`
-            : "You can change anything later in the Equipment tab."}
+            ? t("builder.start.alreadyHas", { count: inventory.data.items.length })
+            : t("builder.start.changeLater")}
         </span>
       </div>
     </div>

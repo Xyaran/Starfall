@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import DOMPurify from "dompurify";
 import { CheckIcon, ChevronRightIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -13,30 +14,18 @@ import { shrinkImage } from "@/lib/image";
 import { cn } from "@/lib/utils";
 
 // the character's story as named text fields; the keys match what the Aurora import fills in
-const STORY_DETAILS: [string, string][] = [
-  ["gender", "Gender"],
-  ["age", "Age"],
-  ["height", "Height"],
-  ["weight", "Weight"],
-  ["eyes", "Eyes"],
-  ["skin", "Skin"],
-  ["hair", "Hair"],
-];
-const STORY_PERSONALITY: [string, string][] = [
-  ["traits", "Personality traits"],
-  ["ideals", "Ideals"],
-  ["bonds", "Bonds"],
-  ["flaws", "Flaws"],
-];
-const STORY_LONG: [string, string, number][] = [
-  ["backstory", "Backstory", 12],
-  ["appearance", "Appearance", 4],
-  ["background", "Background details", 4],
-  ["features", "Additional features & traits", 5],
-  ["trinket", "Trinket", 2],
-  ["quests", "Quests", 4],
-  ["notes", "Notes", 6],
-];
+// (each field's label: builder.story.fields.<key>)
+const STORY_DETAILS = ["gender", "age", "height", "weight", "eyes", "skin", "hair"] as const;
+const STORY_PERSONALITY = ["traits", "ideals", "bonds", "flaws"] as const;
+const STORY_LONG = [
+  ["backstory", 12],
+  ["appearance", 4],
+  ["background", 4],
+  ["features", 5],
+  ["trinket", 2],
+  ["quests", 4],
+  ["notes", 6],
+] as const;
 
 function useCharacterStory(characterId: string) {
   return useQuery({
@@ -52,6 +41,7 @@ const textareaClass =
  * Backstory, personality, appearance and notes; sent a moment after typing stops (kept for good with the builder's Save).
  */
 export function StoryTab({ characterId }: { characterId: string }) {
+  const { t } = useTranslation();
   const qc = useQueryClient();
   const { data, isLoading } = useCharacterStory(characterId);
   // the server's fields until the player edits them; then the edited copy (saved a moment after typing stops)
@@ -90,23 +80,23 @@ export function StoryTab({ characterId }: { characterId: string }) {
       <p className="flex h-5 items-center gap-2 text-xs text-muted-foreground">
         {save.isPending || dirty ? (
           <>
-            <Spinner className="size-3" /> Saving…
+            <Spinner className="size-3" /> {t("builder.story.saving")}
           </>
         ) : save.isSuccess ? (
           <>
-            <CheckIcon className="size-3" /> Noted: press Save below to keep it
+            <CheckIcon className="size-3" /> {t("builder.story.noted")}
           </>
         ) : (
-          "Changes are noted as you type; press Save below to keep them."
+          t("builder.story.notedHint")
         )}
       </p>
 
       <section className="space-y-3">
-        <h3 className="font-heading text-lg">Details</h3>
+        <h3 className="font-heading text-lg">{t("builder.story.details")}</h3>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {STORY_DETAILS.map(([key, label]) => (
+          {STORY_DETAILS.map((key) => (
             <label key={key} className="space-y-1 text-sm">
-              <span className="text-muted-foreground">{label}</span>
+              <span className="text-muted-foreground">{t(`builder.story.fields.${key}`)}</span>
               <Input value={fields[key] ?? ""} onChange={(e) => change(key, e.target.value)} />
             </label>
           ))}
@@ -114,11 +104,11 @@ export function StoryTab({ characterId }: { characterId: string }) {
       </section>
 
       <section className="space-y-3">
-        <h3 className="font-heading text-lg">Personality</h3>
+        <h3 className="font-heading text-lg">{t("builder.story.personality")}</h3>
         <div className="grid gap-3 sm:grid-cols-2">
-          {STORY_PERSONALITY.map(([key, label]) => (
+          {STORY_PERSONALITY.map((key) => (
             <label key={key} className="space-y-1 text-sm">
-              <span className="text-muted-foreground">{label}</span>
+              <span className="text-muted-foreground">{t(`builder.story.fields.${key}`)}</span>
               <textarea rows={4} className={textareaClass} value={fields[key] ?? ""} onChange={(e) => change(key, e.target.value)} />
             </label>
           ))}
@@ -127,10 +117,10 @@ export function StoryTab({ characterId }: { characterId: string }) {
 
       <OrganizationCard characterId={characterId} fields={fields} change={change} />
 
-      {STORY_LONG.map(([key, label, rows]) => (
+      {STORY_LONG.map(([key, rows]) => (
         <section key={key} className="space-y-1">
           <label className="space-y-1 text-sm">
-            <span className="font-heading text-lg">{label}</span>
+            <span className="font-heading text-lg">{t(`builder.story.fields.${key}`)}</span>
             <textarea rows={rows} className={textareaClass} value={fields[key] ?? ""} onChange={(e) => change(key, e.target.value)} />
           </label>
         </section>
@@ -152,6 +142,7 @@ function OrganizationCard({
   fields: Record<string, string>;
   change: (key: string, value: string) => void;
 }) {
+  const { t } = useTranslation();
   const { data } = useOrganizations();
   const organizations = data?.organizations;
   const known = findOrganization(organizations, fields.organization);
@@ -162,19 +153,19 @@ function OrganizationCard({
     mutationFn: async (file: File) =>
       apiClient.post<{ data: string }, { url: string }>(`/api/characters/${characterId}/images`, { data: await shrinkImage(file, 400) }),
     onSuccess: ({ url }) => change("organizationSymbol", url),
-    onError: (e) => toast.error("Could not upload the picture", { description: e.message }),
+    onError: (e) => toast.error(t("builder.story.uploadFailed"), { description: e.message }),
   });
 
   return (
     <section className="space-y-3">
-      <h3 className="font-heading text-lg">Allies & organizations</h3>
+      <h3 className="font-heading text-lg">{t("builder.story.allies")}</h3>
       <div className="flex flex-col gap-4 sm:flex-row">
         <div className="min-w-0 flex-1 space-y-3">
           <label className="block space-y-1 text-sm">
-            <span className="text-muted-foreground">Organization</span>
+            <span className="text-muted-foreground">{t("builder.story.organization")}</span>
             <Input
               list="organization-names"
-              placeholder="Pick a faction or write your own"
+              placeholder={t("builder.story.organizationPlaceholder")}
               value={fields.organization ?? ""}
               onChange={(e) => change("organization", e.target.value)}
             />
@@ -190,7 +181,7 @@ function OrganizationCard({
             <div className="rounded-lg border">
               <button type="button" className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm" onClick={() => setOpen(!open)}>
                 <ChevronRightIcon className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-90")} />
-                <span className="flex-1">About the {known.name.replace(/^The\s+/, "")}</span>
+                <span className="flex-1">{t("builder.story.about", { name: known.name.replace(/^The\s+/, "") })}</span>
                 <span className="text-xs text-muted-foreground">{known.source}</span>
               </button>
               {open && (
@@ -201,15 +192,15 @@ function OrganizationCard({
             </div>
           )}
           <label className="block space-y-1 text-sm">
-            <span className="text-muted-foreground">Allies, contacts and about the organization</span>
+            <span className="text-muted-foreground">{t("builder.story.alliesText")}</span>
             <textarea rows={6} className={textareaClass} value={fields.allies ?? ""} onChange={(e) => change("allies", e.target.value)} />
           </label>
         </div>
         <div className="w-40 shrink-0 space-y-1 self-center sm:self-start">
-          <span className="block text-center text-sm text-muted-foreground">Symbol</span>
+          <span className="block text-center text-sm text-muted-foreground">{t("builder.story.symbol")}</span>
           <ImageDrop
             className="size-40"
-            label="Add a symbol"
+            label={t("builder.story.addSymbol")}
             imageUrl={fields.organizationSymbol || null}
             busy={upload.isPending}
             onFile={(file) => upload.mutate(file)}

@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { LanguagesIcon } from "lucide-react";
 import { useMemo } from "react";
 import { InfoCard } from "@/components/info-card";
@@ -6,14 +7,15 @@ import { Spinner } from "@/components/ui/spinner";
 import { apiClient } from "@/lib/api-client";
 import { summarizeProficiencies, type ProficiencyEntry, type ProficiencyRegistration } from "@/lib/rules/proficiencies";
 
-const GROUPS: { key: keyof ReturnType<typeof summarizeProficiencies>; title: string; always?: boolean }[] = [
-  { key: "savingThrows", title: "Saving throws", always: true },
-  { key: "skills", title: "Skills", always: true },
-  { key: "armor", title: "Armor", always: true },
-  { key: "weapons", title: "Weapons", always: true },
-  { key: "tools", title: "Tools", always: true },
-  { key: "languages", title: "Languages", always: true },
-  { key: "other", title: "Other" },
+// each group's title: builder.proficiencies.groups.<key>
+const GROUPS: { key: keyof ReturnType<typeof summarizeProficiencies>; always?: boolean }[] = [
+  { key: "savingThrows", always: true },
+  { key: "skills", always: true },
+  { key: "armor", always: true },
+  { key: "weapons", always: true },
+  { key: "tools", always: true },
+  { key: "languages", always: true },
+  { key: "other" },
 ];
 
 /**
@@ -21,6 +23,7 @@ const GROUPS: { key: keyof ReturnType<typeof summarizeProficiencies>; title: str
  * Aurora's sheet, with where each one comes from. Point at a name for what it covers.
  */
 export function ProficienciesCard({ characterId }: { characterId: string }) {
+  const { t } = useTranslation();
   const { data, isLoading } = useQuery({
     queryKey: ["builder", characterId, "registrations"],
     queryFn: () => apiClient.get<{ registrations: ProficiencyRegistration[] }>(`/api/characters/${characterId}/registrations`),
@@ -31,7 +34,7 @@ export function ProficienciesCard({ characterId }: { characterId: string }) {
     <section className="rounded-lg border bg-background/60">
       <h2 className="flex items-center gap-2 border-b px-4 py-3 font-heading text-lg tracking-wide">
         <LanguagesIcon className="size-5 text-muted-foreground" />
-        Proficiencies &amp; Languages
+        {t("builder.proficiencies.title")}
       </h2>
       {isLoading || !summary ? (
         <Spinner className="m-4 size-4" />
@@ -39,9 +42,9 @@ export function ProficienciesCard({ characterId }: { characterId: string }) {
         <div className="grid gap-x-6 gap-y-4 p-4 sm:grid-cols-2">
           {GROUPS.filter((g) => g.always || summary[g.key].length > 0).map((g) => (
             <div key={g.key} className="min-w-0">
-              <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">{g.title}</h3>
+              <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">{t(`builder.proficiencies.groups.${g.key}`)}</h3>
               {summary[g.key].length === 0 ? (
-                <p className="text-sm text-muted-foreground">None</p>
+                <p className="text-sm text-muted-foreground">{t("builder.proficiencies.none")}</p>
               ) : (
                 <ul className="space-y-0.5 text-sm">
                   {summary[g.key].map((e) => (
@@ -58,12 +61,13 @@ export function ProficienciesCard({ characterId }: { characterId: string }) {
 }
 
 function Entry({ entry }: { entry: ProficiencyEntry }) {
+  const { t } = useTranslation();
   return (
     <li className="flex flex-wrap items-baseline gap-x-2">
       <InfoCard id={entry.elementId}>{entry.name}</InfoCard>
       {entry.expertise && (
-        <span title="Expertise: twice your proficiency bonus" className="rounded border px-1 text-[11px] font-medium uppercase leading-4 tracking-wide text-muted-foreground">
-          expertise
+        <span title={t("builder.proficiencies.expertiseTitle")} className="rounded border px-1 text-[11px] font-medium uppercase leading-4 tracking-wide text-muted-foreground">
+          {t("builder.proficiencies.expertise")}
         </span>
       )}
       {entry.sources.length > 0 && <span className="text-xs text-muted-foreground">{entry.sources.join(" · ")}</span>}

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { PlusIcon, PuzzleIcon, SearchIcon, Trash2Icon } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -48,11 +49,12 @@ function useChangeExtras(characterId: string) {
 }
 
 /** How Aurora groups its extra build options, and the order they are offered in. */
+// each group's title and hint: builder.extras.groups.<id>.title / .hint
 const GROUPS = [
-  { category: "Additional Feature", title: "Additional options", hint: "An extra feat, language, proficiency or spell; speeds, senses, companions" },
-  { category: "Optional Class Features", title: "Optional class features", hint: "Tasha's optional features, by class" },
-  { category: "Additional Ability Score Improvement", title: "Ability scores", hint: "+1 (or −1) to one ability score" },
-];
+  { category: "Additional Feature", id: "additional" },
+  { category: "Optional Class Features", id: "optional" },
+  { category: "Additional Ability Score Improvement", id: "asi" },
+] as const;
 
 // Aurora's own switches for features its app gates; Starfall does not gate them, so they would do nothing here
 const isSwitch = (item: ItemInfo) => /unlocker$/i.test(item.name);
@@ -62,6 +64,7 @@ const isSwitch = (item: ItemInfo) => /unlocker$/i.test(item.name);
  * card each and a way to take them off) and the choices they bring (the feat an Additional Feat lets you pick).
  */
 export function ExtrasCard({ characterId, choices, renderChoice }: { characterId: string; choices: BuilderChoice[]; renderChoice: (choice: BuilderChoice) => ReactNode }) {
+  const { t } = useTranslation();
   const { data, isLoading } = useExtras(characterId);
   const { add, remove } = useChangeExtras(characterId);
   const [picking, setPicking] = useState(false);
@@ -71,16 +74,16 @@ export function ExtrasCard({ characterId, choices, renderChoice }: { characterId
     <section className="rounded-lg border bg-background/60">
       <div className="flex items-center gap-2 border-b px-4 py-3">
         <PuzzleIcon className="size-5 text-muted-foreground" />
-        <h2 className="font-heading text-lg tracking-wide">Extras</h2>
+        <h2 className="font-heading text-lg tracking-wide">{t("builder.extras.title")}</h2>
         <Button size="sm" variant="outline" className="ms-auto" onClick={() => setPicking(true)}>
-          <PlusIcon /> Add an extra option
+          <PlusIcon /> {t("builder.extras.add")}
         </Button>
       </div>
       <div className="space-y-3 p-4">
         {isLoading && <Spinner className="size-4" />}
         {!isLoading && extras.length === 0 && (
           <p className="text-sm text-muted-foreground">
-            An extra feat, language, proficiency or spell, an optional class feature, a speed or sense your DM grants: add it here.
+            {t("builder.extras.empty")}
           </p>
         )}
         {extras.map((extra) => (
@@ -93,10 +96,10 @@ export function ExtrasCard({ characterId, choices, renderChoice }: { characterId
               size="icon-sm"
               variant="ghost"
               className="ms-auto"
-              aria-label={`Remove ${extra.name}`}
+              aria-label={t("builder.extras.remove", { name: extra.name })}
               disabled={remove.isPending}
               onClick={() =>
-                remove.mutate(extra.id, { onError: (e) => toast.error("Could not remove it", { description: e.message }) })
+                remove.mutate(extra.id, { onError: (e) => toast.error(t("builder.extras.removeFailed"), { description: e.message }) })
               }
             >
               <Trash2Icon />
@@ -110,8 +113,8 @@ export function ExtrasCard({ characterId, choices, renderChoice }: { characterId
         onOpenChange={setPicking}
         onAdd={(item) =>
           add.mutate(item.id, {
-            onSuccess: () => toast.success(`${item.name} added`),
-            onError: (e) => toast.error("Could not add it", { description: e.message }),
+            onSuccess: () => toast.success(t("builder.extras.added", { name: item.name })),
+            onError: (e) => toast.error(t("builder.extras.addFailed"), { description: e.message }),
           })
         }
       />
@@ -120,6 +123,7 @@ export function ExtrasCard({ characterId, choices, renderChoice }: { characterId
 }
 
 function ExtrasPicker({ open, onOpenChange, onAdd }: { open: boolean; onOpenChange: (open: boolean) => void; onAdd: (item: ItemInfo) => void }) {
+  const { t } = useTranslation();
   const isMobile = useIsMobile();
   const { data: catalog, isLoading } = useItemCatalog();
   const [query, setQuery] = useState("");
@@ -142,8 +146,8 @@ function ExtrasPicker({ open, onOpenChange, onAdd }: { open: boolean; onOpenChan
       {isLoading && <Spinner className="mx-auto my-8 size-5" />}
       {groups.map((g) => (
         <div key={g.category} className="border-b pb-2">
-          <p className="px-3 pt-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">{g.title}</p>
-          <p className="px-3 pb-1 text-xs text-muted-foreground">{g.hint}</p>
+          <p className="px-3 pt-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">{t(`builder.extras.groups.${g.id}.title`)}</p>
+          <p className="px-3 pb-1 text-xs text-muted-foreground">{t(`builder.extras.groups.${g.id}.hint`)}</p>
           {g.items.map((item) => (
             <button
               key={item.id}
@@ -165,19 +169,19 @@ function ExtrasPicker({ open, onOpenChange, onAdd }: { open: boolean; onOpenChan
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         {isMobile && (
           <button type="button" className="mb-3 text-sm text-muted-foreground" onClick={() => setSelected(null)}>
-            ← Back to the list
+            {t("builder.extras.backToList")}
           </button>
         )}
         <ElementDetails id={selected.id} />
       </div>
       <div className="border-t p-3">
         <Button className="w-full" onClick={() => onAdd(selected)}>
-          <PlusIcon /> Add {selected.name}
+          <PlusIcon /> {t("builder.extras.addItem", { name: selected.name })}
         </Button>
       </div>
     </div>
   ) : (
-    <p className="p-6 text-sm text-muted-foreground">Choose an option to read what it does.</p>
+    <p className="p-6 text-sm text-muted-foreground">{t("builder.extras.chooseToRead")}</p>
   );
 
   return (
@@ -194,15 +198,15 @@ function ExtrasPicker({ open, onOpenChange, onAdd }: { open: boolean; onOpenChan
           isMobile ? "h-[100dvh] max-h-[100dvh] w-screen max-w-none rounded-none border-0" : "h-[80vh] w-[min(60rem,95vw)] max-w-none sm:max-w-none",
         )}
       >
-        <DialogTitle className="px-4 pt-4 font-heading text-lg">Add an extra option</DialogTitle>
-        <DialogDescription className="px-4 text-xs">Options the normal build does not give: your DM's boons, optional class features, extra feats and the like.</DialogDescription>
+        <DialogTitle className="px-4 pt-4 font-heading text-lg">{t("builder.extras.add")}</DialogTitle>
+        <DialogDescription className="px-4 text-xs">{t("builder.extras.pickerDescription")}</DialogDescription>
         {isMobile && selected ? (
           <div className="min-h-0 flex-1">{details}</div>
         ) : (
           <>
             <div className="relative p-3">
               <SearchIcon className="absolute left-5.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search options…" className="pl-8" aria-label="Search options" />
+              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("builder.extras.search")} className="pl-8" aria-label={t("builder.extras.searchLabel")} />
             </div>
             <div className="flex min-h-0 flex-1 border-t">
               <div className={cn("flex min-h-0 flex-col", isMobile ? "flex-1" : "w-1/2 border-r")}>{list}</div>

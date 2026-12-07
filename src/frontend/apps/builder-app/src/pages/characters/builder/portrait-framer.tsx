@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { ImageIcon, RotateCcwIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -16,6 +17,7 @@ const SCALE = 1.4;
  * part that shows, previewed exactly as the PDF draws it. Saved with the character (its story's portraitFrame).
  */
 export function PortraitFramer({ characterId, portraitUrl }: { characterId: string; portraitUrl: string }) {
+  const { t } = useTranslation();
   const qc = useQueryClient();
   const storyKey = ["builder", characterId, "story"];
   const story = useQuery({ queryKey: storyKey, queryFn: () => apiClient.get<{ fields: Record<string, string> }>(`/api/characters/${characterId}/story`) });
@@ -55,15 +57,15 @@ export function PortraitFramer({ characterId, portraitUrl }: { characterId: stri
       qc.setQueryData(storyKey, { fields: updated });
       qc.invalidateQueries({ queryKey: ["sheet", characterId] }).catch(() => {});
       setEdited(null);
-      toast.success("Portrait placed on the sheet");
+      toast.success(t("builder.portrait.placed"));
     } catch (e) {
-      toast.error("Could not save it", { description: (e as Error).message });
+      toast.error(t("builder.portrait.saveFailed"), { description: (e as Error).message });
     } finally {
       setSaving(false);
     }
   }
 
-  if (failed) return <p className="text-sm text-muted-foreground">The portrait could not be loaded for the preview.</p>;
+  if (failed) return <p className="text-sm text-muted-foreground">{t("builder.portrait.loadFailed")}</p>;
   if (!picture || story.isLoading) return <Spinner className="my-4 size-5" />;
   const move = (dx: number, dy: number) => setEdited(dragFrame(frame, { w: picture.width, h: picture.height }, PORTRAIT_BOX, dx / SCALE, dy / SCALE));
   const changed = edited !== null;
@@ -72,7 +74,7 @@ export function PortraitFramer({ characterId, portraitUrl }: { characterId: stri
     <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
       <canvas
         ref={canvas}
-        aria-label="The portrait as the sheet shows it: drag to move it"
+        aria-label={t("builder.portrait.canvasLabel")}
         className="shrink-0 cursor-grab touch-none rounded-sm border bg-white active:cursor-grabbing"
         style={{ width: PORTRAIT_BOX.w * SCALE, height: PORTRAIT_BOX.h * SCALE, maxWidth: "100%" }}
         onPointerDown={(e) => {
@@ -89,7 +91,7 @@ export function PortraitFramer({ characterId, portraitUrl }: { characterId: stri
       />
       <div className="min-w-0 flex-1 space-y-3">
         <label htmlFor="portrait-size" className="block space-y-1 text-sm">
-          <span className="font-medium">Size</span>
+          <span className="font-medium">{t("builder.portrait.size")}</span>
           <input
             id="portrait-size"
             type="range"
@@ -101,18 +103,18 @@ export function PortraitFramer({ characterId, portraitUrl }: { characterId: stri
             className="block w-full max-w-xs"
           />
           <span className="block text-xs text-muted-foreground">
-            {frame.size <= 1 ? "The whole picture fits the box." : "Bigger than the box: drag the picture to choose the part that shows."}
+            {frame.size <= 1 ? t("builder.portrait.fits") : t("builder.portrait.bigger")}
           </span>
         </label>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" disabled={!changed || saving} onClick={() => save(frame)}>
-            {saving ? <Spinner /> : <ImageIcon />} Use this on the sheet
+            {saving ? <Spinner /> : <ImageIcon />} {t("builder.portrait.use")}
           </Button>
           <Button size="sm" variant="outline" disabled={saving || (!saved && !changed)} onClick={() => (saved ? save(null) : setEdited(null))}>
-            <RotateCcwIcon /> Whole picture
+            <RotateCcwIcon /> {t("builder.portrait.whole")}
           </Button>
         </div>
-        <p className="text-xs text-muted-foreground">The PDF sheet also ends with a page showing the whole picture.</p>
+        <p className="text-xs text-muted-foreground">{t("builder.portrait.pdfNote")}</p>
       </div>
     </div>
   );
