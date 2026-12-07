@@ -51,6 +51,6 @@
     "character": "Language",
     "followApp": "The app's",
     "saveFailed": "Could not save the language",
-    "note": "The interface language, for this browser; the PDF sheet is printed in it too. A character can have its own, chosen in its builder."
+    "note": "The interface language, for this browser; the PDF sheet is printed in it too."
   }
 }

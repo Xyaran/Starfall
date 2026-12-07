@@ -51,6 +51,6 @@
     "character": "Langue",
     "followApp": "Celle de l’application",
     "saveFailed": "Impossible d’enregistrer la langue",
-    "note": "La langue de l’interface, pour ce navigateur ; la feuille PDF s’imprime aussi dans cette langue. Un personnage peut avoir la sienne, choisie dans l’éditeur du personnage."
+    "note": "La langue de l’interface, pour ce navigateur ; la feuille PDF s’imprime aussi dans cette langue."
   }
 }
