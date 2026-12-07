@@ -16,7 +16,32 @@
   "player": {
     "playingAs": "Playing as {{player}}: change player",
     "whosPlaying": "Who's playing?",
-    "switchDescription": "Switch to another player, or add a new one. This browser remembers the choice."
+    "switchDescription": "Switch to another player, or add a new one. This browser remembers the choice.",
+    "pickerDescription": "Pick your name to see your characters. This browser remembers you.",
+    "playingNow": "(playing now)",
+    "locked": "password",
+    "characters_one": "{{count}} character",
+    "characters_other": "{{count}} characters",
+    "passwordFor": "Password for {{player}}",
+    "unlock": "Unlock",
+    "wrongPassword": "That password is not right.",
+    "addPlayer": "Someone new? Add a player",
+    "yourName": "Your name",
+    "continue": "Continue",
+    "nameLocked": "That name is locked; pick it from the list above.",
+    "switch": "Switch player",
+    "lockWithPassword": "Lock with a password",
+    "changePassword": "Change password",
+    "lockTitle": "Lock your characters",
+    "lockDescription": "Others will need this password to see or change {{player}}'s characters. It is stored hashed; nobody can read it back, so remember it.",
+    "newPassword": "New password (at least 6 characters)",
+    "repeatPassword": "Repeat the password",
+    "passwordsDiffer": "The passwords do not match.",
+    "removePassword": "Remove password",
+    "lock": "Lock",
+    "lockedToast": "Your characters are locked with this password",
+    "removedToast": "Password removed",
+    "passwordFailed": "Could not change the password"
   },
   "footer": {
     "credits": "Built on <starlights>Project Starlights</starlights> and <aurora>Aurora Builder</aurora> by Bas Driessen, with content from <legacy>Aurora Legacy</legacy> and <fivetools>5etools</fivetools>. Unofficial fan project, not affiliated with Wizards of the Coast.",
@@ -180,5 +205,79 @@
     "noPortrait": "No portrait yet: add one with the picture box at the top of the page, then place it here.",
     "back": "Back",
     "next": "Next: {{step}}"
+  },
+  "characters": {
+    "mine": "{{player}}'s Characters",
+    "everyone": "Everyone's Characters",
+    "playingAs": "Playing as {{player}}.",
+    "mineButton": "Mine",
+    "everyoneButton": "Everyone's",
+    "new": "New Character",
+    "level": "Level {{level}} {{build}}",
+    "levelShort": "Level {{level}} | {{build}}",
+    "noPlayer": "No player",
+    "gathering": "Gathering Adventurers",
+    "gatheringText": "We are currently gathering your adventurers...",
+    "none": "No characters yet",
+    "createFirst": "Create your first character",
+    "menu": "Menu",
+    "build": "Build",
+    "sheet": "Sheet",
+    "export": "Export",
+    "exportTitle": "Export character (for another Starfall server)",
+    "exportLabel": "Export character",
+    "exportFailed": "Could not export the character",
+    "delete": "Delete",
+    "deleteTitle": "Delete character?",
+    "deleteText": "This action cannot be undone. This will permanently delete the character \"{{name}}\".",
+    "cancel": "Cancel",
+    "confirmDelete": "Confirm delete",
+    "deleted": "Character deleted",
+    "deleteFailed": "Failed to delete character"
+  },
+  "landing": {
+    "eyebrow": "Your table's companion",
+    "intro": "Build characters, run campaigns, look anything up and play out every turn of a fight, all in one place.",
+    "whatItDoes": "What Starfall does",
+    "tiles": {
+      "builder": {
+        "title": "Character Builder",
+        "description": "Craft and chronicle your adventurers with every Aurora book, 2014 and 2024 rules side by side."
+      },
+      "battle": {
+        "title": "Battle Action Simulator",
+        "description": "Pick a character and see everything it can do this turn, with real numbers."
+      },
+      "campaigns": {
+        "title": "Campaign Ledger",
+        "description": "Quests, NPCs, sessions, maps and loot for the whole table."
+      },
+      "lore": {
+        "title": "Compendium of Lore",
+        "description": "Spells, items, monsters and every book, searchable and linked together."
+      },
+      "homebrew": {
+        "title": "Homebrew",
+        "description": "Make monsters, magic items, classes, subclasses and spells for your table."
+      },
+      "encounters": {
+        "title": "Encounter Calculator",
+        "description": "How hard a fight is, a monster's challenge rating and what the party's magic items add, straight into your campaign's encounters."
+      }
+    },
+    "support": {
+      "characters": {
+        "title": "Characters",
+        "text": "Every Aurora book and Aurora Legacy's newest content; the sheet prints exactly like Aurora's."
+      },
+      "table": {
+        "title": "At the table",
+        "text": "Campaigns with a locked DM side, player notes, and the Battle Action Simulator for each turn."
+      },
+      "reference": {
+        "title": "Reference",
+        "text": "The Compendium of Lore with every rule, monster and book, linked from wherever you are."
+      }
+    }
   }
 }

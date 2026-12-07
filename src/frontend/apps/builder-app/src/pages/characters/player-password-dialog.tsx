@@ -1,5 +1,6 @@
 import { LockIcon } from "lucide-react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -10,6 +11,7 @@ import { usePlayers, useSetPlayerPassword } from "@/lib/api/builder";
  * Lock the current player's characters with a password, change it, or remove it.
  */
 export function PlayerPasswordDialog({ player }: { player: string }) {
+  const { t } = useTranslation();
   const { data } = usePlayers();
   const setPassword = useSetPlayerPassword();
   const [open, setOpen] = useState(false);
@@ -24,12 +26,12 @@ export function PlayerPasswordDialog({ player }: { player: string }) {
       { name: player, password: value },
       {
         onSuccess: () => {
-          toast.success(value ? "Your characters are locked with this password" : "Password removed");
+          toast.success(value ? t("player.lockedToast") : t("player.removedToast"));
           setOpen(false);
           setPasswordValue("");
           setConfirm("");
         },
-        onError: (e) => toast.error("Could not change the password", { description: e.message }),
+        onError: (e) => toast.error(t("player.passwordFailed"), { description: e.message }),
       },
     );
   }
@@ -39,15 +41,13 @@ export function PlayerPasswordDialog({ player }: { player: string }) {
       <DialogTrigger asChild>
         <button type="button" className="inline-flex items-center gap-1 underline">
           <LockIcon className="size-3.5" />
-          {locked ? "Change password" : "Lock with a password"}
+          {locked ? t("player.changePassword") : t("player.lockWithPassword")}
         </button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{locked ? "Change password" : "Lock your characters"}</DialogTitle>
-          <DialogDescription>
-            Others will need this password to see or change {player}'s characters. It is stored hashed; nobody can read it back, so remember it.
-          </DialogDescription>
+          <DialogTitle>{locked ? t("player.changePassword") : t("player.lockTitle")}</DialogTitle>
+          <DialogDescription>{t("player.lockDescription", { player })}</DialogDescription>
         </DialogHeader>
         <form
           className="space-y-3"
@@ -56,17 +56,17 @@ export function PlayerPasswordDialog({ player }: { player: string }) {
             if (valid) save(password);
           }}
         >
-          <Input type="password" autoComplete="new-password" placeholder="New password (at least 6 characters)" value={password} onChange={(e) => setPasswordValue(e.target.value)} />
-          <Input type="password" autoComplete="new-password" placeholder="Repeat the password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-          {confirm.length > 0 && password !== confirm && <p className="text-sm text-destructive">The passwords do not match.</p>}
+          <Input type="password" autoComplete="new-password" placeholder={t("player.newPassword")} value={password} onChange={(e) => setPasswordValue(e.target.value)} />
+          <Input type="password" autoComplete="new-password" placeholder={t("player.repeatPassword")} value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+          {confirm.length > 0 && password !== confirm && <p className="text-sm text-destructive">{t("player.passwordsDiffer")}</p>}
           <DialogFooter className="gap-2">
             {locked && (
               <Button type="button" variant="ghost" disabled={setPassword.isPending} onClick={() => save("")}>
-                Remove password
+                {t("player.removePassword")}
               </Button>
             )}
             <Button type="submit" disabled={!valid || setPassword.isPending}>
-              {locked ? "Change password" : "Lock"}
+              {locked ? t("player.changePassword") : t("player.lock")}
             </Button>
           </DialogFooter>
         </form>

@@ -1,5 +1,6 @@
 import { LockIcon, UserIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -15,12 +16,13 @@ export function PlayerGate({ children }: { children: ReactNode }) {
 }
 
 export function PlayerPicker() {
+  const { t } = useTranslation();
   return (
     <div className="mx-auto max-w-md px-4 py-16">
       <Card>
         <CardHeader>
-          <CardTitle className="font-heading text-2xl tracking-wide">Who's playing?</CardTitle>
-          <CardDescription>Pick your name to see your characters. This browser remembers you.</CardDescription>
+          <CardTitle className="font-heading text-2xl tracking-wide">{t("player.whosPlaying")}</CardTitle>
+          <CardDescription>{t("player.pickerDescription")}</CardDescription>
         </CardHeader>
         <CardContent>
           <PlayerChooser />
@@ -35,6 +37,7 @@ export function PlayerPicker() {
  * name. Used on the characters page and in the top bar's player menu; `onChosen` runs once a player is picked.
  */
 export function PlayerChooser({ onChosen }: { onChosen?: () => void }) {
+  const { t } = useTranslation();
   const { player, setPlayer } = usePlayer();
   const { data } = usePlayers();
   const unlock = useUnlockPlayer();
@@ -70,10 +73,10 @@ export function PlayerChooser({ onChosen }: { onChosen?: () => void }) {
                 <span className="flex items-center gap-2">
                   {p.locked ? <LockIcon className="size-4" /> : <UserIcon className="size-4" />}
                   {p.name}
-                  {p.name === player && <span className="text-xs text-muted-foreground">(playing now)</span>}
+                  {p.name === player && <span className="text-xs text-muted-foreground">{t("player.playingNow")}</span>}
                 </span>
                 <span className="text-xs text-muted-foreground">
-                  {p.locked ? "password" : `${p.characters} ${p.characters === 1 ? "character" : "characters"}`}
+                  {p.locked ? t("player.locked") : t("player.characters", { count: p.characters })}
                 </span>
               </Button>
               {unlocking === p.name && (
@@ -88,16 +91,16 @@ export function PlayerChooser({ onChosen }: { onChosen?: () => void }) {
                     type="password"
                     autoFocus
                     autoComplete="current-password"
-                    placeholder={`Password for ${p.name}`}
+                    placeholder={t("player.passwordFor", { player: p.name })}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                   />
                   <Button type="submit" disabled={!password || unlock.isPending}>
-                    Unlock
+                    {t("player.unlock")}
                   </Button>
                 </form>
               )}
-              {unlocking === p.name && unlock.isError && <p className="text-sm text-destructive">That password is not right.</p>}
+              {unlocking === p.name && unlock.isError && <p className="text-sm text-destructive">{t("player.wrongPassword")}</p>}
             </div>
           ))}
         </div>
@@ -110,15 +113,15 @@ export function PlayerChooser({ onChosen }: { onChosen?: () => void }) {
         }}
       >
         <label htmlFor="new-player" className="text-sm font-medium">
-          {players.length > 0 ? "Someone new? Add a player" : "Your name"}
+          {players.length > 0 ? t("player.addPlayer") : t("player.yourName")}
         </label>
         <div className="flex gap-2">
-          <Input id="new-player" value={name} maxLength={64} placeholder="Your name" onChange={(e) => setName(e.target.value)} />
+          <Input id="new-player" value={name} maxLength={64} placeholder={t("player.yourName")} onChange={(e) => setName(e.target.value)} />
           <Button type="submit" disabled={!name.trim() || taken}>
-            Continue
+            {t("player.continue")}
           </Button>
         </div>
-        {taken && <p className="text-sm text-muted-foreground">That name is locked; pick it from the list above.</p>}
+        {taken && <p className="text-sm text-muted-foreground">{t("player.nameLocked")}</p>}
       </form>
     </div>
   );

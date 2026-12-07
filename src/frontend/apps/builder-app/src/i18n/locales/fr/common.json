@@ -16,7 +16,33 @@
   "player": {
     "playingAs": "{{player}} joue : changer de joueur",
     "whosPlaying": "Qui joue ?",
-    "switchDescription": "Passez à un autre joueur ou ajoutez-en un. Ce navigateur se souvient du choix."
+    "switchDescription": "Passez à un autre joueur ou ajoutez-en un. Ce navigateur se souvient du choix.",
+    "pickerDescription": "Choisissez votre nom pour voir vos personnages. Ce navigateur se souvient de vous.",
+    "playingNow": "(joue en ce moment)",
+    "locked": "mot de passe",
+    "characters_one": "{{count}} personnage",
+    "characters_many": "{{count}} personnages",
+    "characters_other": "{{count}} personnages",
+    "passwordFor": "Mot de passe de {{player}}",
+    "unlock": "Déverrouiller",
+    "wrongPassword": "Ce mot de passe n’est pas le bon.",
+    "addPlayer": "Quelqu’un de nouveau ? Ajoutez un joueur",
+    "yourName": "Votre nom",
+    "continue": "Continuer",
+    "nameLocked": "Ce nom est verrouillé ; choisissez-le dans la liste ci-dessus.",
+    "switch": "Changer de joueur",
+    "lockWithPassword": "Protéger par un mot de passe",
+    "changePassword": "Changer le mot de passe",
+    "lockTitle": "Protéger vos personnages",
+    "lockDescription": "Les autres devront entrer ce mot de passe pour voir ou modifier les personnages de {{player}}. Il est enregistré chiffré ; personne ne peut le relire, alors retenez-le bien.",
+    "newPassword": "Nouveau mot de passe (au moins 6 caractères)",
+    "repeatPassword": "Répétez le mot de passe",
+    "passwordsDiffer": "Les mots de passe ne correspondent pas.",
+    "removePassword": "Enlever le mot de passe",
+    "lock": "Protéger",
+    "lockedToast": "Vos personnages sont protégés par ce mot de passe",
+    "removedToast": "Mot de passe enlevé",
+    "passwordFailed": "Impossible de changer le mot de passe"
   },
   "footer": {
     "credits": "Construit sur <starlights>Project Starlights</starlights> et <aurora>Aurora Builder</aurora> de Bas Driessen, avec le contenu d’<legacy>Aurora Legacy</legacy> et de <fivetools>5etools</fivetools>. Projet de fans non officiel, sans lien avec Wizards of the Coast.",
@@ -181,5 +207,79 @@
     "noPortrait": "Pas encore de portrait : ajoutez-en un avec la zone d’image en haut de la page, puis placez-le ici.",
     "back": "Retour",
     "next": "Suivant : {{step}}"
+  },
+  "characters": {
+    "mine": "Personnages de {{player}}",
+    "everyone": "Les personnages de tout le monde",
+    "playingAs": "{{player}} joue.",
+    "mineButton": "Les miens",
+    "everyoneButton": "Tout le monde",
+    "new": "Nouveau personnage",
+    "level": "Niveau {{level}} {{build}}",
+    "levelShort": "Niveau {{level}} | {{build}}",
+    "noPlayer": "Aucun joueur",
+    "gathering": "Rassemblement des aventuriers",
+    "gatheringText": "Nous rassemblons vos aventuriers…",
+    "none": "Pas encore de personnage",
+    "createFirst": "Créez votre premier personnage",
+    "menu": "Menu",
+    "build": "Éditer",
+    "sheet": "Feuille",
+    "export": "Exporter",
+    "exportTitle": "Exporter le personnage (vers un autre serveur Starfall)",
+    "exportLabel": "Exporter le personnage",
+    "exportFailed": "Impossible d’exporter le personnage",
+    "delete": "Supprimer",
+    "deleteTitle": "Supprimer le personnage ?",
+    "deleteText": "Cette action est irréversible. Le personnage « {{name}} » sera supprimé définitivement.",
+    "cancel": "Annuler",
+    "confirmDelete": "Confirmer la suppression",
+    "deleted": "Personnage supprimé",
+    "deleteFailed": "Impossible de supprimer le personnage"
+  },
+  "landing": {
+    "eyebrow": "Le compagnon de votre table",
+    "intro": "Créez des personnages, menez des campagnes, consultez n’importe quelle règle et jouez chaque tour d’un combat, tout au même endroit.",
+    "whatItDoes": "Ce que fait Starfall",
+    "tiles": {
+      "builder": {
+        "title": "Création de personnages",
+        "description": "Créez et faites vivre vos aventuriers avec tous les livres d’Aurora, règles de 2014 et de 2024 côte à côte."
+      },
+      "battle": {
+        "title": "Simulateur d’actions de combat",
+        "description": "Choisissez un personnage et voyez tout ce qu’il peut faire ce tour-ci, chiffres à l’appui."
+      },
+      "campaigns": {
+        "title": "Registre de campagne",
+        "description": "Quêtes, PNJ, séances, cartes et butin pour toute la table."
+      },
+      "lore": {
+        "title": "Compendium du savoir",
+        "description": "Sorts, objets, monstres et tous les livres, consultables et liés entre eux."
+      },
+      "homebrew": {
+        "title": "Homebrew",
+        "description": "Créez des monstres, des objets magiques, des classes, des sous-classes et des sorts pour votre table."
+      },
+      "encounters": {
+        "title": "Calculateur de rencontres",
+        "description": "La difficulté d’un combat, le facteur de puissance d’un monstre et l’apport des objets magiques du groupe, directement dans les rencontres de votre campagne."
+      }
+    },
+    "support": {
+      "characters": {
+        "title": "Personnages",
+        "text": "Tous les livres d’Aurora et les derniers ajouts d’Aurora Legacy ; la feuille s’imprime exactement comme celle d’Aurora."
+      },
+      "table": {
+        "title": "À la table",
+        "text": "Des campagnes avec un côté MD verrouillé, des notes de joueurs et le Simulateur d’actions de combat à chaque tour."
+      },
+      "reference": {
+        "title": "Référence",
+        "text": "Le Compendium du savoir avec toutes les règles, tous les monstres et tous les livres, accessible où que vous soyez."
+      }
+    }
   }
 }

@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { BookOpenIcon, ChevronRightIcon, SwordsIcon, UsersIcon } from "lucide-react";
 import { HourlyBackdrop } from "@/components/hourly-backdrop";
 import { BATTLE_BACKGROUND, ENCOUNTER_ART, HOMEBREW_TILE, LORE_BACKGROUND } from "@/lib/art";
@@ -93,56 +94,57 @@ function LandingTile({
   );
 }
 
+// each tile's title and description: landing.tiles.<id>.title / .description
 const tiles = [
   {
-    title: "Character Builder",
-    description: "Craft and chronicle your adventurers with every Aurora book, 2014 and 2024 rules side by side.",
+    id: "builder",
     url: "/characters",
     image: "/images/spiritdragon_olivierbernard_full.jpg",
   },
   {
-    title: "Battle Action Simulator",
-    description: "Pick a character and see everything it can do this turn, with real numbers.",
+    id: "battle",
     url: "/battle",
     image: BATTLE_BACKGROUND,
   },
   {
-    title: "Campaign Ledger",
-    description: "Quests, NPCs, sessions, maps and loot for the whole table.",
+    id: "campaigns",
     url: "/campaigns",
     image: "/images/drow.jpg",
   },
   {
-    title: "Compendium of Lore",
-    description: "Spells, items, monsters and every book, searchable and linked together.",
+    id: "lore",
     url: "/lore",
     image: LORE_BACKGROUND,
   },
   {
-    title: "Homebrew",
-    description: "Make monsters, magic items, classes, subclasses and spells for your table.",
+    id: "homebrew",
     url: "/homebrew",
     image: HOMEBREW_TILE,
     imagePosition: "object-top" as const,
   },
   {
-    title: "Encounter Calculator",
-    description: "How hard a fight is, a monster's challenge rating and what the party's magic items add, straight into your campaign's encounters.",
+    id: "encounters",
     url: "/encounters",
     image: ENCOUNTER_ART,
     fallbackImage: BATTLE_BACKGROUND,
     // a wide strip: keep the creature's face and hands in view
     imagePosition: "object-[50%_28%]" as const,
   },
-];
+] as const;
 
+// landing.support.<id>.title / .text
 const SUPPORT = [
-  { title: "Characters", icon: UsersIcon, text: "Every Aurora book and Aurora Legacy's newest content; the sheet prints exactly like Aurora's." },
-  { title: "At the table", icon: SwordsIcon, text: "Campaigns with a locked DM side, player notes, and the Battle Action Simulator for each turn." },
-  { title: "Reference", icon: BookOpenIcon, text: "The Compendium of Lore with every rule, monster and book, linked from wherever you are." },
-];
+  { id: "characters", icon: UsersIcon },
+  { id: "table", icon: SwordsIcon },
+  { id: "reference", icon: BookOpenIcon },
+] as const;
 
 export function LandingPage2() {
+  const { t } = useTranslation();
+  const tile = (i: number) => {
+    const { id, ...rest } = tiles[i];
+    return { ...rest, title: t(`landing.tiles.${id}.title`), description: t(`landing.tiles.${id}.description`) };
+  };
   return (
     <div className="landing-page pb-4 [--ornament-corner-size:3.25rem]">
       <HourlyBackdrop />
@@ -153,40 +155,40 @@ export function LandingPage2() {
           <span className="starfall-wordmark">Starfall</span>
         </h1>
         <div className="max-w-2xl text-center sm:text-left">
-          <p className="fantasy-eyebrow justify-center sm:justify-start" data-rule>Your table's companion</p>
-          <p className="mt-3 text-base text-muted-foreground sm:text-lg">Build characters, run campaigns, look anything up and play out every turn of a fight, all in one place.</p>
+          <p className="fantasy-eyebrow justify-center sm:justify-start" data-rule>{t("landing.eyebrow")}</p>
+          <p className="mt-3 text-base text-muted-foreground sm:text-lg">{t("landing.intro")}</p>
         </div>
       </header>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:grid-rows-2 lg:h-[31rem] 4xl:h-[38rem]">
         <div className="h-72 sm:col-span-2 lg:row-span-2 lg:h-auto">
-          <LandingTile {...tiles[0]} />
+          <LandingTile {...tile(0)} />
         </div>
         <div className="h-44 lg:h-auto">
-          <LandingTile {...tiles[1]} size="sm" />
+          <LandingTile {...tile(1)} size="sm" />
         </div>
         <div className="h-44 lg:h-auto">
-          <LandingTile {...tiles[4]} size="sm" />
+          <LandingTile {...tile(4)} size="sm" />
         </div>
         <div className="h-44 lg:h-auto">
-          <LandingTile {...tiles[2]} size="sm" />
+          <LandingTile {...tile(2)} size="sm" />
         </div>
         <div className="h-44 lg:h-auto">
-          <LandingTile {...tiles[3]} size="sm" />
+          <LandingTile {...tile(3)} size="sm" />
         </div>
       </div>
       <div className="mt-4 h-44 sm:h-52 lg:h-56">
-        <LandingTile {...tiles[5]} />
+        <LandingTile {...tile(5)} />
       </div>
 
       <CelestialDivider className="my-2.5" />
-      <section aria-label="What Starfall does" className="grid gap-4 sm:grid-cols-3">
-        {SUPPORT.map(({ title, icon: Icon, text }) => (
-          <div key={title} data-ornament="corner" className="flex items-start gap-3 rounded-[0.7rem] border border-[var(--ornament-faint)] bg-card/50 px-4 py-4 lg:gap-4 lg:px-5">
+      <section aria-label={t("landing.whatItDoes")} className="grid gap-4 sm:grid-cols-3">
+        {SUPPORT.map(({ id, icon: Icon }) => (
+          <div key={id} data-ornament="corner" className="flex items-start gap-3 rounded-[0.7rem] border border-[var(--ornament-faint)] bg-card/50 px-4 py-4 lg:gap-4 lg:px-5">
             <Icon aria-hidden strokeWidth={1.4} className="mt-0.5 size-7 shrink-0 text-[var(--ornament)] lg:size-9" />
             <div>
-              <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-foreground">{title}</h2>
-              <p className="mt-1.5 text-sm text-muted-foreground">{text}</p>
+              <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-foreground">{t(`landing.support.${id}.title`)}</h2>
+              <p className="mt-1.5 text-sm text-muted-foreground">{t(`landing.support.${id}.text`)}</p>
             </div>
           </div>
         ))}

@@ -7,6 +7,8 @@ import { AuroraImportDialog } from "./aurora-import-dialog";
 import { StarlightsImportDialog } from "./starlights-import-dialog";
 import { exportCharacter, serverMessage } from "@/lib/api/character-portability";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import i18n from "@/i18n";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -15,7 +17,7 @@ import { AnvilIcon, DownloadIcon, FileSpreadsheetIcon, MenuIcon, PlusIcon, Sword
 
 /** Downloads the character as a Starfall character file (for another Starfall server). */
 function exportCard(card: CharacterCard) {
-  exportCharacter(card.characterId, card.name).catch((e) => toast.error("Could not export the character", { description: serverMessage(e) }));
+  exportCharacter(card.characterId, card.name).catch((e) => toast.error(i18n.t("characters.exportFailed"), { description: serverMessage(e) }));
 }
 import {
   AlertDialog,
@@ -112,6 +114,7 @@ function CharacterItem({
 }
 
 function CharacterDetailsDrawer({ card }: { card: CharacterCard }) {
+  const { t } = useTranslation();
   const deleteCharacter = useDeleteCharacter();
 
   return (
@@ -121,7 +124,7 @@ function CharacterDetailsDrawer({ card }: { card: CharacterCard }) {
           <Button size="icon" variant={"ghost"} className="absolute inset-e-1 top-1 rounded-lg ">
             {/* <MoreVerticalIcon /> */}
             <MenuIcon />
-            <span className="sr-only">Like</span>
+            <span className="sr-only">{t("characters.menu")}</span>
           </Button>
         </DrawerTrigger>
         <DrawerContent>
@@ -133,7 +136,7 @@ function CharacterDetailsDrawer({ card }: { card: CharacterCard }) {
                   <img src={card.portraitUrl} alt={card.name} className="size-14 rounded-lg object-cover border-2 border-double" />
                   <div className="ms-3 grow flex flex-col gap-1 justify-start items-start overflow-hidden text-left">
                     <DrawerTitle className="text-nowrap  w-full text-ellipsis overflow-hidden ">{card.name}</DrawerTitle>
-                    <DrawerDescription className=" text-xs w-full text-ellipsis overflow-hidden">{`Level ${card.level} | ${card.build}`}</DrawerDescription>
+                    <DrawerDescription className=" text-xs w-full text-ellipsis overflow-hidden">{t("characters.levelShort", { level: card.level, build: card.build })}</DrawerDescription>
                   </div>
                 </div>
               </Card>
@@ -142,15 +145,15 @@ function CharacterDetailsDrawer({ card }: { card: CharacterCard }) {
                 <div className="flex items-center gap-4">
                   <Button variant={"outline"} className="flex-1 border-none">
                     <AnvilIcon />
-                    <span className="text-xs text-center">Build</span>
+                    <span className="text-xs text-center">{t("characters.build")}</span>
                   </Button>
                   <Button variant={"outline"} className="flex-1 border-none">
                     <FileSpreadsheetIcon />
-                    <span className="text-xs text-center">Sheet</span>
+                    <span className="text-xs text-center">{t("characters.sheet")}</span>
                   </Button>
                   <Button variant={"outline"} className="flex-1 border-none" onClick={() => exportCard(card)}>
                     <DownloadIcon />
-                    <span className="text-xs text-center">Export</span>
+                    <span className="text-xs text-center">{t("characters.export")}</span>
                   </Button>
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
@@ -163,22 +166,22 @@ function CharacterDetailsDrawer({ card }: { card: CharacterCard }) {
                     </AlertDialogTrigger>
                     <AlertDialogContent>
                       <AlertDialogHeader>
-                        <AlertDialogTitle>Delete character?</AlertDialogTitle>
-                        <AlertDialogDescription>This action cannot be undone. This will permanently delete the character "{card.name}".</AlertDialogDescription>
+                        <AlertDialogTitle>{t("characters.deleteTitle")}</AlertDialogTitle>
+                        <AlertDialogDescription>{t("characters.deleteText", { name: card.name })}</AlertDialogDescription>
                       </AlertDialogHeader>
                       <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogCancel>{t("characters.cancel")}</AlertDialogCancel>
                         <AlertDialogAction
                           className={buttonVariants({ variant: "destructive" })}
                           disabled={deleteCharacter.isPending}
                           onClick={() =>
                             deleteCharacter.mutate(card.characterId, {
-                              onSuccess: () => toast.success("Character deleted"),
-                              onError: (err) => toast.error("Failed to delete character", { description: err.message }),
+                              onSuccess: () => toast.success(t("characters.deleted")),
+                              onError: (err) => toast.error(t("characters.deleteFailed"), { description: err.message }),
                             })
                           }
                         >
-                          Confirm delete
+                          {t("characters.confirmDelete")}
                         </AlertDialogAction>
                       </AlertDialogFooter>
                     </AlertDialogContent>
@@ -208,6 +211,7 @@ function CharacterDetailsDrawer({ card }: { card: CharacterCard }) {
 }
 
 function CharactersCollection({ showAll }: { showAll: boolean }) {
+  const { t } = useTranslation();
   const { player } = usePlayer();
   const { data: list } = useCharacterList(showAll ? null : player);
   const characterCards = list as unknown as { characters: (CharacterCard & { playerName: string })[] } | undefined;
@@ -228,8 +232,8 @@ function CharactersCollection({ showAll }: { showAll: boolean }) {
                 {/* <SwordsIcon className="animate-ping " /> */}
                 {/* <SparkleIcon className="animate-pulse" /> */}
               </EmptyMedia>
-              <EmptyTitle>Gathering Adventurers</EmptyTitle>
-              <EmptyDescription>We are currently gathering your adventurers...</EmptyDescription>
+              <EmptyTitle>{t("characters.gathering")}</EmptyTitle>
+              <EmptyDescription>{t("characters.gatheringText")}</EmptyDescription>
             </EmptyHeader>
           </Empty>
         </div>
@@ -241,10 +245,10 @@ function CharactersCollection({ showAll }: { showAll: boolean }) {
             <EmptyMedia variant="icon">
               <SwordsIcon className="stroke-secondary" />
             </EmptyMedia>
-            <EmptyTitle>No characters yet</EmptyTitle>
+            <EmptyTitle>{t("characters.none")}</EmptyTitle>
             <EmptyDescription>
               <Link to="/characters/create" className="underline">
-                Create your first character
+                {t("characters.createFirst")}
               </Link>
             </EmptyDescription>
           </EmptyHeader>
@@ -259,11 +263,11 @@ function CharactersCollection({ showAll }: { showAll: boolean }) {
                 <CharacterItem
                   key={card.characterId}
                   title={card.name}
-                  description={`Level ${card.level} ${card.build}`}
+                  description={t("characters.level", { level: card.level, build: card.build })}
                   url={`/characters/${card.characterId}`}
                   image={card.portraitUrl}
                   size="sm"
-                  tag={showAll ? card.playerName || "No player" : undefined}
+                  tag={showAll ? card.playerName || t("characters.noPlayer") : undefined}
                 />
               </PortraitDrop>
 
@@ -276,12 +280,12 @@ function CharactersCollection({ showAll }: { showAll: boolean }) {
               {isMobile ? null : (
                 <Button
                   variant={"secondary"}
-                  title="Export character (for another Starfall server)"
+                  title={t("characters.exportTitle")}
                   onClick={() => exportCard(card)}
                   className="absolute inset-e-11 top-3 rounded-lg size-6 hidden group-hover:flex opacity-100 hover:opacity-100"
                 >
                   <DownloadIcon className="size-3.5" />
-                  <span className="sr-only">Export character</span>
+                  <span className="sr-only">{t("characters.exportLabel")}</span>
                 </Button>
               )}
 
@@ -294,27 +298,27 @@ function CharactersCollection({ showAll }: { showAll: boolean }) {
                       className="absolute inset-e-3 top-3 rounded-lg size-6 hidden group-hover:flex opacity-100 hover:opacity-100"
                     >
                       <Trash2Icon className="size-3.5" />
-                      <span className="sr-only">Delete</span>
+                      <span className="sr-only">{t("characters.delete")}</span>
                     </Button>
                   </AlertDialogTrigger>
                   <AlertDialogContent>
                     <AlertDialogHeader>
-                      <AlertDialogTitle>Delete character?</AlertDialogTitle>
-                      <AlertDialogDescription>This action cannot be undone. This will permanently delete the character "{card.name}".</AlertDialogDescription>
+                      <AlertDialogTitle>{t("characters.deleteTitle")}</AlertDialogTitle>
+                      <AlertDialogDescription>{t("characters.deleteText", { name: card.name })}</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogCancel>{t("characters.cancel")}</AlertDialogCancel>
                       <AlertDialogAction
                         className={buttonVariants({ variant: "destructive" })}
                         disabled={deleteCharacter.isPending}
                         onClick={() =>
                           deleteCharacter.mutate(card.characterId, {
-                            onSuccess: () => toast.success("Character deleted"),
-                            onError: (err) => toast.error("Failed to delete character", { description: err.message }),
+                            onSuccess: () => toast.success(t("characters.deleted")),
+                            onError: (err) => toast.error(t("characters.deleteFailed"), { description: err.message }),
                           })
                         }
                       >
-                        Confirm delete
+                        {t("characters.confirmDelete")}
                       </AlertDialogAction>
                     </AlertDialogFooter>
                   </AlertDialogContent>
@@ -337,6 +341,7 @@ export default function CharactersPage() {
 }
 
 function CharactersPageContent() {
+  const { t } = useTranslation();
   const { player, setPlayer } = usePlayer();
   const [showAll, setShowAll] = useState(false);
 
@@ -347,19 +352,19 @@ function CharactersPageContent() {
           <Card data-ornament="restrained" className="rounded-lg shadow-none">
             {/* phones: the actions go under the title and wrap, instead of running off the screen */}
             <CardHeader className="border-b max-md:flex max-md:flex-col">
-              <CardTitle className="mb-3">{showAll ? "Everyone's Characters" : `${player}'s Characters`}</CardTitle>
+              <CardTitle className="mb-3">{showAll ? t("characters.everyone") : t("characters.mine", { player })}</CardTitle>
               <CardDescription className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <span>Playing as {player}.</span>
+                <span>{t("characters.playingAs", { player })}</span>
                 <button type="button" className="underline" onClick={() => setPlayer(null)}>
-                  Switch player
+                  {t("player.switch")}
                 </button>
                 {player && <PlayerPasswordDialog player={player} />}
                 <ButtonGroup>
                   <Button size="sm" variant={showAll ? "outline" : "secondary"} onClick={() => setShowAll(false)}>
-                    Mine
+                    {t("characters.mineButton")}
                   </Button>
                   <Button size="sm" variant={showAll ? "secondary" : "outline"} onClick={() => setShowAll(true)}>
-                    Everyone's
+                    {t("characters.everyoneButton")}
                   </Button>
                 </ButtonGroup>
               </CardDescription>
@@ -370,7 +375,7 @@ function CharactersPageContent() {
                   <Button variant="outline">
                     <Link to="/characters/create" className="flex items-center gap-2">
                       <PlusIcon size={16} />
-                      New Character
+                      {t("characters.new")}
                     </Link>
                   </Button>
                   {/* <Separator orientation="vertical" />
