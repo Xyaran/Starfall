@@ -42,14 +42,6 @@
       "metricHint": "mètres, kilogrammes",
       "note": "Les vitesses, portées, poids et capacités de charge suivent votre choix (5 ft = 1,5 m, 1 lb = 0,5 kg, comme à la plupart des tables). Les textes de règles, la feuille imprimée et les fichiers Aurora restent en pieds et en livres."
     },
-    "sheet": {
-      "heading": "Langue de la feuille de personnage",
-      "english": "English",
-      "englishHint": "feuille d’Aurora",
-      "french": "Français",
-      "frenchHint": "règles 2014",
-      "note": "Les libellés de la feuille imprimée. Un personnage qui a sa propre langue a sa feuille dans cette langue. Les noms, aptitudes et sorts restent tels qu’ils sont écrits."
-    },
     "install": "Installer Starfall comme une application",
     "cancel": "Annuler",
     "saveTheme": "Enregistrer le thème"
@@ -59,6 +51,6 @@
     "character": "Langue",
     "followApp": "Celle de l’application",
     "saveFailed": "Impossible d’enregistrer la langue",
-    "note": "La langue de l’interface, pour ce navigateur. Un personnage peut avoir la sienne, choisie dans l’éditeur du personnage."
+    "note": "La langue de l’interface, pour ce navigateur ; la feuille PDF s’imprime aussi dans cette langue. Un personnage peut avoir la sienne, choisie dans l’éditeur du personnage."
   }
 }

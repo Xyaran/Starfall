@@ -42,14 +42,6 @@
       "metricHint": "metres, kilograms",
       "note": "Speeds, ranges, weights and carrying capacity follow your choice (5 ft = 1.5 m, 1 lb = 0.5 kg, as at most tables). Rules text, the printed sheet and Aurora files keep feet and pounds."
     },
-    "sheet": {
-      "heading": "Character sheet language",
-      "english": "English",
-      "englishHint": "Aurora's sheet",
-      "french": "Français",
-      "frenchHint": "2014 rules",
-      "note": "The printed sheet's labels. A character with its own language gets its sheet in that language. Names, features and spells stay as written."
-    },
     "install": "Install Starfall as an app",
     "cancel": "Cancel",
     "saveTheme": "Save theme"
@@ -59,6 +51,6 @@
     "character": "Language",
     "followApp": "The app's",
     "saveFailed": "Could not save the language",
-    "note": "The interface language, for this browser. A character can have its own, chosen in its builder."
+    "note": "The interface language, for this browser; the PDF sheet is printed in it too. A character can have its own, chosen in its builder."
   }
 }

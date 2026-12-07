@@ -5,7 +5,6 @@ import { useTheme } from "@/components/theme-provider";
 import { THEMES, type Theme } from "@/lib/themes";
 import { useUnits } from "@/components/units-provider";
 import { UNITS } from "@/lib/units";
-import { SHEET_LANGUAGES, useSheetLanguage } from "@/lib/sheet-language";
 import { InstallSteps } from "@/components/install-starfall";
 import { useInstall } from "@/lib/install";
 import { AppLanguagePicker } from "@/i18n/language-picker";
@@ -16,7 +15,6 @@ export function ModeToggle() {
   const { t } = useTranslation();
   const { theme, setTheme, previewTheme } = useTheme();
   const { units, setUnits } = useUnits();
-  const [sheetLanguage, setSheetLanguage] = useSheetLanguage();
   const { installed } = useInstall();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<Theme>(theme);
@@ -90,19 +88,6 @@ export function ModeToggle() {
           <p className="text-xs text-muted-foreground">
             {t("settings.units.note")}
           </p>
-        </div>
-        {/* the PDF sheet's printed labels only; the app and the rules content stay in English */}
-        <div className="grid gap-2 border-t pt-4">
-          <h3 id="sheet-language-heading" className="text-sm font-semibold">{t("settings.sheet.heading")}</h3>
-          <div role="group" aria-labelledby="sheet-language-heading" className="grid grid-cols-2 gap-2">
-            {SHEET_LANGUAGES.map((l) => (
-              <Button key={l} variant="outline" aria-pressed={sheetLanguage === l} onClick={() => setSheetLanguage(l)} className="h-auto flex-col gap-0 py-2 aria-pressed:ring-2 aria-pressed:ring-ring">
-                <span className="font-semibold">{l === "en" ? t("settings.sheet.english") : t("settings.sheet.french")}</span>
-                <span className="text-xs font-normal text-muted-foreground">{l === "en" ? t("settings.sheet.englishHint") : t("settings.sheet.frenchHint")}</span>
-              </Button>
-            ))}
-          </div>
-          <p className="text-xs text-muted-foreground">{t("settings.sheet.note")}</p>
         </div>
         {!installed && (
           <details className="border-t pt-4">

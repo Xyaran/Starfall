@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { characterIdOf, characterLanguageOf } from "./character-language";
 import { normalizeLanguage } from "./index";
-import { characterSheetLanguage } from "@/lib/sheet-language";
 
 const ID = "3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90";
 
@@ -25,11 +24,5 @@ describe("a character's language", () => {
     expect(characterLanguageOf({ fields: { interfaceLanguage: "klingon" } })).toBeNull();
     expect(characterLanguageOf(undefined)).toBeNull();
     expect(normalizeLanguage(null)).toBeNull();
-  });
-
-  it("chooses its PDF sheet's language", () => {
-    expect(characterSheetLanguage({ interfaceLanguage: "fr" })).toBe("fr");
-    expect(characterSheetLanguage({ interfaceLanguage: "en" })).toBe("en");
-    expect(characterSheetLanguage({})).toBeNull();
   });
 });

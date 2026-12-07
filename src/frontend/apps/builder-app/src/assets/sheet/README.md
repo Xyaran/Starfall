@@ -21,8 +21,8 @@ punctuation and symbols; no ligatures, which pdf-lib turned into gaps).
 
 ## French templates (`fr/`)
 
-Copies of the templates above with their printed labels in French, used when *Character sheet language* is set to
-Français (`lib/sheet-language.ts`); a page without a French copy stays in English. The drawing and the form fields
+Copies of the templates above with their printed labels in French, used when the interface is in French (the
+character's own language, else the app language: `lib/sheet-language.ts`, `i18n/`); a page without a French copy stays in English. The drawing and the form fields
 are Aurora's, unchanged (same names, places and sizes); only the labels were written again, by
 `tools/sheet-translation/` (see its README).
 
