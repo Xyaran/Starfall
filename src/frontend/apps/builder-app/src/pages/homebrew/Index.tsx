@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FlaskConicalIcon, Trash2Icon, UploadIcon } from "lucide-react";
 import { useRef, useState } from "react";
@@ -28,6 +29,7 @@ interface HomebrewFile {
  * needs the master admin password (key button in the header).
  */
 function FilesTab() {
+  const { t } = useTranslation();
   const qc = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -63,8 +65,8 @@ function FilesTab() {
         }
       });
     },
-    onSuccess: (_, files) => toast.success(`${files.length} homebrew ${files.length === 1 ? "file" : "files"} added`),
-    onError: (e) => { setUploadError(e.message); toast.error("Could not add the homebrew", { description: e.message }); },
+    onSuccess: (_, files) => toast.success(t("hb.files.added", { count: files.length })),
+    onError: (e) => { setUploadError(e.message); toast.error(t("hb.files.addFailed"), { description: e.message }); },
     onSettled: refresh,
   });
 
@@ -75,7 +77,7 @@ function FilesTab() {
       setDiagnostics(result.diagnostics ?? []);
       setEntries(result.entries ?? null);
     },
-    onError: (e) => toast.error("Could not remove it", { description: e.message }),
+    onError: (e) => toast.error(t("hb.files.removeFailed"), { description: e.message }),
     onSettled: refresh,
   });
 
@@ -83,13 +85,12 @@ function FilesTab() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Your group's own species, backgrounds, feats and anything else, as Aurora element files (.xml). Spells, classes and subclasses can also be made on their tabs. They appear in the builder under the
-          Homebrew books, for characters that tick Homebrew in their Sources.
+          {t("hb.files.intro")}
         </p>
         {admin ? (
           <>
             <Button onClick={() => input.current?.click()} disabled={upload.isPending}>
-              {upload.isPending ? <Spinner /> : <UploadIcon />} Add homebrew (.xml)
+              {upload.isPending ? <Spinner /> : <UploadIcon />} {t("hb.files.add")}
             </Button>
             <input
               ref={input}
@@ -105,25 +106,25 @@ function FilesTab() {
             />
           </>
         ) : (
-          <p className="text-sm text-muted-foreground">Unlock admin (key button at the top) to add homebrew.</p>
+          <p className="text-sm text-muted-foreground">{t("hb.files.unlock")}</p>
         )}
       </header>
 
-      <p className="text-sm text-muted-foreground">Files can define new elements or use &lt;append id="…"&gt; to change existing ones. Wrap them in one &lt;elements&gt; root. Patches affect their original source content; they do not create a separate Homebrew book. Upload the same filename to replace a patch.</p>
+      <p className="text-sm text-muted-foreground">{t("hb.files.patchHint")}</p>
       {uploadError && <p role="alert" className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">{uploadError}</p>}
       {diagnostics.length > 0 && (
         <ImportDiagnostics
           diagnostics={diagnostics}
           entries={entries}
-          title={diagnostics.some((d) => d.severity !== "info") ? "Saved, but the homebrew needs attention" : "Saved"}
+          title={diagnostics.some((d) => d.severity !== "info") ? t("hb.files.savedAttention") : t("campaign.saved")}
         />
       )}
       {diagnostics.length === 0 && warnings.length > 0 && <div role="status" className="space-y-2 rounded-md border border-amber-500/50 bg-amber-500/5 p-3 text-sm">
-        <p className="font-medium">Files saved, but some patches need attention</p>
+        <p className="font-medium">{t("hb.files.patchesAttention")}</p>
         <ul className="list-inside list-disc break-words">{warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
       </div>}
       {isLoading && <Spinner className="mx-auto my-8 size-6" />}
-      {data?.files.length === 0 && <p className="celestial-empty text-muted-foreground">No homebrew yet.</p>}
+      {data?.files.length === 0 && <p className="celestial-empty text-muted-foreground">{t("hb.files.none")}</p>}
 
       <div className="grid gap-4 md:grid-cols-2">
         {data?.files.map((f) => (
@@ -135,10 +136,10 @@ function FilesTab() {
                 <Button
                   size="icon-sm"
                   variant="ghost"
-                  aria-label={`Remove ${f.file}`}
+                  aria-label={t("campaign.fight.remove", { name: f.file })}
                   disabled={remove.isPending}
                   onClick={() => {
-                    if (confirm(`Remove ${f.file} and its ${f.elements.length} elements? Characters using them lose those picks.`)) remove.mutate(f.file);
+                    if (confirm(t("hb.files.removeConfirm", { name: f.file, count: f.elements.length }))) remove.mutate(f.file);
                   }}
                 >
                   <Trash2Icon />
@@ -160,7 +161,7 @@ function FilesTab() {
                 ))}
             </ul>
             {!!f.appendTargets?.length && <div className="mt-3 space-y-1 text-sm">
-              <p className="font-medium">Patches {f.appendTargets.length} existing {f.appendTargets.length === 1 ? "element" : "elements"}</p>
+              <p className="font-medium">{t("hb.files.patches", { count: f.appendTargets.length })}</p>
               <ul className="space-y-1 break-all text-xs text-muted-foreground">{f.appendTargets.map((id) => <li key={id}>{id}</li>)}</ul>
             </div>}
           </section>
@@ -178,28 +179,28 @@ const TABS = ["items", "monsters", "spells", "classes", "subclasses", "files"] a
 
 export function HomebrewPage() {
   // ?tab=spells opens a tab, &new=1 its "new" form (links from elsewhere can open a form directly)
+  const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const tab = (TABS as readonly string[]).includes(params.get("tab") ?? "") ? params.get("tab")! : "items";
   const startNew = params.get("new") === "1";
-  const open = (t: string) => setParams(t === "items" ? {} : { tab: t }, { replace: true });
+  const open = (v: string) => setParams(v === "items" ? {} : { tab: v }, { replace: true });
   return (
     <div className="space-y-6 pb-16">
       <header className="space-y-1">
-        <h1 className="font-heading text-3xl tracking-wide">Homebrew</h1>
+        <h1 className="font-heading text-3xl tracking-wide">{t("terms.homebrew")}</h1>
         <p className="max-w-3xl text-muted-foreground">
-          Your group's own items, monsters, classes and more. Homebrew stays hidden until it's switched on: a player ticks Homebrew in their character's
-          Sources, and a DM switches on Use homebrew in the campaign's settings.
+          {t("hb.intro")}
         </p>
       </header>
       <Tabs value={tab} onValueChange={open}>
         <div className="max-w-full overflow-x-auto">
           <TabsList>
-            <TabsTrigger value="items">Magic items</TabsTrigger>
-            <TabsTrigger value="monsters">Monsters</TabsTrigger>
-            <TabsTrigger value="spells">Spells</TabsTrigger>
-            <TabsTrigger value="classes">Classes</TabsTrigger>
-            <TabsTrigger value="subclasses">Subclasses</TabsTrigger>
-            <TabsTrigger value="files">Species & more (files)</TabsTrigger>
+            <TabsTrigger value="items">{t("terms.magicItems")}</TabsTrigger>
+            <TabsTrigger value="monsters">{t("hb.tabs.monsters")}</TabsTrigger>
+            <TabsTrigger value="spells">{t("terms.spells")}</TabsTrigger>
+            <TabsTrigger value="classes">{t("hb.tabs.classes")}</TabsTrigger>
+            <TabsTrigger value="subclasses">{t("hb.tabs.subclasses")}</TabsTrigger>
+            <TabsTrigger value="files">{t("hb.tabs.files")}</TabsTrigger>
           </TabsList>
         </div>
         <TabsContent value="items" className="mt-4">

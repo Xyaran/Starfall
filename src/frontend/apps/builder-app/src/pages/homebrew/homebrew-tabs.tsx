@@ -2,6 +2,7 @@
  * The Homebrew page's own makers: magic items (become Aurora items the builder and campaigns can use) and monsters
  * (stat blocks a campaign's encounters can add). Everyone can read them; making and changing them needs the admin.
  */
+import { useTranslation } from "react-i18next";
 import { PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -17,11 +18,18 @@ import { useHomebrewActions, useHomebrewItems, useHomebrewMonsters, type Homebre
 import { isAdmin } from "@/lib/player";
 import { ABILITY_KEYS, EMPTY_MONSTER, type HomebrewMonster } from "@/lib/rules/homebrew";
 import { cn } from "@/lib/utils";
+import { useGameTerms, useRarityName } from "@/i18n/game-terms";
 import { area, select } from "./form-styles";
 
 import { useUnits } from "@/components/units-provider";
 import { WeightInput } from "@/components/weight-input";
 const KINDS = ["Wondrous Item", "Weapon", "Armor", "Ring", "Potion", "Scroll", "Staff", "Wand", "Rod"];
+const KIND_KEYS = { "Wondrous Item": "wondrous", Weapon: "weapon", Armor: "armor", Ring: "ring", Potion: "potion", Scroll: "scroll", Staff: "staff", Wand: "wand", Rod: "rod" } as const;
+/** An item kind in the interface language (the data keeps the English name). */
+function useItemKind() {
+  const { t } = useTranslation();
+  return (kind: string) => (kind in KIND_KEYS ? t(`hb.kinds.${KIND_KEYS[kind as keyof typeof KIND_KEYS]}`) : kind);
+}
 const RARITIES = ["Common", "Uncommon", "Rare", "Very Rare", "Legendary", "Artifact"];
 
 export function Field({ label, hint, children, wide }: { label: string; hint?: string; children: ReactNode; wide?: boolean }) {
@@ -37,6 +45,9 @@ export function Field({ label, hint, children, wide }: { label: string; hint?: s
 const NEW_ITEM: HomebrewItem = { name: "", source: "Homebrew", kind: "Wondrous Item", rarity: "Uncommon", attunement: false, description: "" };
 
 export function HomebrewItems({ startNew }: { startNew?: boolean } = {}) {
+  const { t } = useTranslation();
+  const kindName = useItemKind();
+  const rarityName = useRarityName();
   const { data, isLoading } = useHomebrewItems();
   const { saveItem, deleteItem } = useHomebrewActions();
   // a tab mounts when it is shown: ?new=1 opens its form once
@@ -48,19 +59,18 @@ export function HomebrewItems({ startNew }: { startNew?: boolean } = {}) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <p className="min-w-0 flex-1 text-sm text-muted-foreground">
-          Items made here work like book items: players add them in the Equipment tab (with Homebrew ticked in their Sources), and a DM gives them from a
-          campaign that uses homebrew.
+          {t("hb.items.intro")}
         </p>
         {admin ? (
           <Button onClick={() => setEditing({ ...NEW_ITEM })}>
-            <PlusIcon /> New magic item
+            <PlusIcon /> {t("campaign.items.new")}
           </Button>
         ) : (
-          <span className="text-sm text-muted-foreground">Unlock admin (key button at the top) to make homebrew.</span>
+          <span className="text-sm text-muted-foreground">{t("hb.unlock")}</span>
         )}
       </div>
       {isLoading && <Spinner className="mx-auto my-8 size-6" />}
-      {!isLoading && items.length === 0 && <p className="celestial-empty text-sm text-muted-foreground">No homebrew items yet.</p>}
+      {!isLoading && items.length === 0 && <p className="celestial-empty text-sm text-muted-foreground">{t("hb.items.none")}</p>}
       {books.map((book) => (
         <section key={book} className="space-y-2">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{book}</h2>
@@ -71,27 +81,27 @@ export function HomebrewItems({ startNew }: { startNew?: boolean } = {}) {
                 <article key={i.id} className="rounded-lg border bg-background/60 p-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-medium">{i.name}</h3>
-                    <Badge variant="outline">{i.rarity}</Badge>
+                    <Badge variant="outline">{rarityName(i.rarity)}</Badge>
                     <span className="text-xs text-muted-foreground">
-                      {i.kind}
+                      {kindName(i.kind)}
                       {i.base ? ` (${i.base})` : ""}
-                      {i.damage ? ` · ${i.damage} damage` : ""}
-                      {i.attunement ? ` · requires attunement${i.attunementBy ? ` ${i.attunementBy}` : ""}` : ""}
-                      {i.charges ? ` · ${i.charges} charges` : ""}
+                      {i.damage ? ` · ${t("crCalc.damage", { n: i.damage })}` : ""}
+                      {i.attunement ? ` · ${t("builder.equipment.requiresAttunement")}${i.attunementBy ? ` ${i.attunementBy}` : ""}` : ""}
+                      {i.charges ? ` · ${t("hb.items.charges", { count: i.charges })}` : ""}
                     </span>
                     <span className="flex-1" />
                     {admin && (
                       <>
-                        <Button size="icon-sm" variant="ghost" aria-label={`Edit ${i.name}`} onClick={() => setEditing(i)}>
+                        <Button size="icon-sm" variant="ghost" aria-label={t("campaign.page.edit", { name: i.name })} onClick={() => setEditing(i)}>
                           <PencilIcon />
                         </Button>
                         <Button
                           size="icon-sm"
                           variant="ghost"
-                          aria-label={`Delete ${i.name}`}
+                          aria-label={t("campaign.delete", { name: i.name })}
                           onClick={() => {
-                            if (confirm(`Delete ${i.name}? Characters carrying it lose it.`))
-                              deleteItem.mutate(i.id!, { onError: (e) => toast.error("Could not delete it", { description: e.message }) });
+                            if (confirm(t("hb.items.deleteConfirm", { name: i.name })))
+                              deleteItem.mutate(i.id!, { onError: (e) => toast.error(t("hb.deleteFailed"), { description: e.message }) });
                           }}
                         >
                           <Trash2Icon />
@@ -113,10 +123,10 @@ export function HomebrewItems({ startNew }: { startNew?: boolean } = {}) {
           onSave={(item) =>
             saveItem.mutate(item, {
               onSuccess: () => {
-                toast.success(`${item.name} saved`);
+                toast.success(t("hb.saved", { name: item.name }));
                 setEditing(null);
               },
-              onError: (e) => toast.error("Could not save it", { description: e.message }),
+              onError: (e) => toast.error(t("hb.saveFailed"), { description: e.message }),
             })
           }
         />
@@ -126,6 +136,9 @@ export function HomebrewItems({ startNew }: { startNew?: boolean } = {}) {
 }
 
 function ItemDialog({ item, busy, onClose, onSave }: { item: HomebrewItem; busy: boolean; onClose: () => void; onSave: (i: HomebrewItem) => void }) {
+  const { t } = useTranslation();
+  const kindName = useItemKind();
+  const rarityName = useRarityName();
   const u = useUnits();
   const [f, setF] = useState<HomebrewItem>(item);
   const set = (patch: Partial<HomebrewItem>) => setF((x) => ({ ...x, ...patch }));
@@ -134,69 +147,73 @@ function ItemDialog({ item, busy, onClose, onSave }: { item: HomebrewItem; busy:
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{item.id ? `Edit ${item.name}` : "New magic item"}</DialogTitle>
-          <DialogDescription>It becomes an item like the books' ones, under the book name you give it.</DialogDescription>
+          <DialogTitle>{item.id ? t("campaign.page.edit", { name: item.name }) : t("campaign.items.new")}</DialogTitle>
+          <DialogDescription>{t("hb.items.dialog")}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Name">
+          <Field label={t("campaign.settings.name")}>
             <Input value={f.name} onChange={(e) => set({ name: e.target.value })} maxLength={100} autoFocus />
           </Field>
-          <Field label="Book" hint='Shows as its source, e.g. "Curse of Strahd (homebrew)"'>
+          <Field label={t("hb.items.book")} hint={t("hb.items.bookHint")}>
             <Input value={f.source ?? ""} onChange={(e) => set({ source: e.target.value })} maxLength={100} />
           </Field>
-          <Field label="Kind">
+          <Field label={t("campaign.dialog.kind")}>
             <select className={select} value={f.kind} onChange={(e) => set({ kind: e.target.value })}>
               {KINDS.map((k) => (
-                <option key={k}>{k}</option>
+                <option key={k} value={k}>
+                  {kindName(k)}
+                </option>
               ))}
             </select>
           </Field>
-          <Field label="Rarity">
+          <Field label={t("campaign.dialog.rarity")}>
             <select className={select} value={f.rarity} onChange={(e) => set({ rarity: e.target.value })}>
               {RARITIES.map((r) => (
-                <option key={r}>{r}</option>
+                <option key={r} value={r}>
+                  {rarityName(r)}
+                </option>
               ))}
             </select>
           </Field>
           {(f.kind === "Weapon" || f.kind === "Armor") && (
-            <Field label={f.kind === "Weapon" ? "Made from (weapon)" : "Made from (armor)"} hint={f.kind === "Weapon" ? "e.g. Rapier, Longsword, Dagger" : "e.g. Chain Shirt, Plate"} wide={f.kind === "Armor"}>
+            <Field label={f.kind === "Weapon" ? t("hb.items.fromWeapon") : t("hb.items.fromArmor")} hint={f.kind === "Weapon" ? t("hb.items.fromWeaponHint") : t("hb.items.fromArmorHint")} wide={f.kind === "Armor"}>
               <Input value={f.base ?? ""} onChange={(e) => set({ base: e.target.value })} maxLength={60} />
             </Field>
           )}
           {f.kind === "Weapon" && (
-            <Field label="Damage (optional)" hint="Only if it differs from the weapon it's made from, e.g. 1d6">
-              <Input value={f.damage ?? ""} onChange={(e) => set({ damage: e.target.value.replace(/[^\dd]/gi, "").toLowerCase() || null })} maxLength={6} placeholder="as the weapon" />
+            <Field label={t("hb.items.damage")} hint={t("hb.items.damageHint")}>
+              <Input value={f.damage ?? ""} onChange={(e) => set({ damage: e.target.value.replace(/[^\dd]/gi, "").toLowerCase() || null })} maxLength={6} placeholder={t("hb.items.asWeapon")} />
             </Field>
           )}
-          <Field label="Attunement">
+          <Field label={t("campaign.dialog.attunement")}>
             <select className={select} value={f.attunement ? "yes" : "no"} onChange={(e) => set({ attunement: e.target.value === "yes" })}>
-              <option value="no">Not needed</option>
-              <option value="yes">Requires attunement</option>
+              <option value="no">{t("hb.items.notNeeded")}</option>
+              <option value="yes">{t("hb.items.requires")}</option>
             </select>
           </Field>
           {f.attunement ? (
-            <Field label="Attunement by (optional)" hint='e.g. "by a paladin"'>
+            <Field label={t("hb.items.attunementBy")} hint={t("hb.items.attunementByHint")}>
               <Input value={f.attunementBy ?? ""} onChange={(e) => set({ attunementBy: e.target.value })} maxLength={60} />
             </Field>
           ) : (
             <span />
           )}
-          <Field label="Charges (optional)">
+          <Field label={t("hb.items.chargesField")}>
             <Input inputMode="numeric" value={f.charges ?? ""} onChange={(e) => set({ charges: num(e.target.value.replace(/\D/g, "")) })} />
           </Field>
-          <Field label={`Weight in ${u.weightUnit} (optional)`}>
+          <Field label={t("hb.items.weight", { unit: u.weightUnit })}>
             <WeightInput pounds={f.weight} onPounds={(weight) => set({ weight })} />
           </Field>
-          <Field label="What it does" hint="Plain text. Leave a blank line between paragraphs." wide>
+          <Field label={t("hb.items.whatItDoes")} hint={t("hb.items.whatItDoesHint")} wide>
             <textarea rows={8} className={area} value={f.description} onChange={(e) => set({ description: e.target.value })} maxLength={20000} />
           </Field>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {t("campaign.ui.cancel")}
           </Button>
           <Button disabled={busy || !f.name.trim()} onClick={() => onSave(f)}>
-            {busy && <Spinner />} Save
+            {busy && <Spinner />} {t("campaign.ui.save")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -205,6 +222,7 @@ function ItemDialog({ item, busy, onClose, onSave }: { item: HomebrewItem; busy:
 }
 
 export function HomebrewMonsters({ startNew }: { startNew?: boolean } = {}) {
+  const { t } = useTranslation();
   const { data, isLoading } = useHomebrewMonsters();
   const { saveMonster, deleteMonster } = useHomebrewActions();
   // a tab mounts when it is shown: ?new=1 opens its form once
@@ -215,32 +233,32 @@ export function HomebrewMonsters({ startNew }: { startNew?: boolean } = {}) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <p className="min-w-0 flex-1 text-sm text-muted-foreground">
-          Monsters made here can be added to a campaign's encounters (when the campaign uses homebrew), with their HP, AC and initiative filled in.
+          {t("hb.monsters.intro")}
         </p>
         {admin ? (
           <Button onClick={() => setEditing({ ...EMPTY_MONSTER, abilities: { ...EMPTY_MONSTER.abilities } })}>
-            <PlusIcon /> New monster
+            <PlusIcon /> {t("hb.monsters.new")}
           </Button>
         ) : (
-          <span className="text-sm text-muted-foreground">Unlock admin (key button at the top) to make homebrew.</span>
+          <span className="text-sm text-muted-foreground">{t("hb.unlock")}</span>
         )}
       </div>
       {isLoading && <Spinner className="mx-auto my-8 size-6" />}
-      {!isLoading && monsters.length === 0 && <p className="celestial-empty text-sm text-muted-foreground">No homebrew monsters yet.</p>}
+      {!isLoading && monsters.length === 0 && <p className="celestial-empty text-sm text-muted-foreground">{t("hb.monsters.none")}</p>}
       <div className="grid gap-3 md:grid-cols-2">
         {monsters.map((m) => (
           <article key={m.id} id={`monster-${m.id}`} className="scroll-mt-24 rounded-lg border bg-background/60 p-3 target:ring-2 target:ring-primary">
             {admin && (
               <div className="float-right flex gap-1">
-                <Button size="icon-sm" variant="ghost" aria-label={`Edit ${m.name}`} onClick={() => setEditing(m)}>
+                <Button size="icon-sm" variant="ghost" aria-label={t("campaign.page.edit", { name: m.name })} onClick={() => setEditing(m)}>
                   <PencilIcon />
                 </Button>
                 <Button
                   size="icon-sm"
                   variant="ghost"
-                  aria-label={`Delete ${m.name}`}
+                  aria-label={t("campaign.delete", { name: m.name })}
                   onClick={() => {
-                    if (confirm(`Delete ${m.name}?`)) deleteMonster.mutate(m.id!, { onError: (e) => toast.error("Could not delete it", { description: e.message }) });
+                    if (confirm(t("campaign.deleteConfirm", { name: m.name }))) deleteMonster.mutate(m.id!, { onError: (e) => toast.error(t("hb.deleteFailed"), { description: e.message }) });
                   }}
                 >
                   <Trash2Icon />
@@ -259,10 +277,10 @@ export function HomebrewMonsters({ startNew }: { startNew?: boolean } = {}) {
           onSave={(m) =>
             saveMonster.mutate(m, {
               onSuccess: () => {
-                toast.success(`${m.name} saved`);
+                toast.success(t("hb.saved", { name: m.name }));
                 setEditing(null);
               },
-              onError: (e) => toast.error("Could not save it", { description: e.message }),
+              onError: (e) => toast.error(t("hb.saveFailed"), { description: e.message }),
             })
           }
         />
@@ -272,6 +290,8 @@ export function HomebrewMonsters({ startNew }: { startNew?: boolean } = {}) {
 }
 
 function MonsterDialog({ monster, busy, onClose, onSave }: { monster: HomebrewMonster; busy: boolean; onClose: () => void; onSave: (m: HomebrewMonster) => void }) {
+  const { t } = useTranslation();
+  const { abilityAbbr } = useGameTerms();
   const u = useUnits();
   const [m, setM] = useState<HomebrewMonster>(monster);
   const set = (patch: Partial<HomebrewMonster>) => setM((x) => ({ ...x, ...patch }));
@@ -289,51 +309,51 @@ function MonsterDialog({ monster, busy, onClose, onSave }: { monster: HomebrewMo
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>{monster.id ? `Edit ${monster.name}` : "New monster"}</DialogTitle>
-          <DialogDescription>Write it like a book's stat block. Traits and actions: one per line, "Name. What it does."</DialogDescription>
+          <DialogTitle>{monster.id ? t("campaign.page.edit", { name: monster.name }) : t("hb.monsters.new")}</DialogTitle>
+          <DialogDescription>{t("hb.monsters.dialog")}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Name">
+          <Field label={t("campaign.settings.name")}>
             <Input value={m.name} onChange={(e) => set({ name: e.target.value })} maxLength={100} autoFocus />
           </Field>
-          {line("kind", "Size, type, alignment", "e.g. Medium fiend, neutral evil")}
-          <Field label="Armor class">
+          {line("kind", t("hb.monsters.kind"), t("hb.monsters.kindHint"))}
+          <Field label={t("terms.armorClass")}>
             <Input inputMode="numeric" value={m.ac} onChange={(e) => set({ ac: Number(e.target.value.replace(/\D/g, "")) || 0 })} />
           </Field>
-          {line("acNote", "AC from (optional)", "e.g. natural armor")}
-          <Field label="Hit points">
+          {line("acNote", t("hb.monsters.acNote"), t("hb.monsters.acNoteHint"))}
+          <Field label={t("terms.hitPoints")}>
             <Input inputMode="numeric" value={m.hp} onChange={(e) => set({ hp: Number(e.target.value.replace(/\D/g, "")) || 0 })} />
           </Field>
-          {line("hpFormula", "Hit dice (optional)", "e.g. 15d8 + 45")}
-          {line("speed", "Speed", `e.g. 30 ft., fly 60 ft.${u.units === "metric" ? " In feet: shown in metres." : ""}`)}
-          {line("cr", "Challenge rating", "e.g. 5 or 1/2; or work it out under the actions")}
+          {line("hpFormula", t("hb.monsters.hitDice"), t("hb.monsters.hitDiceHint"))}
+          {line("speed", t("terms.speed"), `${t("hb.monsters.speedHint")}${u.units === "metric" ? ` ${t("hb.monsters.inFeet")}` : ""}`)}
+          {line("cr", t("hb.monsters.cr"), t("hb.monsters.crHint"))}
           <div className="grid grid-cols-6 gap-2 sm:col-span-2">
             {ABILITY_KEYS.map((k) => (
-              <Field key={k} label={k.toUpperCase()}>
+              <Field key={k} label={abilityAbbr(k)}>
                 <Input inputMode="numeric" value={m.abilities[k]} onChange={(e) => set({ abilities: { ...m.abilities, [k]: Number(e.target.value.replace(/\D/g, "")) || 0 } })} className="text-center" />
               </Field>
             ))}
           </div>
-          {line("saves", "Saving throws (optional)", "e.g. Dex +5, Wis +3")}
-          {line("skills", "Skills (optional)", "e.g. Perception +5, Stealth +6")}
-          {line("defenses", "Resistances and immunities (optional)")}
-          {line("senses", "Senses (optional)", `e.g. darkvision 60 ft., passive Perception 15${u.units === "metric" ? " In feet: shown in metres." : ""}`)}
-          {line("languages", "Languages (optional)")}
+          {line("saves", t("hb.monsters.saves"), t("hb.monsters.savesHint"))}
+          {line("skills", t("hb.monsters.skills"), t("hb.monsters.skillsHint"))}
+          {line("defenses", t("hb.monsters.defenses"))}
+          {line("senses", t("hb.monsters.senses"), `${t("hb.monsters.sensesHint")}${u.units === "metric" ? ` ${t("hb.monsters.inFeet")}` : ""}`)}
+          {line("languages", t("hb.monsters.languages"))}
           <span />
-          {text("traits", "Traits", "One per line: Name. What it does.", 4)}
-          {text("actions", "Actions", "One per line: Name. What it does.", 5)}
-          {text("bonusActions", "Bonus actions (optional)")}
-          {text("reactions", "Reactions (optional)")}
-          {text("legendary", "Legendary actions (optional)")}
+          {text("traits", t("campaign.monster.sections.trait"), t("hb.monsters.onePerLine"), 4)}
+          {text("actions", t("campaign.monster.sections.action"), t("hb.monsters.onePerLine"), 5)}
+          {text("bonusActions", t("hb.monsters.bonusActions"))}
+          {text("reactions", t("hb.monsters.reactions"))}
+          {text("legendary", t("hb.monsters.legendary"))}
           <HomebrewCrCalculator monster={m} onUse={(cr) => set({ cr })} />
-          {text("notes", "Notes (optional)", "Tactics, lore, where it lives.")}
+          {text("notes", t("hb.monsters.notes"), t("hb.monsters.notesHint"))}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {t("campaign.ui.cancel")}
           </Button>
           <Button disabled={busy || !m.name.trim()} onClick={() => onSave(m)}>
-            {busy && <Spinner />} Save
+            {busy && <Spinner />} {t("campaign.ui.save")}
           </Button>
         </DialogFooter>
       </DialogContent>
