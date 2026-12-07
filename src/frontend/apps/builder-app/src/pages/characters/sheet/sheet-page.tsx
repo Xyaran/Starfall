@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useSheetData } from "@/lib/api/sheet";
 import { renderPdfPages } from "@/lib/pdf-view";
-import { useSheetLanguage } from "@/lib/sheet-language";
+import { characterSheetLanguage, useSheetLanguage } from "@/lib/sheet-language";
 
 /*
  * The character sheet: Aurora's own sheet templates filled in (lib/aurora-sheet), shown page by page exactly as
@@ -22,7 +22,9 @@ const PAGE_RATIO = "612 / 792";
 export function CharacterSheetPage() {
   const { id = "" } = useParams();
   const { data, isLoading, error } = useSheetData(id);
-  const [language] = useSheetLanguage();
+  const [sheetLanguage] = useSheetLanguage();
+  // a character with its own language gets its sheet in that language; the others follow the sheet setting
+  const language = characterSheetLanguage(data?.story) ?? sheetLanguage;
   // the sheet data is rebuilt on every render, so the PDF is made again only when its contents or language change
   const signature = data ? JSON.stringify([language, data]) : "";
   const [pdf, setPdf] = useState<{ signature: string; bytes?: Uint8Array; error?: string }>();

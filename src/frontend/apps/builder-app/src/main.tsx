@@ -2,6 +2,7 @@
 import "./lib/install";
 // the interface language and its texts (i18n/locales), before any component renders
 import "./i18n";
+import { watchCharacterLanguage } from "./i18n/character-language";
 import { Toaster } from "@/components/ui/sonner";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
@@ -126,6 +127,9 @@ const router = createBrowserRouter([
     children: [{ index: true, element: <CharacterDetailsPage /> }],
   },
 ]);
+
+// a character with its own language shows it on its pages
+watchCharacterLanguage(router, queryClient);
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

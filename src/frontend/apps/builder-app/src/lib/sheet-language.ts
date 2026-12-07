@@ -11,6 +11,12 @@ export const SHEET_LANGUAGE_STORAGE_KEY = "starfall-sheet-language";
 // this tab's own changes (a "storage" event only reaches the other tabs)
 const CHANGED = "starfall-sheet-language-changed";
 
+/** the sheet language of a character that has its own interface language (i18n/character-language), else null */
+export function characterSheetLanguage(story: Record<string, string> | undefined): SheetLanguage | null {
+  const language = story?.interfaceLanguage;
+  return language === "fr" || language === "en" ? language : null;
+}
+
 export function normalizeSheetLanguage(value: string | null | undefined): SheetLanguage {
   return value === "fr" ? "fr" : "en";
 }

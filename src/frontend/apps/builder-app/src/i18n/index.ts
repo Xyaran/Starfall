@@ -4,21 +4,28 @@
  *
  * - English is the source language: every key exists in locales/en first, and any key a translation lacks is shown
  *   in English instead (fallbackLng), so a half-translated page still works.
- * - APP_LANGUAGE picks the language shown. Starfall shows French for now; a language switcher (saved per browser,
- *   like the theme) comes when a second language is wanted.
- * - Adding a language: copy locales/en to locales/<code>, translate it, add it to LANGUAGES and RESOURCES.
+ * - The language shown is the app language (chosen on the home page and in the settings, saved per browser;
+ *   French until someone picks another), unless the page belongs to a character that has its own language:
+ *   then the character's wins (character-language.ts).
+ * - Adding a language: copy locales/en to locales/<code>, translate it, add it to LANGUAGES, LANGUAGE_NAMES and
+ *   RESOURCES.
  *
  * Rules content (spells, classes, items) comes from the server and is not translated here.
  */
 import i18n from "i18next";
+import { useSyncExternalStore } from "react";
 import { initReactI18next } from "react-i18next";
 import enCommon from "./locales/en/common.json";
 import frCommon from "./locales/fr/common.json";
 
-export const LANGUAGES = ["en", "fr"] as const;
+export const LANGUAGES = ["fr", "en"] as const;
 export type Language = (typeof LANGUAGES)[number];
+/** each language by its own name, so anyone finds theirs whatever language is shown */
+export const LANGUAGE_NAMES: Record<Language, string> = { fr: "Français", en: "English" };
 export const SOURCE_LANGUAGE: Language = "en";
-export const APP_LANGUAGE: Language = "fr";
+/** the app language until someone picks one */
+export const DEFAULT_LANGUAGE: Language = "fr";
+export const LANGUAGE_STORAGE_KEY = "starfall-language";
 
 export const DEFAULT_NS = "common";
 export const RESOURCES = {
@@ -26,9 +33,32 @@ export const RESOURCES = {
   fr: { common: frCommon },
 } as const;
 
+export function normalizeLanguage(value: string | null | undefined): Language | null {
+  return LANGUAGES.find((l) => l === value) ?? null;
+}
+
+function readSaved(): Language {
+  try {
+    return normalizeLanguage(localStorage.getItem(LANGUAGE_STORAGE_KEY)) ?? DEFAULT_LANGUAGE;
+  } catch {
+    return DEFAULT_LANGUAGE;
+  }
+}
+
+let appLanguage = readSaved();
+let characterLanguage: Language | null = null;
+const listeners = new Set<() => void>();
+
+/** shows the character's language on its pages, else the app language */
+function apply() {
+  const shown = characterLanguage ?? appLanguage;
+  if (i18n.language !== shown) i18n.changeLanguage(shown);
+  listeners.forEach((listener) => listener());
+}
+
 i18n.use(initReactI18next).init({
   resources: RESOURCES,
-  lng: APP_LANGUAGE,
+  lng: appLanguage,
   fallbackLng: SOURCE_LANGUAGE,
   supportedLngs: LANGUAGES,
   ns: Object.keys(RESOURCES.en),
@@ -37,6 +67,42 @@ i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
   returnNull: false,
 });
+
+/** the app language: saved for this browser, shown everywhere except on a character with its own language */
+export function setAppLanguage(language: Language) {
+  appLanguage = language;
+  try {
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+  } catch {
+    /* still applies for this visit when storage is unavailable */
+  }
+  apply();
+}
+
+/** the language of the character whose page is open (null: none, or it follows the app) */
+export function setCharacterLanguage(language: Language | null) {
+  characterLanguage = language;
+  apply();
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/** the app language and its setter, for the language pickers */
+export function useAppLanguage(): [Language, (language: Language) => void] {
+  return [useSyncExternalStore(subscribe, () => appLanguage), setAppLanguage];
+}
+
+if (typeof window !== "undefined") {
+  // another tab picked a language
+  window.addEventListener("storage", (event) => {
+    if (event.key !== LANGUAGE_STORAGE_KEY) return;
+    appLanguage = normalizeLanguage(event.newValue) ?? DEFAULT_LANGUAGE;
+    apply();
+  });
+}
 
 // screen readers, spell checking and hyphenation follow the language shown
 if (typeof document !== "undefined") {

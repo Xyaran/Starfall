@@ -35,6 +35,7 @@ import { usePlayer } from "@/lib/player";
 import { firstImage, usePictureDrop, usePortraitUpload } from "@/lib/picture-drop";
 import { SourcesPicker } from "@/components/sources-picker";
 import { StoryTab } from "./story-tab";
+import { CharacterLanguagePicker } from "@/i18n/character-language-picker";
 import { AbilitiesTab } from "./abilities-tab";
 import { EquipmentTab } from "./equipment-tab";
 import { SpellChoice } from "./spell-choice";
@@ -350,6 +351,9 @@ function BuilderHeader({ characterId, choices, pending, guided }: { characterId:
               </Button>
             )}
           </p>
+          <div className="mt-1">
+            <CharacterLanguagePicker characterId={characterId} />
+          </div>
         </div>
         </div>
 

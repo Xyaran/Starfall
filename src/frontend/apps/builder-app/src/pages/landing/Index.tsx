@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui/badge";
+import { AppLanguagePicker } from "@/i18n/language-picker";
 import { Link } from "react-router-dom";
 import { BookOpenIcon, ChevronRightIcon, SwordsIcon, UsersIcon } from "lucide-react";
 import { HourlyBackdrop } from "@/components/hourly-backdrop";
@@ -155,6 +156,7 @@ export function LandingPage2() {
         <div className="max-w-2xl text-center sm:text-left">
           <p className="fantasy-eyebrow justify-center sm:justify-start" data-rule>Your table's companion</p>
           <p className="mt-3 text-base text-muted-foreground sm:text-lg">Build characters, run campaigns, look anything up and play out every turn of a fight, all in one place.</p>
+          <AppLanguagePicker className="mt-4 justify-center sm:justify-start" />
         </div>
       </header>
 

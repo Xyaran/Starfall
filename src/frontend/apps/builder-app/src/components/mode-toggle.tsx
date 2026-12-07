@@ -8,6 +8,7 @@ import { UNITS } from "@/lib/units";
 import { SHEET_LANGUAGES, useSheetLanguage } from "@/lib/sheet-language";
 import { InstallSteps } from "@/components/install-starfall";
 import { useInstall } from "@/lib/install";
+import { AppLanguagePicker } from "@/i18n/language-picker";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
@@ -36,7 +37,12 @@ export function ModeToggle() {
           <DialogTitle>{t("settings.title")}</DialogTitle>
           <DialogDescription>{t("settings.description")}</DialogDescription>
         </DialogHeader>
-        <div className="grid gap-3" role="group" aria-label={t("settings.themePreview")}>
+        <div className="grid gap-2">
+          <h3 className="text-sm font-semibold">{t("language.app")}</h3>
+          <AppLanguagePicker />
+          <p className="text-xs text-muted-foreground">{t("language.note")}</p>
+        </div>
+        <div className="grid gap-3 border-t pt-4" role="group" aria-label={t("settings.themePreview")}>
           {THEMES.map((theme) => (
             <button
               type="button"

@@ -48,10 +48,17 @@
       "englishHint": "feuille d’Aurora",
       "french": "Français",
       "frenchHint": "règles 2014",
-      "note": "Les libellés de la feuille imprimée. Les noms, aptitudes et sorts restent tels qu’ils sont écrits."
+      "note": "Les libellés de la feuille imprimée. Un personnage qui a sa propre langue a sa feuille dans cette langue. Les noms, aptitudes et sorts restent tels qu’ils sont écrits."
     },
     "install": "Installer Starfall comme une application",
     "cancel": "Annuler",
     "saveTheme": "Enregistrer le thème"
+  },
+  "language": {
+    "app": "Langue",
+    "character": "Langue",
+    "followApp": "Celle de l’application",
+    "saveFailed": "Impossible d’enregistrer la langue",
+    "note": "La langue de l’interface, pour ce navigateur. Un personnage peut avoir la sienne, choisie dans l’éditeur du personnage."
   }
 }
