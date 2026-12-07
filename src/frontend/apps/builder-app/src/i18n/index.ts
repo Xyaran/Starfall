@@ -4,7 +4,7 @@
  *
  * - English is the source language: every key exists in locales/en first, and any key a translation lacks is shown
  *   in English instead (fallbackLng), so a half-translated page still works.
- * - The language shown is the app language (chosen on the home page and in the settings, saved per browser;
+ * - The language shown is the app language (chosen in the top bar's language menu, saved per browser;
  *   French until someone picks another), unless the page belongs to a character that has its own language:
  *   then the character's wins (character-language.ts).
  * - Adding a language: copy locales/en to locales/<code>, translate it, add it to LANGUAGES, LANGUAGE_NAMES and

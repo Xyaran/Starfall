@@ -1,27 +1,39 @@
-import { LanguagesIcon } from "lucide-react";
+import { CheckIcon, LanguagesIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { LANGUAGES, LANGUAGE_NAMES, useAppLanguage } from "./index";
 
-/** The app language, as a row of buttons (each language by its own name); saved for this browser. */
-export function AppLanguagePicker({ className }: { className?: string }) {
+/** The app language, as a drop-down in the top bar (each language by its own name); saved for this browser. */
+export function AppLanguageMenu({ className }: { className?: string }) {
   const { t } = useTranslation();
   const [language, setLanguage] = useAppLanguage();
+  const label = `${t("language.app")} : ${LANGUAGE_NAMES[language]}`;
   return (
-    <div role="group" aria-label={t("language.app")} className={cn("flex flex-wrap items-center gap-1.5", className)}>
-      <LanguagesIcon aria-hidden className="size-4 text-muted-foreground" />
-      {LANGUAGES.map((l) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
         <button
-          key={l}
           type="button"
-          lang={l}
-          aria-pressed={language === l}
-          onClick={() => setLanguage(l)}
-          className="rounded-md border px-2.5 py-1 text-sm hover:bg-muted aria-pressed:border-[var(--ornament)] aria-pressed:bg-muted aria-pressed:font-semibold"
+          title={label}
+          aria-label={label}
+          className={cn("flex items-center gap-1.5 rounded-md border p-2 text-xs hover:bg-muted sm:px-2 sm:py-1", className)}
         >
-          {LANGUAGE_NAMES[l]}
+          <LanguagesIcon aria-hidden className="size-4 sm:size-3.5" />
+          <span className="hidden uppercase sm:inline">{language}</span>
         </button>
-      ))}
-    </div>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-48">
+        <DropdownMenuLabel>{t("language.app")}</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        {LANGUAGES.map((l) => (
+          <DropdownMenuItem key={l} lang={l} onSelect={() => setLanguage(l)} className="justify-between">
+            {LANGUAGE_NAMES[l]}
+            {language === l && <CheckIcon aria-hidden className="size-4" />}
+          </DropdownMenuItem>
+        ))}
+        <DropdownMenuSeparator />
+        <p className="max-w-64 px-2 py-1.5 text-xs text-muted-foreground">{t("language.note")}</p>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

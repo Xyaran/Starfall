@@ -15,6 +15,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { InstallStarfallDialog } from "@/components/install-starfall";
 import { useInstall } from "@/lib/install";
+import { AppLanguageMenu } from "@/i18n/language-picker";
 
 export function LandingBackground() {
   return (
@@ -124,6 +125,7 @@ export function MainNavigation() {
           {/* phones: the same places as icons */}
           <MobileNavigation />
           <PlayerChip />
+          <AppLanguageMenu />
           <AdminButton />
           <div className="flex items-center justify-end gap-2">
             <ModeToggle />
