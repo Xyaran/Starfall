@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LANGUAGES, RESOURCES, SOURCE_LANGUAGE } from "./index";
+import i18n, { LANGUAGES, RESOURCES, SOURCE_LANGUAGE } from "./index";
 
 /** every key of a catalogue, as "nav.characters" */
 function keys(value: unknown, prefix = ""): string[] {
@@ -38,5 +38,45 @@ describe.each(LANGUAGES.filter((l) => l !== SOURCE_LANGUAGE))("the %s catalogues
       const original = english.get(k) ?? english.get(`${base(k)}_other`) ?? english.get(base(k)) ?? "";
       expect(placeholders(text), `${ns}:${k}`).toEqual(placeholders(original));
     }
+  });
+});
+
+/** a key that holds the data's own names (looked up by code) or a term itself: written out, never a reference */
+const OWN_TEXT = /^(abilities|skills|conditions|rarities|coins|coinAbbr|schools|terms)\./;
+/** wordings that must not come back in French: the site says it another way */
+const FRENCH_VARIANTS: [RegExp, string][] = [
+  [/contenu maison/i, "« Homebrew », comme le menu"],
+  [/jets? de protection/i, "« jet de sauvegarde »"],
+  [/points? de coups?/i, "« points de vie »"],
+  [/classe d[’']Armure/, "« classe d’armure »"],
+  [/'/, "l’apostrophe typographique ’"],
+];
+
+describe.each(LANGUAGES)("the %s recurring terms", (language) => {
+  const catalogue = (RESOURCES[language] as Record<string, Record<string, unknown>>).common;
+  const terms = catalogue.terms as Record<string, string>;
+  const all = keys(catalogue).map((k) => [k, lookup(catalogue, k)] as const);
+
+  it("point only at terms that exist", () => {
+    const broken = all.flatMap(([k, text]) => [...text.matchAll(/\$t\(terms\.(\w+)\)/g)].filter((m) => !(m[1] in terms)).map(() => k));
+    expect(broken).toEqual([]);
+  });
+
+  it("are written once: a text equal to a term points at it", () => {
+    const texts = new Set(Object.values(terms));
+    expect(all.filter(([k, text]) => !OWN_TEXT.test(k) && texts.has(text)).map(([k]) => k)).toEqual([]);
+  });
+
+  if (language === "fr") {
+    it.each(FRENCH_VARIANTS)("never say %s (use %s)", (pattern) => {
+      expect(all.filter(([, text]) => !text.startsWith("$t(") && pattern.test(text)).map(([k]) => k)).toEqual([]);
+    });
+  }
+});
+
+describe("a reference to a term", () => {
+  it("shows the term's text", () => {
+    expect(i18n.t("vitals.ac", { lng: "fr" })).toBe("Classe d’armure");
+    expect(i18n.t("nav.homebrew", { lng: "en" })).toBe("Homebrew");
   });
 });

@@ -5,12 +5,12 @@
     "openNavigation": "Open navigation",
     "menu": "Menu",
     "install": "Install Starfall",
-    "characters": "Characters",
-    "campaigns": "Campaigns",
+    "characters": "$t(terms.characters)",
+    "campaigns": "$t(terms.campaigns)",
     "battle": "Battle",
     "lore": "Lore",
     "compendium": "Compendium",
-    "homebrew": "Homebrew",
+    "homebrew": "$t(terms.homebrew)",
     "content": "Content"
   },
   "player": {
@@ -144,7 +144,7 @@
         "hint": "Deities the Aurora files lack"
       },
       "homebrew": {
-        "title": "Homebrew",
+        "title": "$t(terms.homebrew)",
         "hint": "Your group's own content (Homebrew page)"
       },
       "pull-requests": {
@@ -164,15 +164,15 @@
         "hint": "Which rules does your table play? Ask your DM. Not sure? Pick “Both, mixed”: everything works together. Leave the books below as they are."
       },
       "class": {
-        "title": "Class",
+        "title": "$t(terms.class)",
         "hint": "Your class is what your character is good at: fighting, magic, sneaking, healing. Open the list and point at a class to read about it. Some classes then ask for more picks, such as skills."
       },
       "species": {
-        "title": "Species",
+        "title": "$t(terms.species)",
         "hint": "Your species (race in the older books) gives you a few traits: darkvision, a speed, a resistance. Pick the one you like the look of."
       },
       "background": {
-        "title": "Background",
+        "title": "$t(terms.background)",
         "hint": "Your background is what you did before adventuring. It gives skills and, in the 2024 rules, your ability score increases and an origin feat. Alignment and a god are optional."
       },
       "abilities": {
@@ -180,11 +180,11 @@
         "hint": "Strength, Dexterity, Constitution, Intelligence, Wisdom and Charisma. Put your best scores in what your class uses most (its description says which)."
       },
       "equipment": {
-        "title": "Equipment",
+        "title": "$t(terms.equipment)",
         "hint": "What the books say you start with, from your class and your background. Choose an option in each group, then add it to your equipment."
       },
       "spells": {
-        "title": "Spells",
+        "title": "$t(terms.spells)",
         "hint": "Choose your cantrips and spells here: your class's, and any your species, background or feats give. Open a list and point at a spell (or tap ⓘ) to read what it does. No spells? Just go on."
       },
       "done": {
@@ -245,7 +245,7 @@
         "description": "Craft and chronicle your adventurers with every Aurora book, 2014 and 2024 rules side by side."
       },
       "battle": {
-        "title": "Battle Action Simulator",
+        "title": "$t(terms.battleSimulator)",
         "description": "Pick a character and see everything it can do this turn, with real numbers."
       },
       "campaigns": {
@@ -257,7 +257,7 @@
         "description": "Spells, items, monsters and every book, searchable and linked together."
       },
       "homebrew": {
-        "title": "Homebrew",
+        "title": "$t(terms.homebrew)",
         "description": "Make monsters, magic items, classes, subclasses and spells for your table."
       },
       "encounters": {
@@ -267,7 +267,7 @@
     },
     "support": {
       "characters": {
-        "title": "Characters",
+        "title": "$t(terms.characters)",
         "text": "Every Aurora book and Aurora Legacy's newest content; the sheet prints exactly like Aurora's."
       },
       "table": {
@@ -319,8 +319,8 @@
       "failed": "Could not do it",
       "joined": "Joined the campaign",
       "left": "Left the campaign",
-      "button": "Campaigns",
-      "title": "Campaigns",
+      "button": "$t(terms.campaigns)",
+      "title": "$t(terms.campaigns)",
       "description": "Add this character to your DM's campaign, so it shows in the party and can be given items and gold.",
       "in": "In",
       "leave": "Leave",
@@ -336,12 +336,12 @@
     "proficiencies": {
       "title": "Proficiencies & Languages",
       "groups": {
-        "savingThrows": "Saving throws",
-        "skills": "Skills",
+        "savingThrows": "$t(terms.savingThrows)",
+        "skills": "$t(terms.skills)",
         "armor": "Armor",
         "weapons": "Weapons",
         "tools": "Tools",
-        "languages": "Languages",
+        "languages": "$t(terms.languages)",
         "other": "Other"
       },
       "none": "None",
@@ -360,7 +360,7 @@
       "giveTo": "Give to",
       "howMany": "How many (of {{count}})",
       "andCoins": "And coins (optional)",
-      "coins": "Coins",
+      "coins": "$t(terms.coins)",
       "coinToGive": "{{coin}} to give",
       "has": "has {{count}}",
       "tooMany": "That's more than there is in the purse.",
@@ -418,8 +418,8 @@
     "start": {
       "pickFirst": "Pick a class and a background first (the earlier steps): they decide what you start with.",
       "noCompendium": "The Compendium isn't set up on this site, so the books' starting equipment can't be shown. Add your gear in the Equipment tab.",
-      "class": "Class",
-      "background": "Background",
+      "class": "$t(terms.class)",
+      "background": "$t(terms.background)",
       "backgroundTitle": "{{name}} (background)",
       "confirmMore_one": "This character already has {{count}} item. Add the starting equipment as well?",
       "confirmMore_other": "This character already has {{count}} items. Add the starting equipment as well?",
@@ -460,7 +460,7 @@
           "placeholder": "Thunder Gauntlets"
         },
         "range": {
-          "label": "Range",
+          "label": "$t(terms.range)",
           "placeholder": "5 ft"
         },
         "toHit": {
@@ -468,11 +468,11 @@
           "placeholder": "+6 vs AC or DC 15 Dex"
         },
         "damage": {
-          "label": "Damage",
+          "label": "$t(terms.damage)",
           "placeholder": "1d8+3 thunder"
         },
         "ability": {
-          "label": "Ability",
+          "label": "$t(terms.ability)",
           "placeholder": "Intelligence"
         }
       },
@@ -552,7 +552,7 @@
       "saveFailed": "Could not save",
       "loadFailed": "Could not load spellcasting. Reload the page to try again.",
       "none": "No spellcasting. Spells from a class, species, feat or magic item show up here.",
-      "slots": "Spell slots",
+      "slots": "$t(terms.spellSlots)",
       "shared": "shared by your classes (multiclass caster level {{level}})",
       "pactBack": "Pact magic slots come back",
       "restorePact": "Restore pact slots",
@@ -579,17 +579,17 @@
       "total": "Total",
       "classLevel": "{{className}} {{level}}",
       "levelN": "level {{level}}",
-      "ability": "Ability",
+      "ability": "$t(terms.ability)",
       "attack": "Spell attack",
       "attackBonus": "Spell attack bonus",
-      "proficiency": "Proficiency bonus",
+      "proficiency": "$t(terms.proficiencyBonus)",
       "items": "Items and features",
       "saveDc": "Save DC",
       "saveDcTitle": "Spell save DC",
       "base": "Base",
       "inSpellbook": "In spellbook",
       "known": "Known spells",
-      "cantrips": "Cantrips",
+      "cantrips": "$t(terms.cantrips)",
       "edition": "{{edition}} rules",
       "prepared": "Prepared",
       "preparedStatus": "{{count}} / {{max}} prepared · {{remaining}} remaining",
@@ -623,7 +623,7 @@
       "added": "{{name}} added",
       "itemChoices": "Choices your items bring",
       "itemChoicesHint": "Pick what an item does (the spell it holds, the option it grants). These also show in the Build tab.",
-      "ac": "Armor class",
+      "ac": "$t(terms.armorClass)",
       "acHow": "How it adds up",
       "stealth": "Disadvantage on Stealth checks in this armor.",
       "carrying": "Carrying",
@@ -687,7 +687,7 @@
       "notesPlaceholder": "Notes about this item",
       "whichArmor": "Which armor is it?",
       "whichWeapon": "Which weapon is it?",
-      "coins": "Coins",
+      "coins": "$t(terms.coins)",
       "worth": "worth {{gp}} gp",
       "giveCoins": "Give coins…"
     },
@@ -699,14 +699,14 @@
       "emptyHintInfo": "Open a list and point at an option to read about it here, or use the ⓘ button next to a pick.",
       "tabs": {
         "build": "Build",
-        "abilities": "Abilities",
+        "abilities": "$t(terms.abilities)",
         "magic": "Magic",
-        "equipment": "Equipment",
+        "equipment": "$t(terms.equipment)",
         "story": "Story",
         "sources": "Sources"
       },
       "stepByStep": "Step by step",
-      "spells": "Spells",
+      "spells": "$t(terms.spells)",
       "spellsOpen": "{{count}} to choose: on the Magic tab",
       "spellsDone": "all chosen: see or change them on the Magic tab",
       "magicTab": "Magic tab",
@@ -718,7 +718,7 @@
       "nameLabel": "Character name",
       "saveName": "Save the name",
       "cancelRename": "Cancel renaming",
-      "characters": "Characters",
+      "characters": "$t(terms.characters)",
       "getStarted": "Pick a class, species and background to get started.",
       "player": "Player: {{name}}",
       "noPlayer": "No player",
@@ -745,12 +745,12 @@
       "choicesLeft_other": "{{count}} choices still to make",
       "showNext": "Show me the next one",
       "sections": {
-        "class": "Class",
-        "species": "Species",
-        "background": "Background",
+        "class": "$t(terms.class)",
+        "species": "$t(terms.species)",
+        "background": "$t(terms.background)",
         "alignment": "Alignment",
         "deity": "Deity",
-        "equipment": "Equipment"
+        "equipment": "$t(terms.equipment)"
       },
       "toChooseN": "{{count}} to choose",
       "optional": "optional",
@@ -820,21 +820,21 @@
     "transmutation": "Transmutation"
   },
   "spells": {
-    "cantrip": "Cantrip",
+    "cantrip": "$t(terms.cantrip)",
     "level": "{{ord}} level",
     "spell": "Spell",
-    "concentration": "Concentration",
-    "ritual": "Ritual",
+    "concentration": "$t(terms.concentration)",
+    "ritual": "$t(terms.ritual)",
     "details": "Spell details",
     "detailsFor": " for {{name}}",
-    "components": "Components",
-    "duration": "Duration",
+    "components": "$t(terms.components)",
+    "duration": "$t(terms.duration)",
     "lists": "Spell lists",
     "search": "Search {{label}}",
     "namePlaceholder": "Spell name…",
     "spellLevel": "Spell level",
     "allLevels": "All levels",
-    "cantrips": "Cantrips",
+    "cantrips": "$t(terms.cantrips)",
     "school": "School",
     "allSchools": "All schools",
     "source": "Source",
@@ -882,8 +882,8 @@
     "pdf": "Aurora PDF",
     "sectionsNav": "Sheet sections",
     "nav": {
-      "abilities": "Abilities",
-      "skills": "Skills",
+      "abilities": "$t(terms.abilities)",
+      "skills": "$t(terms.skills)",
       "attacks": "Attacks",
       "spellcasting": "Spellcasting",
       "inventory": "Inventory",
@@ -906,14 +906,14 @@
     "concentration": "Check concentration",
     "concentrationHint": "Use the battle simulator to resolve the concentration save.",
     "whyValues": "Why these values:",
-    "ac": "Armor class",
+    "ac": "$t(terms.armorClass)",
     "maxHp": "Hit point maximum",
-    "speed": "Speed",
+    "speed": "$t(terms.speed)",
     "walkSpeed": "Walking speed",
     "activeEffects": "Active effects: {{list}}.",
     "manageInBattle": "Manage in battle",
-    "profBonus": "Proficiency bonus",
-    "initiative": "Initiative",
+    "profBonus": "$t(terms.proficiencyBonus)",
+    "initiative": "$t(terms.initiative)",
     "modifier": "{{name}} modifier",
     "score": "Score {{score}}",
     "proficient": "Proficient",
@@ -923,7 +923,7 @@
       "proficient": "proficient",
       "expertise": "expertise"
     },
-    "passivePerception": "Passive Perception",
+    "passivePerception": "$t(terms.passivePerception)",
     "normalVision": "Normal vision",
     "languages": "Languages: {{list}}",
     "noneSelected": "None selected",
@@ -937,7 +937,7 @@
     "simulatorFor": "for rolls, conditions, targets and action economy.",
     "spellAttack": "spell attack",
     "spellAttackOf": "{{name}} spell attack",
-    "saveDc": "save DC",
+    "saveDc": "$t(terms.saveDc)",
     "saveDcOf": "{{name}} spell save DC",
     "armorProf": "Armor: {{list}}",
     "weaponsProf": "Weapons: {{list}}",
@@ -948,8 +948,8 @@
       "immunities": "Immunities",
       "vulnerabilities": "Vulnerabilities"
     },
-    "shortRest": "Short rest",
-    "longRest": "Long rest",
+    "shortRest": "$t(terms.shortRest)",
+    "longRest": "$t(terms.longRest)",
     "dawn": "Dawn",
     "restNote": "Rest controls use the simulator's existing rules, including multiclass hit dice.",
     "remaining": "{{left}} / {{max}} remaining",
@@ -967,21 +967,21 @@
     "useInBattle": "Use features and resources in battle"
   },
   "vitals": {
-    "hp": "Hit points",
+    "hp": "$t(terms.hitPoints)",
     "temporary": "+{{n}} temporary",
     "amount": "Amount",
-    "damage": "Damage",
+    "damage": "$t(terms.damage)",
     "heal": "Heal",
     "tempHp": "Temp HP",
     "hitDiceLeft": "Hit dice {{left}} of {{total}} left · damage takes temporary hit points first",
-    "ac": "Armor class",
-    "initiative": "Initiative",
-    "speed": "Speed",
+    "ac": "$t(terms.armorClass)",
+    "initiative": "$t(terms.initiative)",
+    "speed": "$t(terms.speed)",
     "fly": "fly {{n}}",
     "climb": "climb {{n}}",
     "swim": "swim {{n}}",
     "proficiency": "Proficiency",
-    "passive": "Passive Perception",
+    "passive": "$t(terms.passivePerception)",
     "spellDc": "Spell save DC",
     "toHit": "{{bonus}} to hit · {{ability}}",
     "attacksPerAction": "Attacks per action",
@@ -1079,7 +1079,7 @@
     "comesBack": "Comes back: {{list}}.",
     "nothingDawn": "nothing that comes back at dawn is spent",
     "newDay": "A new day",
-    "short": "Short rest",
+    "short": "$t(terms.shortRest)",
     "shortText": "At least an hour of rest. Spend hit dice to heal: each heals its roll {{sign}} {{con}} (Constitution).",
     "youHaveMulti": "You have {{list}} left.",
     "and": " and ",
@@ -1095,7 +1095,7 @@
     "rest": "Rest",
     "restWithRoll": "Rest with the roll",
     "restAverage": "Rest (average {{n}})",
-    "long": "Long rest",
+    "long": "$t(terms.longRest)",
     "longText": "At least 8 hours, sleeping for most of it.",
     "allHp": "All hit points back; temporary hit points end.",
     "allSlots": "All spell slots back.",
@@ -1194,7 +1194,7 @@
     },
     "header": {
       "all": "All characters",
-      "title": "Battle Action Simulator",
+      "title": "$t(terms.battleSimulator)",
       "rules": "{{edition}} rules",
       "attacks_one": "{{count}} attack per Attack action",
       "attacks_other": "{{count}} attacks per Attack action",
@@ -1245,14 +1245,14 @@
       "damage": "{{beams}}{{roll}} ({{avg}} on average)",
       "heals": "heals {{roll}} ({{avg}} on average)",
       "temp": "{{roll}} temporary hit points",
-      "cantrip": "Cantrip",
+      "cantrip": "$t(terms.cantrip)",
       "level": "Level {{level}}",
-      "concentration": "Concentration",
-      "ritual": "Ritual",
+      "concentration": "$t(terms.concentration)",
+      "ritual": "$t(terms.ritual)",
       "time": "Casting time",
-      "range": "Range",
-      "duration": "Duration",
-      "components": "Components",
+      "range": "$t(terms.range)",
+      "duration": "$t(terms.duration)",
+      "components": "$t(terms.components)",
       "inFight": "In a fight: {{list}}",
       "fromMechanics": "From the spell's mechanics.",
       "fromText": "Read from the spell's text."
@@ -1278,7 +1278,7 @@
       "special": "Has a rule of its own: see its description."
     },
     "tabs": {
-      "spells": "Spells",
+      "spells": "$t(terms.spells)",
       "resources": "Resources",
       "items": "Items",
       "companions": "Familiars & companions",
@@ -1319,7 +1319,7 @@
     "weaponCard": {
       "heldNow": "held now",
       "toHit": "To hit",
-      "damage": "Damage",
+      "damage": "$t(terms.damage)",
       "avg": "{{n}} avg",
       "critical": "Critical",
       "vsAc": "vs AC {{ac}}",
@@ -1343,7 +1343,7 @@
       "howMuch": "How much {{name}} spends"
     },
     "slots": {
-      "title": "Spell slots",
+      "title": "$t(terms.spellSlots)",
       "level": "{{level}} level",
       "spend": "Spend a {{level}}-level slot",
       "getBack": "Get back a {{level}}-level slot",
@@ -1354,7 +1354,7 @@
     },
     "spells": {
       "notPrepared": "Not prepared ({{n}}): prepare them above, or cast one anyway",
-      "cantrips": "Cantrips",
+      "cantrips": "$t(terms.cantrips)",
       "fromItems": "From magic items (their charges)",
       "notPreparedShort": "Not prepared.",
       "castAnyway": "Forgot to prepare it? Cast anyway",
@@ -1397,7 +1397,7 @@
       "knockedProne": "Only if a feature knocks it prone."
     },
     "roll": {
-      "advantage": "Advantage",
+      "advantage": "$t(terms.advantage)",
       "disadvantage": "Disadvantage",
       "normalRoll": "Normal roll",
       "for": "for: {{list}}",
@@ -1418,11 +1418,11 @@
       "theirTurn": "{{name}}'s turn",
       "order": "order of play",
       "someoneElse": "Someone else (describe below)",
-      "ac": "AC",
+      "ac": "$t(terms.ac)",
       "targetAc": "Target AC",
       "within5": "within 5 ft of you (for ranged attacks)",
       "yourOwn": "Your own:",
-      "attackRolls": "Attack rolls",
+      "attackRolls": "$t(terms.attackRolls)",
       "markedBy": "marked by {{name}}",
       "melee": "Melee:",
       "ranged": "Ranged:",
@@ -1543,21 +1543,21 @@
         "eachUseCosts": "Each use costs",
         "maxFollows": "Maximum follows",
         "uses": "Uses",
-        "ability": "Ability",
-        "class": "Class",
+        "ability": "$t(terms.ability)",
+        "class": "$t(terms.class)",
         "times": "Times",
         "plus": "Plus",
         "atLeast": "At least",
         "comesBackOn": "Comes back on",
-        "armorClass": "Armor class",
+        "armorClass": "$t(terms.armorClass)",
         "speedFt": "Speed (ft)",
-        "attackRolls": "Attack rolls",
+        "attackRolls": "$t(terms.attackRolls)",
         "weaponDamage": "Weapon damage",
         "notes": "Notes"
       },
       "maxFrom": {
         "number": "A number",
-        "proficiency": "Proficiency bonus",
+        "proficiency": "$t(terms.proficiencyBonus)",
         "ability": "An ability modifier",
         "level": "Character level",
         "class-level": "A class's level"
@@ -1596,7 +1596,7 @@
       "lost": "Lost"
     },
     "list": {
-      "title": "Campaigns",
+      "title": "$t(terms.campaigns)",
       "new": "New campaign",
       "intro": "Each campaign keeps its sessions, people and places, quests, maps, magic items and gold. The DM writes it; players read what the DM reveals. Anyone can start one and be its DM.",
       "none": "No campaigns yet. Start one with “New campaign”.",
@@ -1625,14 +1625,14 @@
       "readFailed": "Could not read this character: {{message}}",
       "maxHp": "Max HP",
       "passive": "Passive",
-      "savingThrow": "Saving throw",
+      "savingThrow": "$t(terms.savingThrow)",
       "save": "save",
       "senses": "Senses",
       "casting": "{{name}}: save DC {{dc}}, attack {{attack}}",
       "defenses": "Defenses",
-      "languages": "Languages",
-      "coins": "Coins",
-      "magicItems": "Magic items",
+      "languages": "$t(terms.languages)",
+      "coins": "$t(terms.coins)",
+      "magicItems": "$t(terms.magicItems)",
       "attuned": "attuned {{n}}/{{max}}"
     },
     "saved": "Saved",
@@ -1679,7 +1679,7 @@
       "cancel": "Cancel",
       "save": "Save",
       "add": "Add",
-      "coins": "Coins",
+      "coins": "$t(terms.coins)",
       "dmOnly": "DM only",
       "uploading": "Uploading…",
       "addPicture": "Add a picture",
@@ -1818,7 +1818,7 @@
       "quest": "Quests",
       "ledger": "Ledger lines",
       "map": "Maps",
-      "magicitem": "Magic items",
+      "magicitem": "$t(terms.magicItems)",
       "note": "Notes"
     },
     "codex": {
@@ -1861,7 +1861,7 @@
       "codex": "Codex",
       "quests": "Quests",
       "maps": "Maps",
-      "items": "Magic items",
+      "items": "$t(terms.magicItems)",
       "gold": "Gold",
       "notes": "Notes"
     },
@@ -1997,8 +1997,8 @@
       "homebrew": "A homebrew monster",
       "homebrewChoose": "A homebrew monster…",
       "cr": "CR {{cr}}",
-      "hp": "Hit points",
-      "ac": "AC",
+      "hp": "$t(terms.hitPoints)",
+      "ac": "$t(terms.ac)",
       "initBonus": "Initiative bonus",
       "select": "Select {{name}} for damage to several",
       "initiativeOf": "{{name}}'s initiative",
@@ -2011,7 +2011,7 @@
         "down": "down"
       },
       "acFromSim": "From their simulator: armor, magic items and active effects",
-      "passive": "Passive Perception",
+      "passive": "$t(terms.passivePerception)",
       "pp": "PP",
       "damageFor": "Damage or healing for {{name}}",
       "hit": "Hit",
@@ -2035,11 +2035,11 @@
       "area": "Damage to several creatures",
       "selected_one": "{{count}} selected",
       "selected_other": "{{count}} selected",
-      "damage": "Damage",
+      "damage": "$t(terms.damage)",
       "saveDc": "Save DC (or none)",
       "saveDcLabel": "Save DC (empty: no save)",
       "none": "none",
-      "savingThrow": "Saving throw",
+      "savingThrow": "$t(terms.savingThrow)",
       "halfOnSuccess": "half on a success",
       "rollSaves": "Roll their saves",
       "workOut": "Work it out",
@@ -2069,7 +2069,7 @@
       "otherAc": "another AC…",
       "acLater": "{{name}}'s armor class shows once their player opens the Battle Action Simulator",
       "targetAc": "Target armor class",
-      "advantage": "Advantage",
+      "advantage": "$t(terms.advantage)",
       "normal": "Normal",
       "adv": "Adv.",
       "disadv": "Disadv.",
@@ -2126,7 +2126,7 @@
       "budgets": "Budgets:",
       "creature": "creature",
       "title": "Difficulty",
-      "characters": "Characters",
+      "characters": "$t(terms.characters)",
       "lvl": "lvl {{n}}",
       "lvlShort": "lvl",
       "levelOf": "{{name}}'s level",
@@ -2222,7 +2222,7 @@
     "offensive": "Offensive CR {{cr}}",
     "offensiveDetail": "{{damage}} damage a round: CR {{cr}};",
     "usesAttack": "attack bonus",
-    "usesDc": "save DC",
+    "usesDc": "$t(terms.saveDc)",
     "against": "against its",
     "final": "Challenge rating {{cr}}",
     "formIs": "The form says CR {{cr}}",
@@ -2263,12 +2263,12 @@
     "homebrewPage": "Homebrew page",
     "adminSave": "; the CR worked out here can be saved with it.",
     "onlyAdmin": "; only the admin can save a CR to it.",
-    "ac": "Armor class",
+    "ac": "$t(terms.armorClass)",
     "aimCr": "CR you aim for",
     "aimCrHint": "e.g. 5 or 1/2",
-    "speed": "Speed",
+    "speed": "$t(terms.speed)",
     "speedHint": "30 ft., fly 60 ft.",
-    "saves": "Saving throws",
+    "saves": "$t(terms.savingThrows)",
     "savesHint": "Dex +5, Wis +3",
     "defenses": "Resistances and immunities",
     "defensesHint": "Resistances: cold, fire, lightning",
@@ -2284,5 +2284,45 @@
     "tickHint": "Tick characters to see what their magic items add.",
     "together": "Together: average level {{level}}",
     "withItems": "with their items"
+  },
+  "terms": {
+    "abilities": "Abilities",
+    "ability": "Ability",
+    "class": "Class",
+    "background": "Background",
+    "species": "Species",
+    "equipment": "Equipment",
+    "spells": "Spells",
+    "cantrips": "Cantrips",
+    "cantrip": "Cantrip",
+    "spellSlots": "Spell slots",
+    "concentration": "Concentration",
+    "ritual": "Ritual",
+    "components": "Components",
+    "duration": "Duration",
+    "range": "Range",
+    "damage": "Damage",
+    "armorClass": "Armor class",
+    "ac": "AC",
+    "hitPoints": "Hit points",
+    "speed": "Speed",
+    "initiative": "Initiative",
+    "proficiencyBonus": "Proficiency bonus",
+    "passivePerception": "Passive Perception",
+    "saveDc": "save DC",
+    "savingThrow": "Saving throw",
+    "savingThrows": "Saving throws",
+    "skills": "Skills",
+    "languages": "Languages",
+    "shortRest": "Short rest",
+    "longRest": "Long rest",
+    "advantage": "Advantage",
+    "coins": "Coins",
+    "magicItems": "Magic items",
+    "attackRolls": "Attack rolls",
+    "homebrew": "Homebrew",
+    "characters": "Characters",
+    "campaigns": "Campaigns",
+    "battleSimulator": "Battle Action Simulator"
   }
 }
