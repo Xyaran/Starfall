@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -35,6 +36,7 @@ import { MagicTab } from "../builder/magic-tab";
 import { EquipmentTab } from "../builder/equipment-tab";
 
 import { useUnits } from "@/components/units-provider";
+import { useGameTerms } from "@/i18n/game-terms";
 
 // saving-throw keys name the ability ("saving-throw:dexterity")
 const ABILITY_NAME: Record<string, string> = { STR: "strength", DEX: "dexterity", CON: "constitution", INT: "intelligence", WIS: "wisdom", CHA: "charisma" };
@@ -55,10 +57,14 @@ function Section({ id, title, children, open, onToggle }: { id: string; title: s
 
 /** Same character, inventory, magic and combat state as the builder and simulator; PDF remains a separate route. */
 /** When a resource of the player's own comes back, in the sheet's words. */
-const RECHARGE_TEXT: Record<string, string> = { turn: "each turn", short: "back on a short or long rest", long: "back on a long rest", rage: "back with a new Rage", dawn: "back at dawn", never: "back when undone" };
+const RECHARGE_KEYS = ["turn", "short", "long", "rage", "dawn", "never"] as const;
+const SECTION_IDS = ["abilities", "skills", "attacks", "spellcasting", "inventory", "features", "resources"] as const;
+const DEFENSE_KEYS = ["resistances", "immunities", "vulnerabilities"] as const;
 
 export function InteractiveSheetPage() {
   const u = useUnits();
+  const { t } = useTranslation();
+  const terms = useGameTerms();
   const { id = "" } = useParams();
   const sheet = useSheetData(id);
   const combat = useCombat(id);
@@ -76,10 +82,10 @@ export function InteractiveSheetPage() {
   if (sheet.error || combat.error || magic.error || casting.error)
     return (
       <div role="alert" className="mx-auto max-w-lg space-y-4 p-8">
-        <h1 className="text-xl font-semibold">Character unavailable</h1>
-        <p>Check that this character's player is unlocked, then try again.</p>
+        <h1 className="text-xl font-semibold">{t("play.unavailable")}</h1>
+        <p>{t("play.unavailableHint")}</p>
         <Button asChild>
-          <Link to="/characters">Back to characters</Link>
+          <Link to="/characters">{t("play.back")}</Link>
         </Button>
       </div>
     );
@@ -87,7 +93,7 @@ export function InteractiveSheetPage() {
     return (
       <div role="status" className="p-12 text-center">
         <Spinner className="mx-auto" />
-        Loading character…
+        {t("play.loading")}
       </div>
     );
   const data = sheet.data;
@@ -111,17 +117,17 @@ export function InteractiveSheetPage() {
   // what play adds to the sheet's figures; "Why this value?" explains the sheet's figure and names these
   const hpChanges = [
     ...effects.filter((e) => e.maxHpBonus).map((e) => `${e.name} ${signed(e.maxHpBonus ?? 0)}`),
-    ...(maxHitPoints(data.hitPoints ?? 0, state, model.edition) !== (data.hitPoints ?? 0) ? [`exhaustion ${state.exhaustion}`] : []),
+    ...(maxHitPoints(data.hitPoints ?? 0, state, model.edition) !== (data.hitPoints ?? 0) ? [t("play.exhaustion", { level: state.exhaustion })] : []),
   ];
   const speedChanges = [
     ...effects.filter((e) => e.speedBonus || e.speedMultiplier).map((e) => e.name),
-    ...(state.exhaustion > 0 && (exhaustion.speedHalved || exhaustion.speedPenalty || exhaustion.speedZero) ? [`exhaustion ${state.exhaustion}`] : []),
+    ...(state.exhaustion > 0 && (exhaustion.speedHalved || exhaustion.speedPenalty || exhaustion.speedZero) ? [t("play.exhaustion", { level: state.exhaustion })] : []),
     ...CONDITIONS.filter((c) => state.conditions.includes(c.name) && c.speedZero).map((c) => c.name),
   ];
   const why = (traceKey: string, label: string, shown: number | null, changes?: string[]) => (
     <WhyValue characterId={id} traceKey={traceKey} label={label} explain={explain} shown={shown} effects={changes} />
   );
-  const failed = (e: Error) => toast.error("Could not save character state", { description: e.message });
+  const failed = (e: Error) => toast.error(t("play.saveFailed"), { description: e.message });
   const updateCombat = (change: (s: CombatState) => CombatState) => saveCombat.update(change, failed);
   const ctx = {
     data,
@@ -133,45 +139,44 @@ export function InteractiveSheetPage() {
     updateMagic: (change: Parameters<typeof saveMagic.update>[0]) => saveMagic.update(change, failed),
   };
   const busy = saveCombat.isPending || saveMagic.isPending;
-  const sections = ["Abilities", "Skills", "Attacks", "Spellcasting", "Inventory", "Features", "Resources"];
   return (
     <div className="character-sheet mx-auto max-w-7xl space-y-5 px-3 py-6 sm:px-6 3xl:max-w-[110rem]">
       <header data-ornament="corner" className="surface flex flex-wrap items-center gap-4 p-4 sm:p-6">
         {data.portraitUrl && <img src={data.portraitUrl} alt="" className="size-20 rounded-xl object-cover" />}
         <div className="min-w-0 flex-1 basis-48">
-          <p className="text-sm text-muted-foreground">Character sheet · {data.edition} rules</p>
+          <p className="text-sm text-muted-foreground">{t("play.subtitle", { edition: data.edition })}</p>
           <h1 className="break-words text-3xl font-semibold">{data.name}</h1>
           <p>{data.classLine}</p>
           <p className="text-sm text-muted-foreground">{[data.background, data.alignment, data.player].filter(Boolean).join(" · ")}</p>
         </div>
-        <nav aria-label="Character views" className="flex flex-wrap gap-2">
+        <nav aria-label={t("play.views")} className="flex flex-wrap gap-2">
           <Button variant="outline" asChild>
-            <Link to={`/characters/${id}`}>Builder</Link>
+            <Link to={`/characters/${id}`}>{t("play.builder")}</Link>
           </Button>
           <Button variant="outline" asChild>
-            <Link to={`/battle/${id}`}>Battle</Link>
+            <Link to={`/battle/${id}`}>{t("play.battle")}</Link>
           </Button>
           <Button variant="outline" asChild>
-            <Link to={`/characters/${id}/sheet`}>Aurora PDF</Link>
+            <Link to={`/characters/${id}/sheet`}>{t("play.pdf")}</Link>
           </Button>
         </nav>
       </header>
-      <nav aria-label="Sheet sections" className="sheet-navigation grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-7">
-        {sections.map((name) => (
-          <a key={name} href={`#${name.toLowerCase()}`} onClick={() => {
-            setExpanded((previous) => ({ ...previous, [name.toLowerCase()]: true }));
+      <nav aria-label={t("play.sectionsNav")} className="sheet-navigation grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+        {SECTION_IDS.map((name) => (
+          <a key={name} href={`#${name}`} onClick={() => {
+            setExpanded((previous) => ({ ...previous, [name]: true }));
           }}>
-            {name}
+            {t(`play.nav.${name}`)}
           </a>
         ))}
       </nav>
       <p className="text-sm text-muted-foreground" role="status">
-        {busy ? "Saving changes…" : saveCombat.isError || saveMagic.isError
-          ? "A change could not be saved. Check your connection and try again."
-          : "Play state is shared with the battle simulator. Changes save automatically."}
+        {busy ? t("play.saving") : saveCombat.isError || saveMagic.isError
+          ? t("play.saveError")
+          : t("play.shared")}
       </p>
       <fieldset disabled={busy} className="min-w-0 space-y-5">
-        <legend className="sr-only">Character play state</legend>
+        <legend className="sr-only">{t("play.state")}</legend>
         <Vitals
           data={data}
           model={model}
@@ -182,42 +187,42 @@ export function InteractiveSheetPage() {
           speed={speed}
           onDamage={(n) => {
             updateCombat((c) => takeDamage(c, n, maxHp));
-            if (state.concentration) toast("Check concentration", { description: "Use the battle simulator to resolve the concentration save." });
+            if (state.concentration) toast(t("play.concentration"), { description: t("play.concentrationHint") });
           }}
           onHeal={(n) => updateCombat((c) => heal(c, n))}
           onTemp={(n) => updateCombat((c) => gainTemporary(c, n))}
         />
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-          <span>Why these values:</span>
-          <span className="inline-flex items-center">Armor class {why("armor-class", "Armor class", ac.total, ac.changes)}</span>
-          <span className="inline-flex items-center">Hit point maximum {why("hit-points", "Hit point maximum", maxHp, hpChanges)}</span>
-          <span className="inline-flex items-center">Speed {why("speed:walk", "Walking speed", speed, speedChanges)}</span>
+          <span>{t("play.whyValues")}</span>
+          <span className="inline-flex items-center">{t("play.ac")} {why("armor-class", t("play.ac"), ac.total, ac.changes)}</span>
+          <span className="inline-flex items-center">{t("play.maxHp")} {why("hit-points", t("play.maxHp"), maxHp, hpChanges)}</span>
+          <span className="inline-flex items-center">{t("play.speed")} {why("speed:walk", t("play.walkSpeed"), speed, speedChanges)}</span>
         </p>
         <Status data={data} state={state} edition={data.edition} exhaustionText={exhaustion.text} updateCombat={updateCombat} hp={hp} />
         {effects.length > 0 && (
           <p className="rounded-lg bg-muted p-3 text-sm">
-            Active effects: {effects.map((e) => e.name).join(", ")}.{" "}
+            {t("play.activeEffects", { list: effects.map((e) => e.name).join(", ") })}{" "}
             <Link className="underline" to={`/battle/${id}`}>
-              Manage in battle
+              {t("play.manageInBattle")}
             </Link>
           </p>
         )}
         <div className="grid items-start gap-5 lg:grid-cols-2">
-          <Section {...sectionProps("abilities")} id="abilities" title="Abilities & saving throws">
+          <Section {...sectionProps("abilities")} id="abilities" title={t("play.sections.abilities")}>
             <p className="mb-3 text-sm">
-              Proficiency bonus <strong>{signed(data.proficiencyBonus)}</strong>
-              {why("proficiency-bonus", "Proficiency bonus", data.proficiencyBonus)} · Initiative <strong>{signed(data.initiative)}</strong>
-              {why("initiative", "Initiative", data.initiative)}
+              {t("play.profBonus")} <strong>{signed(data.proficiencyBonus)}</strong>
+              {why("proficiency-bonus", t("play.profBonus"), data.proficiencyBonus)} · {t("play.initiative")} <strong>{signed(data.initiative)}</strong>
+              {why("initiative", t("play.initiative"), data.initiative)}
             </p>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {data.abilities.map((a) => (
                 <div key={a.abilityScoreId} className="rounded-lg bg-muted p-3 text-center">
-                  <p className="text-sm">{a.name}</p>
+                  <p className="text-sm">{terms.ability(a.abbreviation, a.name)}</p>
                   <p className="text-2xl font-semibold">
                     {signed(a.calculatedModifier)}
-                    {why(`ability-modifier:${slugOf(a.name)}`, `${a.name} modifier`, a.calculatedModifier)}
+                    {why(`ability-modifier:${slugOf(a.name)}`, t("play.modifier", { name: terms.ability(a.abbreviation, a.name) }), a.calculatedModifier)}
                   </p>
-                  <p className="text-sm text-muted-foreground">Score {a.calculatedScore}</p>
+                  <p className="text-sm text-muted-foreground">{t("play.score", { score: a.calculatedScore })}</p>
                 </div>
               ))}
             </div>
@@ -225,44 +230,44 @@ export function InteractiveSheetPage() {
               {data.saves.map((s) => (
                 <div key={s.name} className="flex justify-between gap-2 text-sm">
                   <dt>
-                    {s.name}
-                    {s.proficiency !== "none" ? " · Proficient" : ""}
+                    {terms.ability(s.abilityScoreAbbreviation, s.name)}
+                    {s.proficiency !== "none" ? ` · ${t("play.proficient")}` : ""}
                   </dt>
                   <dd className="font-semibold">
                     {signed(s.calculatedBonus)}
-                    {why(`saving-throw:${ABILITY_NAME[s.abilityScoreAbbreviation] ?? slugOf(s.name)}`, /saving throw/i.test(s.name) ? s.name : `${s.name} saving throw`, s.calculatedBonus)}
+                    {why(`saving-throw:${ABILITY_NAME[s.abilityScoreAbbreviation] ?? slugOf(s.name)}`, t("play.saveOf", { name: terms.ability(s.abilityScoreAbbreviation, s.name) }), s.calculatedBonus)}
                   </dd>
                 </div>
               ))}
             </dl>
-            <p className="mt-3 text-sm text-muted-foreground">Saving throw bonuses before temporary situational effects.</p>
+            <p className="mt-3 text-sm text-muted-foreground">{t("play.savesNote")}</p>
           </Section>
-          <Section {...sectionProps("skills")} id="skills" title="Skills & senses">
+          <Section {...sectionProps("skills")} id="skills" title={t("play.sections.skills")}>
             <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
               {data.skills.map((s) => (
                 <div key={s.name} className="flex items-start justify-between gap-2 text-sm">
                   <dt>
-                    {s.name}
+                    {terms.skill(s.name)}
                     <span className="block text-muted-foreground">
-                      {s.abilityScoreAbbreviation}
-                      {s.proficiency !== "none" ? ` · ${s.proficiency}` : ""}
+                      {terms.abilityAbbr(s.abilityScoreAbbreviation)}
+                      {s.proficiency !== "none" ? ` · ${t(`play.prof.${s.proficiency}`)}` : ""}
                     </span>
                   </dt>
                   <dd className="font-semibold">
                     {signed(s.calculatedBonus)}
-                    {why(`skill:${slugOf(s.name)}`, s.name, s.calculatedBonus)}
+                    {why(`skill:${slugOf(s.name)}`, terms.skill(s.name), s.calculatedBonus)}
                   </dd>
                 </div>
               ))}
             </dl>
             <p className="mt-4 text-sm">
-              Passive Perception {data.passivePerception}
-              {why("passive-perception", "Passive Perception", data.passivePerception)} · {data.vision.join(", ") || "Normal vision"}
+              {t("play.passivePerception")} {data.passivePerception}
+              {why("passive-perception", t("play.passivePerception"), data.passivePerception)} · {data.vision.join(", ") || t("play.normalVision")}
             </p>
-            <p className="mt-2 text-sm text-muted-foreground">Languages: {data.languages.join(", ") || "None selected"}</p>
+            <p className="mt-2 text-sm text-muted-foreground">{t("play.languages", { list: data.languages.join(", ") || t("play.noneSelected") })}</p>
           </Section>
         </div>
-        <Section {...sectionProps("attacks")} id="attacks" title="Attacks">
+        <Section {...sectionProps("attacks")} id="attacks" title={t("play.sections.attacks")}>
           <div className="grid gap-3 sm:grid-cols-2">
             {data.attacks.map((a, i) => (
               <details key={`${a.name}:${i}`} className="rounded-lg bg-muted p-3">
@@ -275,42 +280,42 @@ export function InteractiveSheetPage() {
                 <p className="mt-2 text-sm">{u.range(a.range)}</p>
                 {a.traceId && (
                   <p className="text-sm text-muted-foreground">
-                    Attack bonus {why(`attack:${a.traceId}:to-hit`, `${a.name} attack bonus`, toHitOf(a.attack))} · Damage
-                    bonus {why(`attack:${a.traceId}:damage`, `${a.name} damage bonus`, null)}
+                    {t("play.attackBonus")} {why(`attack:${a.traceId}:to-hit`, t("play.attackBonusOf", { name: a.name }), toHitOf(a.attack))} · {t("play.damageBonus")}{" "}
+                    {why(`attack:${a.traceId}:damage`, t("play.damageBonusOf", { name: a.name }), null)}
                   </p>
                 )}
                 <RichText text={a.description} />
               </details>
             ))}
           </div>
-          {!data.attacks.length && <p>No weapon attacks yet. Equip a weapon in Inventory.</p>}
+          {!data.attacks.length && <p>{t("play.noAttacks")}</p>}
           <p className="mt-3 text-sm text-muted-foreground">
-            Base attack values.{" "}
+            {t("play.baseValues")}{" "}
             <Link className="underline" to={`/battle/${id}`}>
-              Use the simulator
+              {t("play.useSimulator")}
             </Link>{" "}
-            for rolls, conditions, targets and action economy.
+            {t("play.simulatorFor")}
           </p>
         </Section>
-        <Section {...sectionProps("spellcasting")} id="spellcasting" title="Spellcasting">
+        <Section {...sectionProps("spellcasting")} id="spellcasting" title={t("play.sections.spellcasting")}>
           {data.spellcasting.length > 0 && (
             <p className="mb-3 text-sm">
               {data.spellcasting.map((c, i) => (
                 <span key={c.name} className="inline-flex flex-wrap items-center">
                   {i > 0 && <span className="mx-2">·</span>}
-                  {c.name}: spell attack <strong className="ml-1">{signed(c.attackBonus)}</strong>
-                  {why(`spell-attack:${slugOf(c.name)}`, `${c.name} spell attack`, c.attackBonus)}, save DC <strong className="ml-1">{c.saveDc}</strong>
-                  {why(`spell-save-dc:${slugOf(c.name)}`, `${c.name} spell save DC`, c.saveDc)}
+                  {c.name} : {t("play.spellAttack")} <strong className="ml-1">{signed(c.attackBonus)}</strong>
+                  {why(`spell-attack:${slugOf(c.name)}`, t("play.spellAttackOf", { name: c.name }), c.attackBonus)}, {t("play.saveDc")} <strong className="ml-1">{c.saveDc}</strong>
+                  {why(`spell-save-dc:${slugOf(c.name)}`, t("play.saveDcOf", { name: c.name }), c.saveDc)}
                 </span>
               ))}
             </p>
           )}
           <MagicTab characterId={id} />
         </Section>
-        <Section {...sectionProps("inventory")} id="inventory" title="Inventory">
+        <Section {...sectionProps("inventory")} id="inventory" title={t("play.sections.inventory")}>
           <EquipmentTab characterId={id} />
         </Section>
-        <Section {...sectionProps("features")} id="features" title="Features & traits">
+        <Section {...sectionProps("features")} id="features" title={t("play.sections.features")}>
           <div className="grid items-start gap-3 sm:grid-cols-2">
             {[...data.speciesTraits, ...data.features, ...(data.backgroundFeature ? [data.backgroundFeature] : [])].map((f, i) => (
               <details key={`${f.title}:${i}`} className="rounded-lg bg-muted p-3">
@@ -321,28 +326,28 @@ export function InteractiveSheetPage() {
             ))}
           </div>
           <p className="mt-4 text-sm">
-            Armor: {data.proficiencies.armor.join(", ") || "None"} · Weapons: {data.proficiencies.weapons.join(", ") || "None"} · Tools:{" "}
-            {data.proficiencies.tools.join(", ") || "None"}
+            {t("play.armorProf", { list: data.proficiencies.armor.join(", ") || t("play.none") })} · {t("play.weaponsProf", { list: data.proficiencies.weapons.join(", ") || t("play.none") })} ·{" "}
+            {t("play.toolsProf", { list: data.proficiencies.tools.join(", ") || t("play.none") })}
           </p>
           {Object.entries(data.defenses).map(([label, entries]) =>
             entries.length ? (
               <p key={label} className="mt-2 text-sm capitalize">
-                {label}: {entries.join(", ")}
+                {DEFENSE_KEYS.find((k) => k === label) ? t(`play.defenses.${label as (typeof DEFENSE_KEYS)[number]}`) : label} : {entries.join(", ")}
               </p>
             ) : null,
           )}
         </Section>
-        <Section {...sectionProps("resources")} id="resources" title="Resources & rests">
+        <Section {...sectionProps("resources")} id="resources" title={t("play.sections.resources")}>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => setRest("short")}>
-              Short rest
+              {t("play.shortRest")}
             </Button>
-            <Button onClick={() => setRest("long")}>Long rest</Button>
+            <Button onClick={() => setRest("long")}>{t("play.longRest")}</Button>
             <Button variant="outline" onClick={() => setRest("dawn")}>
-              Dawn
+              {t("play.dawn")}
             </Button>
           </div>
-          <p className="my-3 text-sm text-muted-foreground">Rest controls use the simulator's existing rules, including multiclass hit dice.</p>
+          <p className="my-3 text-sm text-muted-foreground">{t("play.restNote")}</p>
           <div className="grid gap-3 sm:grid-cols-2">
             {model.features
               .filter((f) => f.parsedUsage?.kind === "count")
@@ -354,19 +359,19 @@ export function InteractiveSheetPage() {
                   <div key={usesKeyOf(f)} className="rounded-lg bg-muted p-3">
                     <p className="font-medium">{f.title}</p>
                     <p className="text-sm">
-                      {Math.max(0, usage.max - spent)} / {usage.max} remaining · {f.resource ? `your own, ${RECHARGE_TEXT[usage.recharge]}` : f.usage}
+                      {t("play.remaining", { left: Math.max(0, usage.max - spent), max: usage.max })} · {f.resource ? t("play.ownResource", { recharge: RECHARGE_KEYS.includes(usage.recharge) ? t(`play.recharge.${usage.recharge}`) : usage.recharge }) : f.usage}
                       {f.resource && (
-                        <WhyValue characterId={id} traceKey={resourceTraceKey(f.resource.id)} label={`${f.title} maximum uses`} explain={explainResource(data, f.resource)} shown={usage.max} className="ml-1" />
+                        <WhyValue characterId={id} traceKey={resourceTraceKey(f.resource.id)} label={t("play.maxUses", { name: f.title })} explain={explainResource(data, f.resource)} shown={usage.max} className="ml-1" />
                       )}
                     </p>
                   </div>
                 );
               })}
           </div>
-          <h3 className="mt-5 mb-2 font-medium">Favorite rolls</h3>
+          <h3 className="mt-5 mb-2 font-medium">{t("play.favoriteRolls")}</h3>
           <FavoriteRolls rolls={state.favoriteRolls ?? []} onSave={(r) => updateCombat((c) => saveFavoriteRoll(c, r))} onRemove={(rollId) => updateCombat((c) => removeFavoriteRoll(c, rollId))} />
           <Button variant="link" asChild>
-            <Link to={`/battle/${id}`}>Use features and resources in battle</Link>
+            <Link to={`/battle/${id}`}>{t("play.useInBattle")}</Link>
           </Button>
         </Section>
       </fieldset>

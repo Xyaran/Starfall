@@ -853,5 +853,315 @@
     "pages": "Pages : {{label}}",
     "previous": "Précédent",
     "next": "Suivant"
+  },
+  "skills": {
+    "acrobatics": "Acrobaties",
+    "animal-handling": "Dressage",
+    "arcana": "Arcanes",
+    "athletics": "Athlétisme",
+    "deception": "Tromperie",
+    "history": "Histoire",
+    "insight": "Intuition",
+    "intimidation": "Intimidation",
+    "investigation": "Investigation",
+    "medicine": "Médecine",
+    "nature": "Nature",
+    "perception": "Perception",
+    "performance": "Représentation",
+    "persuasion": "Persuasion",
+    "religion": "Religion",
+    "sleight-of-hand": "Escamotage",
+    "stealth": "Discrétion",
+    "survival": "Survie"
+  },
+  "play": {
+    "unavailable": "Personnage indisponible",
+    "unavailableHint": "Vérifiez que le joueur de ce personnage est déverrouillé, puis réessayez.",
+    "back": "Retour aux personnages",
+    "loading": "Chargement du personnage…",
+    "exhaustion": "épuisement {{level}}",
+    "saveFailed": "Impossible d’enregistrer l’état du personnage",
+    "subtitle": "Feuille de personnage · règles {{edition}}",
+    "views": "Vues du personnage",
+    "builder": "Éditeur",
+    "battle": "Combat",
+    "pdf": "PDF Aurora",
+    "sectionsNav": "Sections de la feuille",
+    "nav": {
+      "abilities": "Caractéristiques",
+      "skills": "Compétences",
+      "attacks": "Attaques",
+      "spellcasting": "Magie",
+      "inventory": "Inventaire",
+      "features": "Aptitudes",
+      "resources": "Ressources"
+    },
+    "sections": {
+      "abilities": "Caractéristiques et jets de sauvegarde",
+      "skills": "Compétences et sens",
+      "attacks": "Attaques",
+      "spellcasting": "Incantation",
+      "inventory": "Inventaire",
+      "features": "Aptitudes et traits",
+      "resources": "Ressources et repos"
+    },
+    "saving": "Enregistrement des changements…",
+    "saveError": "Un changement n’a pas pu être enregistré. Vérifiez votre connexion et réessayez.",
+    "shared": "L’état de jeu est partagé avec le simulateur de combat. Les changements s’enregistrent automatiquement.",
+    "state": "État de jeu du personnage",
+    "concentration": "Vérifiez la concentration",
+    "concentrationHint": "Utilisez le simulateur de combat pour résoudre le jet de sauvegarde de concentration.",
+    "whyValues": "Pourquoi ces valeurs :",
+    "ac": "Classe d’armure",
+    "maxHp": "Points de vie maximum",
+    "speed": "Vitesse",
+    "walkSpeed": "Vitesse au sol",
+    "activeEffects": "Effets actifs : {{list}}.",
+    "manageInBattle": "Gérer en combat",
+    "profBonus": "Bonus de maîtrise",
+    "initiative": "Initiative",
+    "modifier": "Modificateur de {{name}}",
+    "score": "Valeur {{score}}",
+    "proficient": "Maîtrise",
+    "saveOf": "Jet de sauvegarde de {{name}}",
+    "savesNote": "Bonus aux jets de sauvegarde avant les effets temporaires de la situation.",
+    "prof": {
+      "proficient": "maîtrise",
+      "expertise": "expertise"
+    },
+    "passivePerception": "Perception passive",
+    "normalVision": "Vision normale",
+    "languages": "Langues : {{list}}",
+    "noneSelected": "Aucune choisie",
+    "attackBonus": "Bonus d’attaque",
+    "attackBonusOf": "Bonus d’attaque de {{name}}",
+    "damageBonus": "Bonus aux dégâts",
+    "damageBonusOf": "Bonus aux dégâts de {{name}}",
+    "noAttacks": "Aucune attaque avec une arme pour l’instant. Équipez une arme dans l’Inventaire.",
+    "baseValues": "Valeurs d’attaque de base.",
+    "useSimulator": "Utilisez le simulateur",
+    "simulatorFor": "pour les jets, les états, les cibles et l’économie d’actions.",
+    "spellAttack": "attaque avec un sort",
+    "spellAttackOf": "Attaque avec un sort ({{name}})",
+    "saveDc": "DD de sauvegarde",
+    "saveDcOf": "DD de sauvegarde des sorts ({{name}})",
+    "armorProf": "Armures : {{list}}",
+    "weaponsProf": "Armes : {{list}}",
+    "toolsProf": "Outils : {{list}}",
+    "none": "Aucune",
+    "defenses": {
+      "resistances": "Résistances",
+      "immunities": "Immunités",
+      "vulnerabilities": "Vulnérabilités"
+    },
+    "shortRest": "Repos court",
+    "longRest": "Repos long",
+    "dawn": "Aube",
+    "restNote": "Les boutons de repos suivent les règles du simulateur, y compris les dés de vie en multiclassage.",
+    "remaining": "{{left}} / {{max}} restants",
+    "ownResource": "ressource personnelle, {{recharge}}",
+    "recharge": {
+      "turn": "à chaque tour",
+      "short": "récupérée après un repos court ou long",
+      "long": "récupérée après un repos long",
+      "rage": "récupérée avec une nouvelle Rage",
+      "dawn": "récupérée à l’aube",
+      "never": "récupérée en annulant"
+    },
+    "maxUses": "Utilisations maximum de {{name}}",
+    "favoriteRolls": "Jets favoris",
+    "useInBattle": "Utiliser les aptitudes et ressources en combat"
+  },
+  "vitals": {
+    "hp": "Points de vie",
+    "temporary": "+{{n}} temporaires",
+    "amount": "Quantité",
+    "damage": "Dégâts",
+    "heal": "Soins",
+    "tempHp": "PV temp.",
+    "hitDiceLeft": "Dés de vie : {{left}} sur {{total}} restants · les dégâts retirent d’abord les points de vie temporaires",
+    "ac": "Classe d’armure",
+    "initiative": "Initiative",
+    "speed": "Vitesse",
+    "fly": "vol {{n}}",
+    "climb": "escalade {{n}}",
+    "swim": "nage {{n}}",
+    "proficiency": "Maîtrise",
+    "passive": "Perception passive",
+    "spellDc": "DD des sorts",
+    "toHit": "{{bonus}} pour toucher · {{ability}}",
+    "attacksPerAction": "Attaques par action",
+    "hitDice": "Dés de vie",
+    "hitDieEach": "d{{die}} + {{mod}} chacun",
+    "saves": "Sauvegardes",
+    "proficient": "maîtrisées",
+    "fewer": "Moins",
+    "more": "Plus : Perception passive, DD des sorts, dés de vie, sauvegardes"
+  },
+  "status": {
+    "title": "État",
+    "done": "Terminé",
+    "conditions": "États…",
+    "concentrating": "Concentration sur {{name}}",
+    "end": "arrêter",
+    "notConcentrating": "Pas de concentration",
+    "remove": "Retirer {{name}}",
+    "exhaustion": "Épuisement",
+    "lessExhaustion": "Moins d’épuisement",
+    "moreExhaustion": "Plus d’épuisement",
+    "heroicInspiration": "Inspiration héroïque",
+    "inspiration": "Inspiration",
+    "exhaustionLevel": "Épuisement {{level}} :",
+    "zeroHp": "À 0 point de vie : jets de sauvegarde contre la mort (DD 10) au début de chaque tour.",
+    "successes": "Réussites",
+    "failures": "Échecs",
+    "stable": "Stabilisé.",
+    "dead": "Mort."
+  },
+  "conditions": {
+    "blinded": {
+      "name": "Aveuglé",
+      "effect": "Ne voit pas ; les attaques contre vous ont l’avantage, vos attaques ont le désavantage."
+    },
+    "charmed": {
+      "name": "Charmé",
+      "effect": "Ne peut pas attaquer le charmeur ni le cibler avec des effets nuisibles ; il a l’avantage aux tests sociaux contre vous."
+    },
+    "deafened": {
+      "name": "Assourdi",
+      "effect": "N’entend pas ; échoue aux tests qui demandent l’ouïe."
+    },
+    "frightened": {
+      "name": "Effrayé",
+      "effect": "Désavantage aux tests de caractéristique et aux attaques tant que la source est visible ; ne peut pas s’en approcher."
+    },
+    "grappled": {
+      "name": "Agrippé",
+      "effect": "Vitesse 0. (2024 : désavantage aux attaques contre toute autre cible que l’agrippeur.)"
+    },
+    "incapacitated": {
+      "name": "Neutralisé",
+      "effect": "Ni action, ni action bonus, ni réaction. (2024 : la concentration est aussi rompue, ne peut pas parler.)"
+    },
+    "invisible": {
+      "name": "Invisible",
+      "effect": "Les attaques contre vous ont le désavantage, vos attaques ont l’avantage."
+    },
+    "paralyzed": {
+      "name": "Paralysé",
+      "effect": "Neutralisé, vitesse 0, échoue aux sauvegardes de For et de Dex ; les coups à 1,50 m ou moins sont critiques."
+    },
+    "petrified": {
+      "name": "Pétrifié",
+      "effect": "Neutralisé, vitesse 0, résistance à tous les dégâts, échoue aux sauvegardes de For et de Dex."
+    },
+    "poisoned": {
+      "name": "Empoisonné",
+      "effect": "Désavantage aux jets d’attaque et aux tests de caractéristique."
+    },
+    "prone": {
+      "name": "À terre",
+      "effect": "Désavantage aux attaques ; se relever coûte la moitié de la vitesse ; les attaques au corps à corps contre vous ont l’avantage."
+    },
+    "restrained": {
+      "name": "Entravé",
+      "effect": "Vitesse 0 ; désavantage aux attaques et aux sauvegardes de Dex ; les attaques contre vous ont l’avantage."
+    },
+    "stunned": {
+      "name": "Étourdi",
+      "effect": "Neutralisé, échoue aux sauvegardes de For et de Dex ; les attaques contre vous ont l’avantage."
+    },
+    "unconscious": {
+      "name": "Inconscient",
+      "effect": "Neutralisé, à terre, lâche ce qu’il tient ; les coups à 1,50 m ou moins sont critiques."
+    }
+  },
+  "rest": {
+    "savingShort": "Enregistrement du repos court…",
+    "savingLong": "Enregistrement du repos long…",
+    "savingDawn": "Enregistrement du nouveau jour…",
+    "dawn": "Aube",
+    "dawnText": "Un nouveau jour. Ce qui s’utilise une fois par jour revient ; ce n’est pas un repos.",
+    "comesBack": "Revient : {{list}}.",
+    "nothingDawn": "rien de ce qui revient à l’aube n’a été utilisé",
+    "newDay": "Un nouveau jour",
+    "short": "Repos court",
+    "shortText": "Au moins une heure de repos. Dépensez des dés de vie pour récupérer : chacun rend son résultat {{sign}} {{con}} (Constitution).",
+    "youHaveMulti": "Il vous reste {{list}}.",
+    "and": " et ",
+    "youHave": "Il vous reste {{left}} d{{die}} sur {{total}}.",
+    "whichDice": "Quels dés de vie",
+    "poolLeft": "d{{die}} ({{left}} restants)",
+    "fewer": "Un dé de moins",
+    "more": "Un dé de plus",
+    "rolled": "Résultat",
+    "nothingShort": "aucune aptitude de repos court n’a été utilisée",
+    "pactSlots": " ; emplacements de magie de pacte",
+    "roll": "Lancer {{dice}} d{{die}}",
+    "rest": "Se reposer",
+    "restWithRoll": "Se reposer avec ce résultat",
+    "restAverage": "Se reposer (moyenne {{n}})",
+    "long": "Repos long",
+    "longText": "Au moins 8 heures, en dormant la plus grande partie.",
+    "allHp": "Tous les points de vie reviennent ; les points de vie temporaires disparaissent.",
+    "allSlots": "Tous les emplacements de sorts reviennent.",
+    "allSlotsPact": "Tous les emplacements de sorts reviennent, ceux de pacte aussi.",
+    "allDice": "Tous les dés de vie dépensés reviennent.",
+    "halfDice": "La moitié de vos dés de vie reviennent ({{n}}).",
+    "featuresBack": "Aptitudes récupérées : {{list}}.",
+    "noneSpent": "aucune n’a été utilisée",
+    "atDawn": "À l’aube, pas maintenant : {{list}}.",
+    "exhaustionDown": "L’épuisement baisse d’un niveau (à {{n}}).",
+    "concentrationEnds": "La concentration sur {{name}} prend fin.",
+    "takeLong": "Prendre le repos long"
+  },
+  "favorites": {
+    "title": "Jets favoris",
+    "rollIt": "Lancer {{name}} : {{formula}}",
+    "change": "Modifier {{name}}",
+    "empty": "Nommez les dés que vous lancez souvent, par exemple « Attaque sournoise : 3d6 », et lancez-les ici d’une seule pression.",
+    "last": "Dernier jet : {{roll}}",
+    "add": "Ajouter un jet favori",
+    "kept": "Gardés sur ce personnage : la feuille et la vue de combat montrent les mêmes jets.",
+    "name": "Nom",
+    "namePlaceholder": "ex. Châtiment divin",
+    "dice": "Dés",
+    "dicePlaceholder": "ex. 2d8+3",
+    "diceHelp": "Des dés et un bonus, comme 2d6+3, d20+5 ou 4d6 + 1d4 - 1.",
+    "range": "Donne de {{min}} à {{max}}.",
+    "invalid": "L’application ne sait pas lancer ces dés : écrivez-les comme 2d6+3, avec au plus 100 dés d’au plus 1000 faces.",
+    "remove": "Retirer",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "addShort": "Ajouter"
+  },
+  "why": {
+    "title": "D’où vient cette valeur ?",
+    "notRecorded": "Le calcul de cette valeur n’est pas enregistré.",
+    "loadFailed": "Impossible de charger le détail du calcul.",
+    "content": "Contenu : {{list}}",
+    "op": {
+      "replace": "devient {{n}}",
+      "maximum": "au moins {{n}}",
+      "minimum": "au plus {{n}}",
+      "roundDown": "arrondi à l’inférieur",
+      "roundUp": "arrondi au supérieur",
+      "dropFraction": "partie décimale retirée"
+    },
+    "leftOut": {
+      "stacking": "un même type de bonus ne compte qu’une fois",
+      "lowerAlternative": "une autre option plus élevée compte",
+      "setNotHigher": "pas plus élevé que la valeur",
+      "conditionNotMet": "sa condition n’est pas remplie",
+      "unresolved": "il dépend d’une valeur non calculée"
+    },
+    "shownWithEffects": "Affiché {{shown}} avec les effets temporaires ({{effects}}). Voici les {{final}} de la feuille avant ces effets.",
+    "shownDiffers": "Affiché {{shown}} ; le calcul donne {{final}}. Rechargez la feuille si le personnage vient de changer.",
+    "leftOutTitle": "Non comptés",
+    "source": {
+      "user": "saisi par vous",
+      "level": "niveau"
+    },
+    "howWorked": "Comment {{name}} est calculé"
   }
 }

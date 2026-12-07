@@ -847,5 +847,315 @@
     "pages": "{{label}} pages",
     "previous": "Previous",
     "next": "Next"
+  },
+  "skills": {
+    "acrobatics": "Acrobatics",
+    "animal-handling": "Animal Handling",
+    "arcana": "Arcana",
+    "athletics": "Athletics",
+    "deception": "Deception",
+    "history": "History",
+    "insight": "Insight",
+    "intimidation": "Intimidation",
+    "investigation": "Investigation",
+    "medicine": "Medicine",
+    "nature": "Nature",
+    "perception": "Perception",
+    "performance": "Performance",
+    "persuasion": "Persuasion",
+    "religion": "Religion",
+    "sleight-of-hand": "Sleight of Hand",
+    "stealth": "Stealth",
+    "survival": "Survival"
+  },
+  "play": {
+    "unavailable": "Character unavailable",
+    "unavailableHint": "Check that this character's player is unlocked, then try again.",
+    "back": "Back to characters",
+    "loading": "Loading character…",
+    "exhaustion": "exhaustion {{level}}",
+    "saveFailed": "Could not save character state",
+    "subtitle": "Character sheet · {{edition}} rules",
+    "views": "Character views",
+    "builder": "Builder",
+    "battle": "Battle",
+    "pdf": "Aurora PDF",
+    "sectionsNav": "Sheet sections",
+    "nav": {
+      "abilities": "Abilities",
+      "skills": "Skills",
+      "attacks": "Attacks",
+      "spellcasting": "Spellcasting",
+      "inventory": "Inventory",
+      "features": "Features",
+      "resources": "Resources"
+    },
+    "sections": {
+      "abilities": "Abilities & saving throws",
+      "skills": "Skills & senses",
+      "attacks": "Attacks",
+      "spellcasting": "Spellcasting",
+      "inventory": "Inventory",
+      "features": "Features & traits",
+      "resources": "Resources & rests"
+    },
+    "saving": "Saving changes…",
+    "saveError": "A change could not be saved. Check your connection and try again.",
+    "shared": "Play state is shared with the battle simulator. Changes save automatically.",
+    "state": "Character play state",
+    "concentration": "Check concentration",
+    "concentrationHint": "Use the battle simulator to resolve the concentration save.",
+    "whyValues": "Why these values:",
+    "ac": "Armor class",
+    "maxHp": "Hit point maximum",
+    "speed": "Speed",
+    "walkSpeed": "Walking speed",
+    "activeEffects": "Active effects: {{list}}.",
+    "manageInBattle": "Manage in battle",
+    "profBonus": "Proficiency bonus",
+    "initiative": "Initiative",
+    "modifier": "{{name}} modifier",
+    "score": "Score {{score}}",
+    "proficient": "Proficient",
+    "saveOf": "{{name}} saving throw",
+    "savesNote": "Saving throw bonuses before temporary situational effects.",
+    "prof": {
+      "proficient": "proficient",
+      "expertise": "expertise"
+    },
+    "passivePerception": "Passive Perception",
+    "normalVision": "Normal vision",
+    "languages": "Languages: {{list}}",
+    "noneSelected": "None selected",
+    "attackBonus": "Attack bonus",
+    "attackBonusOf": "{{name}} attack bonus",
+    "damageBonus": "Damage bonus",
+    "damageBonusOf": "{{name}} damage bonus",
+    "noAttacks": "No weapon attacks yet. Equip a weapon in Inventory.",
+    "baseValues": "Base attack values.",
+    "useSimulator": "Use the simulator",
+    "simulatorFor": "for rolls, conditions, targets and action economy.",
+    "spellAttack": "spell attack",
+    "spellAttackOf": "{{name}} spell attack",
+    "saveDc": "save DC",
+    "saveDcOf": "{{name}} spell save DC",
+    "armorProf": "Armor: {{list}}",
+    "weaponsProf": "Weapons: {{list}}",
+    "toolsProf": "Tools: {{list}}",
+    "none": "None",
+    "defenses": {
+      "resistances": "Resistances",
+      "immunities": "Immunities",
+      "vulnerabilities": "Vulnerabilities"
+    },
+    "shortRest": "Short rest",
+    "longRest": "Long rest",
+    "dawn": "Dawn",
+    "restNote": "Rest controls use the simulator's existing rules, including multiclass hit dice.",
+    "remaining": "{{left}} / {{max}} remaining",
+    "ownResource": "your own, {{recharge}}",
+    "recharge": {
+      "turn": "each turn",
+      "short": "back on a short or long rest",
+      "long": "back on a long rest",
+      "rage": "back with a new Rage",
+      "dawn": "back at dawn",
+      "never": "back when undone"
+    },
+    "maxUses": "{{name}} maximum uses",
+    "favoriteRolls": "Favorite rolls",
+    "useInBattle": "Use features and resources in battle"
+  },
+  "vitals": {
+    "hp": "Hit points",
+    "temporary": "+{{n}} temporary",
+    "amount": "Amount",
+    "damage": "Damage",
+    "heal": "Heal",
+    "tempHp": "Temp HP",
+    "hitDiceLeft": "Hit dice {{left}} of {{total}} left · damage takes temporary hit points first",
+    "ac": "Armor class",
+    "initiative": "Initiative",
+    "speed": "Speed",
+    "fly": "fly {{n}}",
+    "climb": "climb {{n}}",
+    "swim": "swim {{n}}",
+    "proficiency": "Proficiency",
+    "passive": "Passive Perception",
+    "spellDc": "Spell save DC",
+    "toHit": "{{bonus}} to hit · {{ability}}",
+    "attacksPerAction": "Attacks per action",
+    "hitDice": "Hit dice",
+    "hitDieEach": "d{{die}} + {{mod}} each",
+    "saves": "Saves",
+    "proficient": "proficient",
+    "fewer": "Fewer",
+    "more": "More: passive Perception, spell DC, hit dice, saves"
+  },
+  "status": {
+    "title": "Condition",
+    "done": "Done",
+    "conditions": "Conditions…",
+    "concentrating": "Concentrating on {{name}}",
+    "end": "end",
+    "notConcentrating": "Not concentrating",
+    "remove": "Remove {{name}}",
+    "exhaustion": "Exhaustion",
+    "lessExhaustion": "Less exhaustion",
+    "moreExhaustion": "More exhaustion",
+    "heroicInspiration": "Heroic Inspiration",
+    "inspiration": "Inspiration",
+    "exhaustionLevel": "Exhaustion {{level}}:",
+    "zeroHp": "At 0 hit points: death saving throws (DC 10) at the start of each turn.",
+    "successes": "Successes",
+    "failures": "Failures",
+    "stable": "Stable.",
+    "dead": "Dead."
+  },
+  "conditions": {
+    "blinded": {
+      "name": "Blinded",
+      "effect": "Can't see; attacks against you have advantage, your attacks have disadvantage."
+    },
+    "charmed": {
+      "name": "Charmed",
+      "effect": "Can't attack the charmer or target it with harmful effects; it has advantage on social checks with you."
+    },
+    "deafened": {
+      "name": "Deafened",
+      "effect": "Can't hear; fails checks that need hearing."
+    },
+    "frightened": {
+      "name": "Frightened",
+      "effect": "Disadvantage on ability checks and attacks while the source is in sight; can't move closer to it."
+    },
+    "grappled": {
+      "name": "Grappled",
+      "effect": "Speed 0. (2024: disadvantage on attacks against anyone but the grappler.)"
+    },
+    "incapacitated": {
+      "name": "Incapacitated",
+      "effect": "No actions, bonus actions or reactions. (2024: also concentration breaks, can't speak.)"
+    },
+    "invisible": {
+      "name": "Invisible",
+      "effect": "Attacks against you have disadvantage, your attacks have advantage."
+    },
+    "paralyzed": {
+      "name": "Paralyzed",
+      "effect": "Incapacitated, speed 0, fail Str and Dex saves; hits within 5 ft are critical."
+    },
+    "petrified": {
+      "name": "Petrified",
+      "effect": "Incapacitated, speed 0, resistance to all damage, fail Str and Dex saves."
+    },
+    "poisoned": {
+      "name": "Poisoned",
+      "effect": "Disadvantage on attack rolls and ability checks."
+    },
+    "prone": {
+      "name": "Prone",
+      "effect": "Disadvantage on attacks; standing up costs half your speed; melee attacks against you have advantage."
+    },
+    "restrained": {
+      "name": "Restrained",
+      "effect": "Speed 0; disadvantage on attacks and Dex saves; attacks against you have advantage."
+    },
+    "stunned": {
+      "name": "Stunned",
+      "effect": "Incapacitated, fail Str and Dex saves; attacks against you have advantage."
+    },
+    "unconscious": {
+      "name": "Unconscious",
+      "effect": "Incapacitated, prone, drop what you hold; hits within 5 ft are critical."
+    }
+  },
+  "rest": {
+    "savingShort": "Saving short rest…",
+    "savingLong": "Saving long rest…",
+    "savingDawn": "Saving the new day…",
+    "dawn": "Dawn",
+    "dawnText": "A new day. What works once a day comes back; this is not a rest.",
+    "comesBack": "Comes back: {{list}}.",
+    "nothingDawn": "nothing that comes back at dawn is spent",
+    "newDay": "A new day",
+    "short": "Short rest",
+    "shortText": "At least an hour of rest. Spend hit dice to heal: each heals its roll {{sign}} {{con}} (Constitution).",
+    "youHaveMulti": "You have {{list}} left.",
+    "and": " and ",
+    "youHave": "You have {{left}} of {{total}} d{{die}} left.",
+    "whichDice": "Which hit dice",
+    "poolLeft": "d{{die}} ({{left}} left)",
+    "fewer": "One die fewer",
+    "more": "One die more",
+    "rolled": "Rolled",
+    "nothingShort": "no short-rest features are spent",
+    "pactSlots": "; pact magic slots",
+    "roll": "Roll {{dice}} d{{die}}",
+    "rest": "Rest",
+    "restWithRoll": "Rest with the roll",
+    "restAverage": "Rest (average {{n}})",
+    "long": "Long rest",
+    "longText": "At least 8 hours, sleeping for most of it.",
+    "allHp": "All hit points back; temporary hit points end.",
+    "allSlots": "All spell slots back.",
+    "allSlotsPact": "All spell slots back, pact slots too.",
+    "allDice": "All spent hit dice back.",
+    "halfDice": "Half your hit dice back ({{n}}).",
+    "featuresBack": "Features back: {{list}}.",
+    "noneSpent": "none are spent",
+    "atDawn": "At dawn, not now: {{list}}.",
+    "exhaustionDown": "Exhaustion goes down by one (to {{n}}).",
+    "concentrationEnds": "Concentration on {{name}} ends.",
+    "takeLong": "Take the long rest"
+  },
+  "favorites": {
+    "title": "Favorite rolls",
+    "rollIt": "Roll {{name}}: {{formula}}",
+    "change": "Change {{name}}",
+    "empty": "Name the dice you roll often, for example \"Sneak Attack: 3d6\", and roll them here with one press.",
+    "last": "Last roll: {{roll}}",
+    "add": "Add a favorite roll",
+    "kept": "Kept on this character: the sheet and the battle view show the same rolls.",
+    "name": "Name",
+    "namePlaceholder": "e.g. Divine Smite",
+    "dice": "Dice",
+    "dicePlaceholder": "e.g. 2d8+3",
+    "diceHelp": "Dice and a bonus, like 2d6+3, d20+5 or 4d6 + 1d4 - 1.",
+    "range": "Rolls {{min}} to {{max}}.",
+    "invalid": "Not dice the app can roll: write them like 2d6+3, with at most 100 dice of up to 1000 sides each.",
+    "remove": "Remove",
+    "cancel": "Cancel",
+    "save": "Save",
+    "addShort": "Add"
+  },
+  "why": {
+    "title": "Why this value?",
+    "notRecorded": "How this figure is worked out is not recorded.",
+    "loadFailed": "Could not load how this was worked out.",
+    "content": "Content: {{list}}",
+    "op": {
+      "replace": "becomes {{n}}",
+      "maximum": "at least {{n}}",
+      "minimum": "at most {{n}}",
+      "roundDown": "rounded down",
+      "roundUp": "rounded up",
+      "dropFraction": "fraction dropped"
+    },
+    "leftOut": {
+      "stacking": "the same kind of bonus counts once",
+      "lowerAlternative": "a higher alternative counts",
+      "setNotHigher": "not higher than the score",
+      "conditionNotMet": "its condition is not met",
+      "unresolved": "it refers to something not worked out"
+    },
+    "shownWithEffects": "Shown as {{shown}} with temporary effects ({{effects}}). This is the sheet's {{final}} before them.",
+    "shownDiffers": "Shown as {{shown}}; this comes to {{final}}. Reload the sheet if the character just changed.",
+    "leftOutTitle": "Left out",
+    "source": {
+      "user": "entered by you",
+      "level": "level"
+    },
+    "howWorked": "How {{name}} was worked out"
   }
 }

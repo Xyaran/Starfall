@@ -1,6 +1,8 @@
+import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { CalculatorIcon } from "lucide-react";
 import { useState } from "react";
+import type { TFunction } from "i18next";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
@@ -38,14 +40,15 @@ export function WhyValue({
   effects?: string[];
   className?: string;
 }) {
+  const { t } = useTranslation();
   const canHover = useCanHover();
   const [open, setOpen] = useState(false);
   const body = open && <TraceCard characterId={characterId} traceKey={traceKey} explain={explain} shown={shown} effects={effects} />;
   const trigger = (
     <button
       type="button"
-      aria-label={`Why this value? ${label}`}
-      title="Why this value?"
+      aria-label={`${t("why.title")} ${label}`}
+      title={t("why.title")}
       className={cn(
         "inline-flex size-6 shrink-0 items-center justify-center rounded-md align-middle text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
         className,
@@ -63,7 +66,7 @@ export function WhyValue({
         <Drawer open={open} onOpenChange={setOpen}>
           <DrawerContent>
             <DrawerHeader className="pb-0 text-left">
-              <DrawerTitle>Why this value?</DrawerTitle>
+              <DrawerTitle>{t("why.title")}</DrawerTitle>
               <DrawerDescription>{label}</DrawerDescription>
             </DrawerHeader>
             <div className="max-h-[75vh] overflow-y-auto px-4 pt-2 pb-6">{body}</div>
@@ -75,7 +78,7 @@ export function WhyValue({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      <PopoverContent className="max-h-[70vh] w-96 max-w-[calc(100vw-2rem)] overflow-y-auto" aria-label={`Why this value? ${label}`}>
+      <PopoverContent className="max-h-[70vh] w-96 max-w-[calc(100vw-2rem)] overflow-y-auto" aria-label={`${t("why.title")} ${label}`}>
         {body}
       </PopoverContent>
     </Popover>
@@ -83,14 +86,16 @@ export function WhyValue({
 }
 
 function TraceCard({ characterId, traceKey, explain, shown, effects }: { characterId: string; traceKey: string; explain?: (key: string) => CalculationTrace | undefined; shown?: number | null; effects?: string[] }) {
+  const { t } = useTranslation();
   if (isWebTraceKey(traceKey)) {
     const trace = explain?.(traceKey);
-    return trace ? <TraceView trace={trace} characterId={characterId} shown={shown} effects={effects} /> : <p className="text-sm">How this figure is worked out is not recorded.</p>;
+    return trace ? <TraceView trace={trace} characterId={characterId} shown={shown} effects={effects} /> : <p className="text-sm">{t("why.notRecorded")}</p>;
   }
   return <ServerTrace characterId={characterId} traceKey={traceKey} shown={shown} effects={effects} />;
 }
 
 function ServerTrace({ characterId, traceKey, shown, effects, depth = 0 }: { characterId: string; traceKey: string; shown?: number | null; effects?: string[]; depth?: number }) {
+  const { t } = useTranslation();
   const query = useQuery({
     queryKey: ["calculation-trace", characterId, traceKey],
     queryFn: () =>
@@ -98,14 +103,14 @@ function ServerTrace({ characterId, traceKey, shown, effects, depth = 0 }: { cha
     staleTime: 0,
   });
   if (query.isLoading) return <Spinner className="mx-auto my-2" />;
-  if (query.error || !query.data) return <p role="alert" className="text-sm">Could not load how this was worked out. {query.error?.message}</p>;
+  if (query.error || !query.data) return <p role="alert" className="text-sm">{t("why.loadFailed")} {query.error?.message}</p>;
   const response = query.data;
-  if (response.status !== "traced" || !response.trace) return <p className="text-sm">{response.reason ?? "How this figure is worked out is not recorded."}</p>;
+  if (response.status !== "traced" || !response.trace) return <p className="text-sm">{response.reason ?? t("why.notRecorded")}</p>;
   const sources = response.content?.sources ?? [];
   return (
     <>
       <TraceView trace={response.trace} characterId={characterId} shown={shown} effects={effects} depth={depth} />
-      {depth === 0 && sources.length > 0 && <p className="mt-3 text-xs text-muted-foreground">Content: {sources.join(", ")}</p>}
+      {depth === 0 && sources.length > 0 && <p className="mt-3 text-xs text-muted-foreground">{t("why.content", { list: sources.join(", ") })}</p>}
     </>
   );
 }
@@ -113,28 +118,29 @@ function ServerTrace({ characterId, traceKey, shown, effects, depth = 0 }: { cha
 const number = (n: number) => String(Math.round(n * 100) / 100).replace("-", "−");
 const signed = (n: number) => (n < 0 ? number(n) : `+${number(n)}`);
 
-const OPERATION: Record<TraceOperation, (value: number) => string> = {
+const OPERATION: Record<TraceOperation, (value: number, t: TFunction) => string> = {
   start: (v) => number(v),
   add: (v) => signed(v),
-  replace: (v) => `becomes ${number(v)}`,
-  maximum: (v) => `at least ${number(v)}`,
-  minimum: (v) => `at most ${number(v)}`,
+  replace: (v, t) => t("why.op.replace", { n: number(v) }),
+  maximum: (v, t) => t("why.op.maximum", { n: number(v) }),
+  minimum: (v, t) => t("why.op.minimum", { n: number(v) }),
   multiply: (v) => `× ${number(v)}`,
   divide: (v) => `÷ ${number(v)}`,
-  "round-down": () => "rounded down",
-  "round-up": () => "rounded up",
-  "round-toward-zero": () => "fraction dropped",
+  "round-down": (_, t) => t("why.op.roundDown"),
+  "round-up": (_, t) => t("why.op.roundUp"),
+  "round-toward-zero": (_, t) => t("why.op.dropFraction"),
 };
 
-const LEFT_OUT: Record<TraceExclusionReason, string> = {
-  stacking: "the same kind of bonus counts once",
-  "lower-alternative": "a higher alternative counts",
-  "set-not-higher": "not higher than the score",
-  "condition-not-met": "its condition is not met",
-  "unresolved-dependency": "it refers to something not worked out",
-};
+const LEFT_OUT = {
+  stacking: "stacking",
+  "lower-alternative": "lowerAlternative",
+  "set-not-higher": "setNotHigher",
+  "condition-not-met": "conditionNotMet",
+  "unresolved-dependency": "unresolved",
+} as const satisfies Record<TraceExclusionReason, string>;
 
 function TraceView({ trace, characterId, shown, effects, depth = 0 }: { trace: CalculationTrace; characterId: string; shown?: number | null; effects?: string[]; depth?: number }) {
+  const { t } = useTranslation();
   const excluded = trace.excluded ?? [];
   const notes = trace.notes ?? [];
   return (
@@ -145,8 +151,8 @@ function TraceView({ trace, characterId, shown, effects, depth = 0 }: { trace: C
       {shown !== undefined && shown !== null && shown !== trace.final && (
         <p className="rounded-md bg-muted p-2 text-xs">
           {effects?.length
-            ? `Shown as ${number(shown)} with temporary effects (${effects.join(", ")}). This is the sheet's ${number(trace.final)} before them.`
-            : `Shown as ${number(shown)}; this comes to ${number(trace.final)}. Reload the sheet if the character just changed.`}
+            ? t("why.shownWithEffects", { shown: number(shown), effects: effects.join(", "), final: number(trace.final) })
+            : t("why.shownDiffers", { shown: number(shown), final: number(trace.final) })}
         </p>
       )}
       <ol className="space-y-1">
@@ -158,14 +164,14 @@ function TraceView({ trace, characterId, shown, effects, depth = 0 }: { trace: C
       </ol>
       {excluded.length > 0 && (
         <div>
-          <p className="text-xs font-medium text-muted-foreground">Left out</p>
+          <p className="text-xs font-medium text-muted-foreground">{t("why.leftOutTitle")}</p>
           <ul className="space-y-1">
             {excluded.map((e, i) => (
               <li key={i} className="text-muted-foreground">
                 <span className="line-through decoration-muted-foreground/60">
                   {e.label} {signed(e.value)}
                 </span>
-                : {LEFT_OUT[e.reason]}
+                : {t(`why.leftOut.${LEFT_OUT[e.reason]}`)}
                 {e.detail ? `. ${e.detail}` : ""}
               </li>
             ))}
@@ -183,12 +189,13 @@ function TraceView({ trace, characterId, shown, effects, depth = 0 }: { trace: C
   );
 }
 
-const SOURCE: Partial<Record<string, string>> = { "user-supplied": "entered by you", character: "level" };
+const SOURCE: Partial<Record<string, "user" | "level">> = { "user-supplied": "user", character: "level" };
 
 function Step({ step, characterId, depth }: { step: TraceStep; characterId: string; depth: number }) {
+  const { t } = useTranslation();
   const [asked, setAsked] = useState(false);
   const source = step.source;
-  const from = source?.kind === "rule" && source.name && source.name !== step.label ? source.name : source ? SOURCE[source.kind] : undefined;
+  const from = source?.kind === "rule" && source.name && source.name !== step.label ? source.name : source && SOURCE[source.kind] ? t(`why.source.${SOURCE[source.kind]!}`) : undefined;
   // a value of its own the server traces: shown when asked for
   const refers = !step.input && source?.kind === "calculated" && source.refers ? traceKeyOf(source.refers) : undefined;
   const more = depth < 3 && (step.input || (refers && /^[a-z0-9:'()+_-]+$/.test(refers)));
@@ -200,13 +207,13 @@ function Step({ step, characterId, depth }: { step: TraceStep; characterId: stri
           {from && <span className="text-muted-foreground"> · {from}</span>}
         </span>
         <span className="shrink-0 font-medium tabular-nums">
-          {OPERATION[step.operation](step.value)}
+          {OPERATION[step.operation](step.value, t)}
           {step.operation !== "start" && <span className="text-muted-foreground"> = {number(step.result)}</span>}
         </span>
       </div>
       {more && (
         <details className="mt-1 ml-1" onToggle={(event) => setAsked(event.currentTarget.open)}>
-          <summary className="cursor-pointer py-1 text-xs text-muted-foreground">How {step.input?.label ?? step.label} was worked out</summary>
+          <summary className="cursor-pointer py-1 text-xs text-muted-foreground">{t("why.howWorked", { name: step.input?.label ?? step.label })}</summary>
           <div className="mt-1 border-l pl-3">
             {step.input ? <TraceView trace={step.input} characterId={characterId} depth={depth + 1} /> : asked && refers && <ServerTrace characterId={characterId} traceKey={refers} depth={depth + 1} />}
           </div>

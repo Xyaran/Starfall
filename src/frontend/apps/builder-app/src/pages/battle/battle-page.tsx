@@ -4,6 +4,7 @@
  * slot level, and short and long rests. Everything comes from the character sheet (lib/api/sheet) and the
  * Magic tab's spellcasting; what happens in the fight is saved with the character (lib/api/combat, lib/api/magic).
  */
+import { useTranslation } from "react-i18next";
 import {
   ArrowLeftIcon,
   BackpackIcon,
@@ -32,6 +33,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { LoreLink } from "@/components/lore/lore-link";
+import { useConditionTerms } from "@/i18n/game-terms";
 import { Peek } from "@/components/peek";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -632,6 +634,7 @@ export function Vitals({
   const u = useUnits();
   const [amount, setAmount] = useState("");
   const [more, setMore] = useState(false);
+  const { t } = useTranslation();
   const n = Math.max(0, Math.floor(Number(amount) || 0));
   const ratio = maxHp > 0 ? hp / maxHp : 0;
   // on a phone the first four tiles; the rest when asked for
@@ -645,50 +648,50 @@ export function Vitals({
   };
   return (
     <div className="grid gap-3 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1.6fr)]">
-      <Panel title="Hit points" icon={<HeartIcon className="size-4 text-destructive" />}>
+      <Panel title={t("vitals.hp")} icon={<HeartIcon className="size-4 text-destructive" />}>
         <div className="flex items-end gap-3">
           <div className="font-heading text-5xl leading-none text-foreground">
             {hp}
             <span className="text-2xl text-muted-foreground"> / {maxHp}</span>
           </div>
-          {state.temporaryHitPoints > 0 && <Chip tone="blue">+{state.temporaryHitPoints} temporary</Chip>}
+          {state.temporaryHitPoints > 0 && <Chip tone="blue">{t("vitals.temporary", { n: state.temporaryHitPoints })}</Chip>}
         </div>
-        <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-muted" role="meter" aria-valuemin={0} aria-valuemax={maxHp} aria-valuenow={hp} aria-label="Hit points">
+        <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-muted" role="meter" aria-valuemin={0} aria-valuemax={maxHp} aria-valuenow={hp} aria-label={t("vitals.hp")}>
           <div className={cn("h-full rounded-full transition-all", ratio > 0.5 ? "bg-emerald-400" : ratio > 0.25 ? "bg-amber-400" : "bg-red-500")} style={{ width: `${Math.round(ratio * 100)}%` }} />
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <Input inputMode="numeric" aria-label="Amount" placeholder="Amount" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))} className="h-8 w-24 border-border bg-muted text-foreground" />
+          <Input inputMode="numeric" aria-label={t("vitals.amount")} placeholder={t("vitals.amount")} value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))} className="h-8 w-24 border-border bg-muted text-foreground" />
           <Button size="sm" variant="destructive" disabled={!n} onClick={() => apply(onDamage)}>
-            Damage
+            {t("vitals.damage")}
           </Button>
           <Button size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90" disabled={!n} onClick={() => apply(onHeal)}>
-            Heal
+            {t("vitals.heal")}
           </Button>
           <Button size="sm" variant="secondary" disabled={!n} onClick={() => apply(onTemp)}>
-            Temp HP
+            {t("vitals.tempHp")}
           </Button>
         </div>
         <p className="mt-2 text-sm text-muted-foreground">
-          Hit dice {hitDiceLeft} of {data.hitDice || `${data.level}`} left · damage takes temporary hit points first
+          {t("vitals.hitDiceLeft", { left: hitDiceLeft, total: data.hitDice || `${data.level}` })}
         </p>
       </Panel>
       {/* four to a row on a phone too: two rows instead of three before the actions */}
       <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 sm:gap-2">
-        <Stat label="Armor class" value={ac.total} sub={ac.changes.length ? ac.changes.join(" · ") : data.armor.label + (data.armor.shield ? ` + ${data.armor.shield}` : "")} className={ac.total !== data.armorClass ? "border-sky-300/50" : undefined} />
-        <Stat label="Initiative" value={signed(data.initiative)} />
-        <Stat label="Speed" value={u.units === "metric" ? <>{u.distanceNumber(speed)} <span className="normal-case">m</span></> : u.distance(speed)} sub={[data.speeds.fly && `fly ${u.distanceNumber(data.speeds.fly)}`, data.speeds.climb && `climb ${u.distanceNumber(data.speeds.climb)}`, data.speeds.swim && `swim ${u.distanceNumber(data.speeds.swim)}`].filter(Boolean).join(" · ") || undefined} />
-        <Stat label="Proficiency" value={signed(data.proficiencyBonus)} />
-        <Stat label="Passive Perception" value={data.passivePerception} sub={data.vision.join(", ") || undefined} className={extra} />
-        {caster ? <Stat label="Spell save DC" value={caster.saveDc} sub={`${signed(caster.attackBonus)} to hit · ${caster.ability}`} className={extra} /> : <Stat label="Attacks per action" value={data.attacksPerAction} className={extra} />}
+        <Stat label={t("vitals.ac")} value={ac.total} sub={ac.changes.length ? ac.changes.join(" · ") : data.armor.label + (data.armor.shield ? ` + ${data.armor.shield}` : "")} className={ac.total !== data.armorClass ? "border-sky-300/50" : undefined} />
+        <Stat label={t("vitals.initiative")} value={signed(data.initiative)} />
+        <Stat label={t("vitals.speed")} value={u.units === "metric" ? <>{u.distanceNumber(speed)} <span className="normal-case">m</span></> : u.distance(speed)} sub={[data.speeds.fly && t("vitals.fly", { n: u.distanceNumber(data.speeds.fly) }), data.speeds.climb && t("vitals.climb", { n: u.distanceNumber(data.speeds.climb) }), data.speeds.swim && t("vitals.swim", { n: u.distanceNumber(data.speeds.swim) })].filter(Boolean).join(" · ") || undefined} />
+        <Stat label={t("vitals.proficiency")} value={signed(data.proficiencyBonus)} />
+        <Stat label={t("vitals.passive")} value={data.passivePerception} sub={data.vision.join(", ") || undefined} className={extra} />
+        {caster ? <Stat label={t("vitals.spellDc")} value={caster.saveDc} sub={t("vitals.toHit", { bonus: signed(caster.attackBonus), ability: caster.ability })} className={extra} /> : <Stat label={t("vitals.attacksPerAction")} value={data.attacksPerAction} className={extra} />}
         <Stat
           className={extra}
-          label="Hit dice"
+          label={t("vitals.hitDice")}
           value={hitDiceLeft}
-          sub={dicePools.multi ? dicePools.pools.map((p) => `${dicePools.leftOf(p.sides)} d${p.sides}`).join(" · ") : data.hitDie ? `d${data.hitDie} + ${model.mod("CON")} each` : undefined}
+          sub={dicePools.multi ? dicePools.pools.map((p) => `${dicePools.leftOf(p.sides)} d${p.sides}`).join(" · ") : data.hitDie ? t("vitals.hitDieEach", { die: data.hitDie, mod: model.mod("CON") }) : undefined}
         />
-        <Stat label="Saves" value={<span className="text-sm leading-6">{data.saves.filter((s) => s.proficiency !== "none").map((s) => s.abilityScoreAbbreviation).join(" ") || "—"}</span>} sub="proficient" className={extra} />
+        <Stat label={t("vitals.saves")} value={<span className="text-sm leading-6">{data.saves.filter((s) => s.proficiency !== "none").map((s) => s.abilityScoreAbbreviation).join(" ") || "—"}</span>} sub={t("vitals.proficient")} className={extra} />
         <button type="button" onClick={() => setMore((m) => !m)} className="col-span-2 py-1 text-sm text-muted-foreground underline sm:hidden">
-          {more ? "Fewer" : "More: passive Perception, spell DC, hit dice, saves"}
+          {more ? t("vitals.fewer") : t("vitals.more")}
         </button>
       </div>
     </div>
@@ -698,42 +701,44 @@ export function Vitals({
 export function Status({ data, state, edition, exhaustionText, updateCombat, hp }: { data: SheetData; state: CombatState; edition: "2014" | "2024"; exhaustionText: string; updateCombat: (c: (s: CombatState) => CombatState) => void; hp: number }) {
   const lookup = useLoreLookup();
   const [adding, setAdding] = useState(false);
+  const { t } = useTranslation();
+  const cond = useConditionTerms();
   const toggle = (name: string) => updateCombat((c) => ({ ...c, conditions: c.conditions.includes(name) ? c.conditions.filter((x) => x !== name) : [...c.conditions, name] }));
   return (
-    <Panel title="Condition" icon={<BrainIcon className="size-4 text-[var(--info)]" />} action={<Button size="sm" variant="ghost" className="h-7 text-muted-foreground" onClick={() => setAdding((a) => !a)}>{adding ? "Done" : "Conditions…"}</Button>}>
+    <Panel title={t("status.title")} icon={<BrainIcon className="size-4 text-[var(--info)]" />} action={<Button size="sm" variant="ghost" className="h-7 text-muted-foreground" onClick={() => setAdding((a) => !a)}>{adding ? t("status.done") : t("status.conditions")}</Button>}>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {state.concentration ? (
           <Chip tone="gold">
-            Concentrating on {state.concentration}
+            {t("status.concentrating", { name: state.concentration })}
             <button
               type="button"
               className="ml-1 underline"
               onClick={() => updateCombat((c) => ({ ...c, concentration: null, effects: (c.effects ?? []).filter((k) => !c.concentration || k.split("@")[0].toLowerCase() !== c.concentration.toLowerCase()) }))}
             >
-              end
+              {t("status.end")}
             </button>
           </Chip>
         ) : (
-          <Chip>Not concentrating</Chip>
+          <Chip>{t("status.notConcentrating")}</Chip>
         )}
         {state.conditions.map((name) => {
           const key = lookup("conditions", name, edition);
           return (
             <Chip key={name} tone="red">
-              {key ? <LoreLink category="conditions" k={key}>{name}</LoreLink> : name}
-              <button type="button" aria-label={`Remove ${name}`} className="ml-0.5" onClick={() => toggle(name)}>
+              {key ? <LoreLink category="conditions" k={key}>{cond.name(name)}</LoreLink> : cond.name(name)}
+              <button type="button" aria-label={t("status.remove", { name: cond.name(name) })} className="ml-0.5" onClick={() => toggle(name)}>
                 ×
               </button>
             </Chip>
           );
         })}
         <span className="inline-flex items-center gap-1">
-          <span className="text-sm text-muted-foreground">Exhaustion</span>
-          <Button size="icon" variant="ghost" className="size-6 text-foreground" aria-label="Less exhaustion" onClick={() => updateCombat((c) => ({ ...c, exhaustion: Math.max(0, c.exhaustion - 1) }))}>
+          <span className="text-sm text-muted-foreground">{t("status.exhaustion")}</span>
+          <Button size="icon" variant="ghost" className="size-6 text-foreground" aria-label={t("status.lessExhaustion")} onClick={() => updateCombat((c) => ({ ...c, exhaustion: Math.max(0, c.exhaustion - 1) }))}>
             <MinusIcon />
           </Button>
           <span className="w-4 text-center font-semibold">{state.exhaustion}</span>
-          <Button size="icon" variant="ghost" className="size-6 text-foreground" aria-label="More exhaustion" onClick={() => updateCombat((c) => ({ ...c, exhaustion: Math.min(6, c.exhaustion + 1) }))}>
+          <Button size="icon" variant="ghost" className="size-6 text-foreground" aria-label={t("status.moreExhaustion")} onClick={() => updateCombat((c) => ({ ...c, exhaustion: Math.min(6, c.exhaustion + 1) }))}>
             <PlusIcon />
           </Button>
         </span>
@@ -744,28 +749,28 @@ export function Status({ data, state, edition, exhaustionText, updateCombat, hp 
           className={cn("rounded-full border px-2 py-0.5 text-sm", state.heroicInspiration ? "border-amber-300 bg-amber-300/20 text-[var(--warning)]" : "border-border text-muted-foreground")}
         >
           <SparklesIcon className="mr-1 inline size-3" />
-          {edition === "2024" ? "Heroic Inspiration" : "Inspiration"}
+          {edition === "2024" ? t("status.heroicInspiration") : t("status.inspiration")}
         </button>
       </div>
-      {exhaustionText && <p className="mt-2 text-sm text-destructive">Exhaustion {state.exhaustion}: {exhaustionText}</p>}
+      {exhaustionText && <p className="mt-2 text-sm text-destructive">{t("status.exhaustionLevel", { level: state.exhaustion })} {exhaustionText}</p>}
       {state.conditions.length > 0 && (
         <ul className="mt-2 space-y-0.5 text-sm text-muted-foreground">
           {CONDITIONS.filter((c) => state.conditions.includes(c.name)).map((c) => (
             <li key={c.name}>
-              <span className="font-semibold text-muted-foreground">{c.name}.</span> {c.effect}
+              <span className="font-semibold text-muted-foreground">{cond.name(c.name)}.</span> {cond.effect(c.name, c.effect)}
             </li>
           ))}
         </ul>
       )}
       {hp === 0 && (
         <div className="mt-3 rounded-lg border border-red-400/40 bg-destructive/10 p-2 text-sm">
-          <p className="font-semibold text-destructive">At 0 hit points: death saving throws (DC 10) at the start of each turn.</p>
+          <p className="font-semibold text-destructive">{t("status.zeroHp")}</p>
           <div className="mt-1 flex flex-wrap gap-4">
-            <DeathSaves label="Successes" value={state.deathSaveSuccesses} tone="bg-emerald-400" onChange={(v) => updateCombat((c) => ({ ...c, deathSaveSuccesses: v }))} />
-            <DeathSaves label="Failures" value={state.deathSaveFailures} tone="bg-red-500" onChange={(v) => updateCombat((c) => ({ ...c, deathSaveFailures: v }))} />
+            <DeathSaves label={t("status.successes")} value={state.deathSaveSuccesses} tone="bg-emerald-400" onChange={(v) => updateCombat((c) => ({ ...c, deathSaveSuccesses: v }))} />
+            <DeathSaves label={t("status.failures")} value={state.deathSaveFailures} tone="bg-red-500" onChange={(v) => updateCombat((c) => ({ ...c, deathSaveFailures: v }))} />
           </div>
-          {state.deathSaveSuccesses >= 3 && <p className="mt-1 text-[var(--success)]">Stable.</p>}
-          {state.deathSaveFailures >= 3 && <p className="mt-1 text-destructive">Dead.</p>}
+          {state.deathSaveSuccesses >= 3 && <p className="mt-1 text-[var(--success)]">{t("status.stable")}</p>}
+          {state.deathSaveFailures >= 3 && <p className="mt-1 text-destructive">{t("status.dead")}</p>}
         </div>
       )}
       {adding && (
@@ -774,12 +779,12 @@ export function Status({ data, state, edition, exhaustionText, updateCombat, hp 
             <button
               key={c.name}
               type="button"
-              title={c.effect}
+              title={cond.effect(c.name, c.effect)}
               aria-pressed={state.conditions.includes(c.name)}
               onClick={() => toggle(c.name)}
               className={cn("rounded-full border px-2.5 py-1 text-sm", state.conditions.includes(c.name) ? "border-red-300 bg-red-500/20 text-destructive" : "border-border text-muted-foreground hover:bg-muted")}
             >
-              {c.name}
+              {cond.name(c.name)}
             </button>
           ))}
         </div>
@@ -1800,6 +1805,7 @@ function hitDiceOf(data: SheetData, state: CombatState, total: number) {
 export type RestKind = "short" | "long" | "dawn";
 
 export function RestDialog({ kind, onClose, ctx, totalHitDice }: { kind: RestKind | null; onClose: () => void; ctx: Pick<Ctx, "data" | "model" | "state" | "updateCombat" | "updateMagic" | "effectCtx" | "pact">; totalHitDice: number }) {
+  const { t } = useTranslation();
   const { data, model, state } = ctx;
   const [dice, setDice] = useState(0);
   const [rolled, setRolled] = useState<number[] | null>(null);
@@ -1826,7 +1832,7 @@ export function RestDialog({ kind, onClose, ctx, totalHitDice }: { kind: RestKin
       return multi && dice > 0 ? { ...rested, uses: { ...rested.uses, [key(die)]: (rested.uses[key(die)] ?? 0) + dice } } : rested;
     });
     if (ctx.pact) ctx.updateMagic(slotsShort);
-    toast("Saving short rest…");
+    toast(t("rest.savingShort"));
     close();
   };
   const finishLong = () => {
@@ -1846,12 +1852,12 @@ export function RestDialog({ kind, onClose, ctx, totalHitDice }: { kind: RestKin
       return { ...rested, uses };
     });
     ctx.updateMagic(slotsLong);
-    toast("Saving long rest…");
+    toast(t("rest.savingLong"));
     close();
   };
   const finishDawn = () => {
     ctx.updateCombat((c) => newDay(c, model.features));
-    toast("Saving the new day…");
+    toast(t("rest.savingDawn"));
     close();
   };
   return (
@@ -1860,27 +1866,27 @@ export function RestDialog({ kind, onClose, ctx, totalHitDice }: { kind: RestKin
         {kind === "dawn" ? (
           <>
             <DialogHeader>
-              <DialogTitle>Dawn</DialogTitle>
-              <DialogDescription>A new day. What works once a day comes back; this is not a rest.</DialogDescription>
+              <DialogTitle>{t("rest.dawn")}</DialogTitle>
+              <DialogDescription>{t("rest.dawnText")}</DialogDescription>
             </DialogHeader>
             <ul className="list-disc space-y-1 pl-5 text-sm">
-              <li>Comes back: {dawnBack.length ? dawnBack.map((f) => f.title).join(", ") : "nothing that comes back at dawn is spent"}.</li>
+              <li>{t("rest.comesBack", { list: dawnBack.length ? dawnBack.map((f) => f.title).join(", ") : t("rest.nothingDawn") })}</li>
             </ul>
             <DialogFooter>
-              <Button onClick={finishDawn}>A new day</Button>
+              <Button onClick={finishDawn}>{t("rest.newDay")}</Button>
             </DialogFooter>
           </>
         ) : kind === "short" ? (
           <>
             <DialogHeader>
-              <DialogTitle>Short rest</DialogTitle>
+              <DialogTitle>{t("rest.short")}</DialogTitle>
               <DialogDescription>
-                At least an hour of rest. Spend hit dice to heal: each heals its roll {con >= 0 ? "+" : "−"} {Math.abs(con)} (Constitution).{" "}
-                {multi ? `You have ${pools.map((p) => `${leftOf(p.sides)} d${p.sides}`).join(" and ")} left.` : `You have ${left} of ${totalHitDice} d${die} left.`}
+                {t("rest.shortText", { sign: con >= 0 ? "+" : "−", con: Math.abs(con) })}{" "}
+                {multi ? t("rest.youHaveMulti", { list: pools.map((p) => `${leftOf(p.sides)} d${p.sides}`).join(t("rest.and")) }) : t("rest.youHave", { left, total: totalHitDice, die })}
               </DialogDescription>
             </DialogHeader>
             {multi && (
-              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Which hit dice">
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("rest.whichDice")}>
                 {pools.map((p) => (
                   <Button
                     key={p.sides}
@@ -1893,29 +1899,29 @@ export function RestDialog({ kind, onClose, ctx, totalHitDice }: { kind: RestKin
                       setRolled(null);
                     }}
                   >
-                    d{p.sides} ({leftOf(p.sides)} left)
+                    {t("rest.poolLeft", { die: p.sides, left: leftOf(p.sides) })}
                   </Button>
                 ))}
               </div>
             )}
             <div className="flex items-center gap-2">
-              <Button size="icon" variant="outline" aria-label="One die fewer" onClick={() => setDice((d) => Math.max(0, d - 1))}>
+              <Button size="icon" variant="outline" aria-label={t("rest.fewer")} onClick={() => setDice((d) => Math.max(0, d - 1))}>
                 <MinusIcon />
               </Button>
               <span className="w-24 text-center text-lg font-semibold">
                 {dice} d{die}
               </span>
-              <Button size="icon" variant="outline" aria-label="One die more" onClick={() => setDice((d) => Math.min(left, d + 1))}>
+              <Button size="icon" variant="outline" aria-label={t("rest.more")} onClick={() => setDice((d) => Math.min(left, d + 1))}>
                 <PlusIcon />
               </Button>
             </div>
             {rolled && (
               <p className="text-sm">
-                Rolled {rolled.join(" + ")} {con !== 0 ? `${con > 0 ? "+" : "−"} ${Math.abs(con)} × ${dice}` : ""} = <strong>{rolled.reduce((s, r) => s + Math.max(0, r + con), 0)}</strong>
+                {t("rest.rolled")} {rolled.join(" + ")} {con !== 0 ? `${con > 0 ? "+" : "−"} ${Math.abs(con)} × ${dice}` : ""} = <strong>{rolled.reduce((s, r) => s + Math.max(0, r + con), 0)}</strong>
               </p>
             )}
             <ul className="text-sm text-muted-foreground">
-              <li>Comes back: {shortBack.length ? shortBack.map((f) => f.title).join(", ") : "no short-rest features are spent"}{ctx.pact ? "; pact magic slots" : ""}.</li>
+              <li>{t("rest.comesBack", { list: (shortBack.length ? shortBack.map((f) => f.title).join(", ") : t("rest.nothingShort")) + (ctx.pact ? t("rest.pactSlots") : "") })}</li>
             </ul>
             <DialogFooter className="gap-2">
               <Button
@@ -1923,30 +1929,30 @@ export function RestDialog({ kind, onClose, ctx, totalHitDice }: { kind: RestKin
                 disabled={dice === 0}
                 onClick={() => setRolled(Array.from({ length: dice }, () => rollDice({ dice: [{ count: 1, sides: die }], bonus: 0, type: "" })))}
               >
-                Roll {dice} d{die}
+                {t("rest.roll", { dice, die })}
               </Button>
               <Button onClick={() => finishShort(rolled ? rolled.reduce((s, r) => s + Math.max(0, r + con), 0) : averageHeal)}>
-                Rest{dice > 0 ? (rolled ? " with the roll" : ` (average ${averageHeal})`) : ""}
+                {dice > 0 ? (rolled ? t("rest.restWithRoll") : t("rest.restAverage", { n: averageHeal })) : t("rest.rest")}
               </Button>
             </DialogFooter>
           </>
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle>Long rest</DialogTitle>
-              <DialogDescription>At least 8 hours, sleeping for most of it.</DialogDescription>
+              <DialogTitle>{t("rest.long")}</DialogTitle>
+              <DialogDescription>{t("rest.longText")}</DialogDescription>
             </DialogHeader>
             <ul className="list-disc space-y-1 pl-5 text-sm">
-              <li>All hit points back; temporary hit points end.</li>
-              <li>All spell slots back{ctx.pact ? ", pact slots too" : ""}.</li>
-              <li>{model.edition === "2024" ? "All spent hit dice back." : `Half your hit dice back (${Math.max(1, Math.floor(totalHitDice / 2))}).`}</li>
-              <li>Features back: {longBack.length ? longBack.map((f) => f.title).join(", ") : "none are spent"}.</li>
-              {dawnBack.length > 0 && <li>At dawn, not now: {dawnBack.map((f) => f.title).join(", ")}.</li>}
-              {state.exhaustion > 0 && <li>Exhaustion goes down by one (to {state.exhaustion - 1}).</li>}
-              {state.concentration && <li>Concentration on {state.concentration} ends.</li>}
+              <li>{t("rest.allHp")}</li>
+              <li>{ctx.pact ? t("rest.allSlotsPact") : t("rest.allSlots")}</li>
+              <li>{model.edition === "2024" ? t("rest.allDice") : t("rest.halfDice", { n: Math.max(1, Math.floor(totalHitDice / 2)) })}</li>
+              <li>{t("rest.featuresBack", { list: longBack.length ? longBack.map((f) => f.title).join(", ") : t("rest.noneSpent") })}</li>
+              {dawnBack.length > 0 && <li>{t("rest.atDawn", { list: dawnBack.map((f) => f.title).join(", ") })}</li>}
+              {state.exhaustion > 0 && <li>{t("rest.exhaustionDown", { n: state.exhaustion - 1 })}</li>}
+              {state.concentration && <li>{t("rest.concentrationEnds", { name: state.concentration })}</li>}
             </ul>
             <DialogFooter>
-              <Button onClick={finishLong}>Take the long rest</Button>
+              <Button onClick={finishLong}>{t("rest.takeLong")}</Button>
             </DialogFooter>
           </>
         )}

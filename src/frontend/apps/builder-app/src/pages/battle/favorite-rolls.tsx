@@ -3,6 +3,7 @@
  * view show the same list, kept in the combat state (lib/rules/favorite-rolls); a roll is shown as the compendium's
  * dice show one, each die and the total.
  */
+import { useTranslation } from "react-i18next";
 import { DicesIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useId, useState } from "react";
 import { showRoll } from "@/components/lore/dice-toast";
@@ -15,6 +16,7 @@ import { cn } from "@/lib/utils";
 
 /** The list with its last result, and the dialog that adds, changes or removes a roll. */
 export function FavoriteRolls({ rolls, onSave, onRemove, className }: { rolls: FavoriteRoll[]; onSave: (r: FavoriteRoll) => void; onRemove: (id: string) => void; className?: string }) {
+  const { t } = useTranslation();
   const [editing, setEditing] = useState<FavoriteRoll | "new" | null>(null);
   const [last, setLast] = useState<string | null>(null);
   const rollIt = (f: FavoriteRoll) => {
@@ -27,13 +29,13 @@ export function FavoriteRolls({ rolls, onSave, onRemove, className }: { rolls: F
   return (
     <div className={cn("space-y-2", className)}>
       {rolls.length ? (
-        <ul className="flex flex-wrap gap-2" aria-label="Favorite rolls">
+        <ul className="flex flex-wrap gap-2" aria-label={t("favorites.title")}>
           {rolls.map((f) => (
             <li key={f.id} className="inline-flex min-w-0 max-w-full overflow-hidden rounded-md border border-border bg-muted">
               <button
                 type="button"
                 className="flex min-h-9 min-w-0 items-center gap-1.5 px-2.5 text-left text-sm text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
-                aria-label={`Roll ${f.name}: ${f.formula}`}
+                aria-label={t("favorites.rollIt", { name: f.name, formula: f.formula })}
                 disabled={!favoriteDice(f.formula)}
                 onClick={() => rollIt(f)}
               >
@@ -44,7 +46,7 @@ export function FavoriteRolls({ rolls, onSave, onRemove, className }: { rolls: F
               <button
                 type="button"
                 className="flex min-h-9 w-9 shrink-0 items-center justify-center border-l border-border text-muted-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
-                aria-label={`Change ${f.name}`}
+                aria-label={t("favorites.change", { name: f.name })}
                 onClick={() => setEditing(f)}
               >
                 <PencilIcon className="size-3.5" />
@@ -53,13 +55,13 @@ export function FavoriteRolls({ rolls, onSave, onRemove, className }: { rolls: F
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted-foreground">Name the dice you roll often, for example "Sneak Attack: 3d6", and roll them here with one press.</p>
+        <p className="text-sm text-muted-foreground">{t("favorites.empty")}</p>
       )}
       <p role="status" className={cn("text-sm", !last && "sr-only")}>
-        {last && `Last roll: ${last}`}
+        {last && t("favorites.last", { roll: last })}
       </p>
       <Button size="sm" variant="outline" className="h-9 sm:h-8" disabled={rolls.length >= MAX_FAVORITE_ROLLS} onClick={() => setEditing("new")}>
-        <PlusIcon /> Add a favorite roll
+        <PlusIcon /> {t("favorites.add")}
       </Button>
       {editing && (
         <FavoriteRollDialog
@@ -80,6 +82,7 @@ export function FavoriteRolls({ rolls, onSave, onRemove, className }: { rolls: F
 }
 
 function FavoriteRollDialog({ favorite, onClose, onSave, onRemove }: { favorite: FavoriteRoll | null; onClose: () => void; onSave: (r: FavoriteRoll) => void; onRemove: (id: string) => void }) {
+  const { t } = useTranslation();
   const [name, setName] = useState(favorite?.name ?? "");
   const [formula, setFormula] = useState(favorite?.formula ?? "");
   const help = useId();
@@ -91,8 +94,8 @@ function FavoriteRollDialog({ favorite, onClose, onSave, onRemove }: { favorite:
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{favorite ? `Change ${favorite.name}` : "Add a favorite roll"}</DialogTitle>
-          <DialogDescription>Kept on this character: the sheet and the battle view show the same rolls.</DialogDescription>
+          <DialogTitle>{favorite ? t("favorites.change", { name: favorite.name }) : t("favorites.add")}</DialogTitle>
+          <DialogDescription>{t("favorites.kept")}</DialogDescription>
         </DialogHeader>
         <form
           id={`${help}-form`}
@@ -103,35 +106,35 @@ function FavoriteRollDialog({ favorite, onClose, onSave, onRemove }: { favorite:
           }}
         >
           <label className="block space-y-1 text-sm">
-            <span className="font-medium">Name</span>
-            <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={MAX_ROLL_NAME} placeholder="e.g. Divine Smite" autoFocus />
+            <span className="font-medium">{t("favorites.name")}</span>
+            <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={MAX_ROLL_NAME} placeholder={t("favorites.namePlaceholder")} autoFocus />
           </label>
           <label className="block space-y-1 text-sm">
-            <span className="font-medium">Dice</span>
-            <Input value={formula} onChange={(e) => setFormula(e.target.value)} maxLength={MAX_ROLL_FORMULA} placeholder="e.g. 2d8+3" aria-invalid={!!formula.trim() && !parsed} aria-describedby={help} inputMode="text" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
+            <span className="font-medium">{t("favorites.dice")}</span>
+            <Input value={formula} onChange={(e) => setFormula(e.target.value)} maxLength={MAX_ROLL_FORMULA} placeholder={t("favorites.dicePlaceholder")} aria-invalid={!!formula.trim() && !parsed} aria-describedby={help} inputMode="text" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
           </label>
           <p id={help} className={cn("text-sm", formula.trim() && !parsed ? "text-destructive" : "text-muted-foreground")} aria-live="polite">
             {!formula.trim()
-              ? "Dice and a bonus, like 2d6+3, d20+5 or 4d6 + 1d4 - 1."
+              ? t("favorites.diceHelp")
               : range
-                ? `Rolls ${range.min} to ${range.max}.`
-                : "Not dice the app can roll: write them like 2d6+3, with at most 100 dice of up to 1000 sides each."}
+                ? t("favorites.range", { min: range.min, max: range.max })
+                : t("favorites.invalid")}
           </p>
         </form>
         <DialogFooter className="gap-2 sm:justify-between">
           {favorite ? (
             <Button variant="ghost" onClick={() => onRemove(favorite.id)}>
-              <Trash2Icon /> Remove
+              <Trash2Icon /> {t("favorites.remove")}
             </Button>
           ) : (
             <span />
           )}
           <div className="flex gap-2">
             <Button variant="outline" onClick={onClose}>
-              Cancel
+              {t("favorites.cancel")}
             </Button>
             <Button type="submit" form={`${help}-form`} disabled={!ready}>
-              {favorite ? "Save" : "Add"}
+              {favorite ? t("favorites.save") : t("favorites.addShort")}
             </Button>
           </div>
         </DialogFooter>
