@@ -74,6 +74,7 @@
   },
   "language": {
     "app": "Langue",
+    "current": "$t(language.app): {{name}}",
     "character": "Langue",
     "followApp": "Celle de l’application",
     "saveFailed": "Impossible d’enregistrer la langue",
@@ -263,7 +264,7 @@
         "description": "Créez des monstres, des objets magiques, des classes, des sous-classes et des sorts pour votre table."
       },
       "encounters": {
-        "title": "Calculateur de rencontres",
+        "title": "$t(terms.encounterCalculator)",
         "description": "La difficulté d’un combat, le facteur de puissance d’un monstre et l’apport des objets magiques du groupe, directement dans les rencontres de votre campagne."
       }
     },
@@ -274,7 +275,7 @@
       },
       "table": {
         "title": "À la table",
-        "text": "Des campagnes avec un côté $t(terms.dm) verrouillé, des notes de joueurs et le Simulateur d’actions de combat à chaque tour."
+        "text": "Des campagnes avec un côté $t(terms.dm) verrouillé, des notes de joueurs et le $t(terms.battleSimulator, lower) à chaque tour."
       },
       "reference": {
         "title": "Référence",
@@ -907,10 +908,10 @@
     },
     "saving": "Enregistrement des changements…",
     "saveError": "Un changement n’a pas pu être enregistré. Vérifiez votre connexion et réessayez.",
-    "shared": "L’état de jeu est partagé avec le simulateur de combat. Les changements s’enregistrent automatiquement.",
+    "shared": "L’état de jeu est partagé avec le $t(terms.battleSimulator, lower). Les changements s’enregistrent automatiquement.",
     "state": "État de jeu du personnage",
     "concentration": "Vérifiez la concentration",
-    "concentrationHint": "Utilisez le simulateur de combat pour résoudre le jet de sauvegarde de concentration.",
+    "concentrationHint": "Utilisez le $t(terms.battleSimulator, lower) pour résoudre le jet de sauvegarde de concentration.",
     "whyValues": "Pourquoi ces valeurs :",
     "ac": "$t(terms.armorClass)",
     "maxHp": "Points de vie maximum",
@@ -971,6 +972,18 @@
     "maxUses": "Utilisations maximum de {{name}}",
     "favoriteRolls": "Jets favoris",
     "useInBattle": "Utiliser les aptitudes et ressources en combat"
+  },
+  "pdfSheet": {
+    "locked": "$t(battle.page.locked)",
+    "loadFailed": "$t(battle.page.loadFailed)",
+    "back": "Retour à l’éditeur",
+    "interactive": "Feuille interactive",
+    "print": "Imprimer",
+    "view": "Voir le PDF",
+    "download": "Télécharger le PDF",
+    "showFailed": "Impossible d’afficher la feuille",
+    "makeFailed": "Impossible de créer la feuille : {{error}}",
+    "pageAlt": "Feuille de personnage de {{name}}, page {{page}}"
   },
   "vitals": {
     "hp": "$t(terms.hitPoints)",
@@ -1220,7 +1233,7 @@
       "noneHint": "Lancer un sort ou utiliser une aptitude qui change vos valeurs (Bouclier, Armure du mage, Chant de la lame, Rage) l’active ici ; vous pouvez aussi l’ajouter vous-même.",
       "atLevel": " au niveau ",
       "untilNextTurn": "prend fin au début de votre prochain tour",
-      "concentration": "concentration",
+      "concentration": "$t(terms.concentration, lower)",
       "endName": "Arrêter {{name}}",
       "end": "Arrêter"
     },
@@ -1416,7 +1429,7 @@
       "for": "pour : {{list}}",
       "against": "contre : {{list}}",
       "autoCrit": "un coup à 1,50 m ou moins est un coup critique",
-      "advantageLower": "avantage",
+      "advantageLower": "$t(terms.advantage, lower)",
       "disadvantageLower": "désavantage",
       "normalLower": "normal",
       "normal": "Normal",
@@ -1531,7 +1544,7 @@
       "familiar2014": "Un familier agit de façon indépendante et ne peut pas attaquer (avec le Pacte de la chaîne, vous pouvez renoncer à une de vos attaques pour qu’il attaque avec sa réaction). Il peut transmettre vos sorts de contact, et vous pouvez voir par ses yeux avec une action.",
       "maxHp": "Points de vie maximum de {{name}}",
       "max": "max",
-      "hitPoints": "points de vie",
+      "hitPoints": "$t(terms.hitPoints, lower)",
       "amountFor": "Quantité pour {{name}}",
       "notes": "Notes (forme, ordres, états…)",
       "notesOn": "Notes sur {{name}}",
@@ -1992,7 +2005,7 @@
     },
     "fight": {
       "encounter": "Rencontre",
-      "notRunningPlayer": "Cette rencontre n’est pas en cours. Quand le $t(terms.dm) la lance, l’ordre de jeu s’affiche ici et dans votre simulateur de combat.",
+      "notRunningPlayer": "Cette rencontre n’est pas en cours. Quand le $t(terms.dm) la lance, l’ordre de jeu s’affiche ici et dans votre $t(terms.battleSimulator, lower).",
       "noCompendium": "Le Compendium n’est pas disponible.",
       "noStats": "{{name}} : aucun profil trouvé.",
       "round": "Round {{round}}",
@@ -2009,10 +2022,10 @@
       "rollInitiative": "Lancer l’initiative des créatures",
       "shareStats": "Les joueurs voient la classe d’armure et les sauvegardes",
       "dmHelp": "Tapez les jets d’initiative des joueurs dans l’ordre ci-dessous. Les joueurs ne voient jamais les points de vie d’un monstre, ses notes ou ce qu’il est vraiment ; cachez une créature (l’œil) jusqu’à ce qu’elle se montre. Pointez (ou touchez) le nom d’une créature pour son profil, et ouvrez ses Actions pour les lancer ; cochez des créatures pour en blesser plusieurs à la fois.",
-      "openCalculator": "Ouvrir ce combat dans le calculateur de rencontre",
+      "openCalculator": "Ouvrir ce combat dans le $t(terms.encounterCalculator, lower)",
       "calculatorHint": "(le FP d’un monstre et les objets magiques du groupe aussi)",
       "empty": "Personne dans ce combat pour l’instant.",
-      "playerHint": "Marquez les états des créatures depuis votre simulateur de combat : choisissez la créature comme cible là-bas.",
+      "playerHint": "Marquez les états des créatures depuis votre $t(terms.battleSimulator, lower) : choisissez la créature comme cible là-bas.",
       "howManyOf": "Combien de {{name}}",
       "homebrew": "Un monstre homebrew",
       "homebrewChoose": "Un monstre homebrew…",
@@ -2076,7 +2089,7 @@
     },
     "monster": {
       "noActions": "Aucune action à lancer : cette créature n’a pas de profil dans le Compendium ou la page Homebrew.",
-      "damage": "dégâts",
+      "damage": "$t(terms.damage, lower)",
       "hitResult": "{{what}} {{roll}} contre CA {{ac}} : {{damage}} dégâts{{parts}}",
       "crit": "Coup critique !",
       "hit": "Touché",
@@ -2089,7 +2102,7 @@
       "targetOf": "Cible de {{name}}",
       "acUnknown": "CA inconnue",
       "otherAc": "une autre CA…",
-      "acLater": "La classe d’armure de {{name}} s’affiche quand son joueur ouvre le simulateur de combat",
+      "acLater": "La classe d’armure de {{name}} s’affiche quand son joueur ouvre le $t(terms.battleSimulator, lower)",
       "targetAc": "Classe d’armure de la cible",
       "advantage": "$t(terms.advantage)",
       "normal": "Normal",
@@ -2255,7 +2268,7 @@
   },
   "encounters": {
     "forDm": "Pour le $t(terms.dm)",
-    "title": "Calculateur de rencontre",
+    "title": "$t(terms.encounterCalculator)",
     "intro": "La difficulté d’un combat selon les Guides du maître 2014 et 2024 ; le facteur de puissance d’un monstre ; et ce qu’ajoutent les objets magiques du groupe. Un combat préparé ici va directement dans une rencontre de campagne, et de là dans les simulateurs de combat du groupe.",
     "tabs": {
       "fight": "Difficulté du combat",
@@ -2276,7 +2289,7 @@
     "linked_many": " : {{count}} créatures dans son combat",
     "linked_other": " : {{count}} créatures dans son combat",
     "running": ", en cours",
-    "linkedHint": "Ce que vous ajoutez ici va dans sa préparation, et dans les simulateurs de combat du groupe une fois lancé.",
+    "linkedHint": "Ce que vous ajoutez ici va dans sa préparation, et dans le $t(terms.battleSimulator, lower) de chaque joueur une fois lancé.",
     "putParty": "Mettre le groupe dans le combat",
     "open": "Ouvrir la rencontre",
     "monster": "Monstre",
@@ -2347,7 +2360,8 @@
     "homebrew": "Homebrew",
     "characters": "Personnages",
     "campaigns": "Campagnes",
-    "battleSimulator": "Simulateur d’actions de combat",
+    "battleSimulator": "Simulateur de combat",
+    "encounterCalculator": "Calculateur de rencontre",
     "dm": "MJ"
   },
   "hb": {

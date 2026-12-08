@@ -73,6 +73,7 @@
   },
   "language": {
     "app": "Language",
+    "current": "$t(language.app): {{name}}",
     "character": "Language",
     "followApp": "The app's",
     "saveFailed": "Could not save the language",
@@ -261,7 +262,7 @@
         "description": "Make monsters, magic items, classes, subclasses and spells for your table."
       },
       "encounters": {
-        "title": "Encounter Calculator",
+        "title": "$t(terms.encounterCalculator)",
         "description": "How hard a fight is, a monster's challenge rating and what the party's magic items add, straight into your campaign's encounters."
       }
     },
@@ -584,7 +585,7 @@
       "attackBonus": "Spell attack bonus",
       "proficiency": "$t(terms.proficiencyBonus)",
       "items": "Items and features",
-      "saveDc": "Save DC",
+      "saveDc": "$t(terms.saveDc, capital)",
       "saveDcTitle": "Spell save DC",
       "base": "Base",
       "inSpellbook": "In spellbook",
@@ -966,6 +967,18 @@
     "favoriteRolls": "Favorite rolls",
     "useInBattle": "Use features and resources in battle"
   },
+  "pdfSheet": {
+    "locked": "$t(battle.page.locked)",
+    "loadFailed": "$t(battle.page.loadFailed)",
+    "back": "Back to the builder",
+    "interactive": "Interactive sheet",
+    "print": "Print",
+    "view": "View PDF",
+    "download": "Download PDF",
+    "showFailed": "Could not show the sheet",
+    "makeFailed": "Could not make the sheet: {{error}}",
+    "pageAlt": "{{name}}'s character sheet, page {{page}}"
+  },
   "vitals": {
     "hp": "$t(terms.hitPoints)",
     "temporary": "+{{n}} temporary",
@@ -1210,7 +1223,7 @@
       "noneHint": "Casting a spell or using a feature that changes your numbers (Shield, Mage Armor, Bladesong, Rage) turns it on here; so can you.",
       "atLevel": " at level ",
       "untilNextTurn": "ends at the start of your next turn",
-      "concentration": "concentration",
+      "concentration": "$t(terms.concentration, lower)",
       "endName": "End {{name}}",
       "end": "End"
     },
@@ -1403,7 +1416,7 @@
       "for": "for: {{list}}",
       "against": "against: {{list}}",
       "autoCrit": "a hit within 5 ft is a critical hit",
-      "advantageLower": "advantage",
+      "advantageLower": "$t(terms.advantage, lower)",
       "disadvantageLower": "disadvantage",
       "normalLower": "normal",
       "normal": "Normal",
@@ -1518,7 +1531,7 @@
       "familiar2014": "A familiar acts independently and can't attack (with Pact of the Chain, you can give up one of your attacks so it attacks with its reaction). It can deliver your touch spells, and you can see through its eyes as an action.",
       "maxHp": "{{name}}'s hit point maximum",
       "max": "max",
-      "hitPoints": "hit points",
+      "hitPoints": "$t(terms.hitPoints, lower)",
       "amountFor": "Amount for {{name}}",
       "notes": "Notes (shape, orders, conditions…)",
       "notesOn": "Notes on {{name}}",
@@ -1989,7 +2002,7 @@
       "rollInitiative": "Roll initiative for the creatures",
       "shareStats": "Players see armor class and saves",
       "dmHelp": "Type the players' initiative rolls in the order below. Players never see a monster's hit points, its notes or what it really is; hide a creature (the eye) until it shows itself. Point at (or tap) a creature's name for its stat block, and open its Actions to roll them; tick creatures to damage several at once.",
-      "openCalculator": "Open this fight in the Encounter calculator",
+      "openCalculator": "Open this fight in the $t(terms.encounterCalculator)",
       "calculatorHint": "(a monster's CR and the party's magic items too)",
       "empty": "No one in this fight yet.",
       "playerHint": "Mark conditions on creatures from your Battle Action Simulator: pick the creature as your target there.",
@@ -2054,7 +2067,7 @@
     },
     "monster": {
       "noActions": "No actions to run: this creature has no stat block in the Compendium or the Homebrew page.",
-      "damage": "damage",
+      "damage": "$t(terms.damage, lower)",
       "hitResult": "{{what}} {{roll}} vs AC {{ac}}: {{damage}} damage{{parts}}",
       "crit": "Critical hit!",
       "hit": "Hit",
@@ -2232,7 +2245,7 @@
   },
   "encounters": {
     "forDm": "For the DM",
-    "title": "Encounter calculator",
+    "title": "$t(terms.encounterCalculator)",
     "intro": "How hard a fight is, by the 2014 and 2024 Dungeon Master's Guides; a monster's challenge rating; and how much the party's magic items add. A fight planned here goes straight into a campaign encounter, and from there into the party's Battle Action Simulators.",
     "tabs": {
       "fight": "Fight difficulty",
@@ -2324,6 +2337,7 @@
     "characters": "Characters",
     "campaigns": "Campaigns",
     "battleSimulator": "Battle Action Simulator",
+    "encounterCalculator": "Encounter calculator",
     "dm": "DM"
   },
   "hb": {

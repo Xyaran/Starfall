@@ -68,6 +68,11 @@ i18n.use(initReactI18next).init({
   returnNull: false,
 });
 
+// a term inside a sentence or a label, in the case it needs there: "$t(terms.concentration, lower)" (« concentration »),
+// "$t(terms.saveDc, capital)" (« Save DC »), so the term is still written once
+i18n.services.formatter?.add("lower", (value: string, lng) => value.toLocaleLowerCase(lng));
+i18n.services.formatter?.add("capital", (value: string, lng) => value.charAt(0).toLocaleUpperCase(lng) + value.slice(1));
+
 /** the app language: saved for this browser, shown everywhere except on a character with its own language */
 export function setAppLanguage(language: Language) {
   appLanguage = language;

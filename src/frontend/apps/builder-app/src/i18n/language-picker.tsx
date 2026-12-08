@@ -8,7 +8,7 @@ import { LANGUAGES, LANGUAGE_NAMES, useAppLanguage } from "./index";
 export function AppLanguageMenu({ className }: { className?: string }) {
   const { t } = useTranslation();
   const [language] = useAppLanguage();
-  const label = `${t("language.app")} : ${LANGUAGE_NAMES[language]}`;
+  const label = t("language.current", { name: LANGUAGE_NAMES[language] });
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>

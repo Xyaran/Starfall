@@ -49,6 +49,8 @@ const FRENCH_VARIANTS: [RegExp, string][] = [
   [/jets? de protection/i, "« jet de sauvegarde »"],
   [/points? de coups?/i, "« points de vie »"],
   [/classe d[’']Armure/, "« classe d’armure »"],
+  [/simulateurs? d[’']actions de combat/i, "« simulateur de combat », toujours par $t(terms.battleSimulator)"],
+  [/calculateurs? de rencontres/i, "« calculateur de rencontre » au singulier, par $t(terms.encounterCalculator)"],
   [/\bMD\b|ma[iî]tre du donjon/i, "« MJ » (maître de jeu), toujours par $t(terms.dm)"],
   [/'/, "l’apostrophe typographique ’"],
 ];
@@ -59,13 +61,13 @@ describe.each(LANGUAGES)("the %s recurring terms", (language) => {
   const all = keys(catalogue).map((k) => [k, lookup(catalogue, k)] as const);
 
   it("point only at terms that exist", () => {
-    const broken = all.flatMap(([k, text]) => [...text.matchAll(/\$t\(terms\.(\w+)\)/g)].filter((m) => !(m[1] in terms)).map(() => k));
+    const broken = all.flatMap(([k, text]) => [...text.matchAll(/\$t\(terms\.(\w+)[,)]/g)].filter((m) => !(m[1] in terms)).map(() => k));
     expect(broken).toEqual([]);
   });
 
-  it("are written once: a text equal to a term points at it", () => {
-    const texts = new Set(Object.values(terms));
-    expect(all.filter(([k, text]) => !OWN_TEXT.test(k) && texts.has(text)).map(([k]) => k)).toEqual([]);
+  it("are written once: a text equal to a term, whatever its case, points at it ($t(terms.x, lower))", () => {
+    const texts = new Set(Object.values(terms).map((text) => text.toLowerCase()));
+    expect(all.filter(([k, text]) => !OWN_TEXT.test(k) && texts.has(text.toLowerCase())).map(([k]) => k)).toEqual([]);
   });
 
   if (language === "fr") {
@@ -76,6 +78,11 @@ describe.each(LANGUAGES)("the %s recurring terms", (language) => {
     it("write MJ only in its term: everywhere else $t(terms.dm)", () => {
       expect(all.filter(([k, text]) => k !== "terms.dm" && /\bMJ\b/.test(text)).map(([k]) => k)).toEqual([]);
     });
+
+    it("name the two tools only by their terms", () => {
+      const named = /simulateur de combat|calculateur de rencontre/i;
+      expect(all.filter(([k, text]) => !k.startsWith("terms.") && named.test(text)).map(([k]) => k)).toEqual([]);
+    });
   }
 });
 
@@ -83,6 +90,18 @@ describe("a reference to a term", () => {
   it("shows the term's text", () => {
     expect(i18n.t("vitals.ac", { lng: "fr" })).toBe("Classe d’armure");
     expect(i18n.t("nav.homebrew", { lng: "en" })).toBe("Homebrew");
+  });
+
+  it("shows a term in lower case where a sentence needs it", () => {
+    expect(i18n.t("battle.effects.concentration", { lng: "fr" })).toBe("concentration");
+    expect(i18n.t("battle.companions.hitPoints", { lng: "fr" })).toBe("points de vie");
+    expect(i18n.t("builder.magic.saveDc", { lng: "en" })).toBe("Save DC");
+    expect(i18n.t("campaign.fight.openCalculator", { lng: "fr" })).toBe("Ouvrir ce combat dans le calculateur de rencontre");
+  });
+
+  it("writes the language menu's label without a space before the colon", () => {
+    expect(i18n.t("language.current", { lng: "fr", name: "Français" })).toBe("Langue: Français");
+    expect(i18n.t("language.current", { lng: "en", name: "English" })).toBe("Language: English");
   });
 
   it("shows the term's text inside a sentence too", () => {

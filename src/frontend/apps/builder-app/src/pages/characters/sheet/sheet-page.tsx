@@ -24,7 +24,7 @@ export function CharacterSheetPage() {
   const { id = "" } = useParams();
   const { data, isLoading, error } = useSheetData(id);
   // printed in the language the interface shows (the character's own, else the app's: i18n/character-language)
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const language = normalizeSheetLanguage(i18n.language);
   // the sheet data is rebuilt on every render, so the PDF is made again only when its contents or language change
   const signature = data ? JSON.stringify([language, data]) : "";
@@ -59,13 +59,13 @@ export function CharacterSheetPage() {
       },
       abort.signal,
     ).catch((e: Error) => {
-      if (!abort.signal.aborted) toast.error("Could not show the sheet", { description: e.message });
+      if (!abort.signal.aborted) toast.error(t("pdfSheet.showFailed"), { description: e.message });
     });
     return () => {
       abort.abort();
       urls.forEach((u) => URL.revokeObjectURL(u));
     };
-  }, [bytes]);
+  }, [bytes, t]);
 
   // "view" opens the PDF in the browser's PDF viewer; otherwise it is saved
   function openPdf(view: boolean) {
@@ -86,7 +86,7 @@ export function CharacterSheetPage() {
   if (error || !data)
     return (
       <p className="py-24 text-center text-muted-foreground">
-        {(error as { status?: number } | null)?.status === 401 ? "This character's player locked their characters with a password." : "This character could not be loaded."}
+        {(error as { status?: number } | null)?.status === 401 ? t("pdfSheet.locked") : t("pdfSheet.loadFailed")}
       </p>
     );
 
@@ -108,28 +108,28 @@ export function CharacterSheetPage() {
       <div className="mx-auto mb-4 flex max-w-[816px] flex-wrap items-center gap-2 px-4 print:hidden">
         <Button variant="secondary" asChild>
           <Link to={`/characters/${id}`}>
-            <ArrowLeftIcon /> Back to the builder
+            <ArrowLeftIcon /> {t("pdfSheet.back")}
           </Link>
         </Button>
-        <Button variant="secondary" asChild><Link to={`/characters/${id}/play`}>Interactive sheet</Link></Button>
+        <Button variant="secondary" asChild><Link to={`/characters/${id}/play`}>{t("pdfSheet.interactive")}</Link></Button>
         <span className="flex-1" />
         <Button variant="secondary" onClick={() => window.print()} disabled={!shown || shown.urls.length < shown.count}>
-          <PrinterIcon /> Print
+          <PrinterIcon /> {t("pdfSheet.print")}
         </Button>
         <Button variant="secondary" onClick={() => openPdf(true)} disabled={!bytes}>
-          <FileTextIcon /> View PDF
+          <FileTextIcon /> {t("pdfSheet.view")}
         </Button>
         <Button onClick={() => openPdf(false)} disabled={!bytes}>
-          {bytes ? <DownloadIcon /> : <Spinner />} Download PDF
+          {bytes ? <DownloadIcon /> : <Spinner />} {t("pdfSheet.download")}
         </Button>
       </div>
       {failed ? (
-        <p className="py-24 text-center text-muted-foreground">Could not make the sheet: {failed}</p>
+        <p className="py-24 text-center text-muted-foreground">{t("pdfSheet.makeFailed", { error: failed })}</p>
       ) : (
         <div className="mx-auto flex max-w-[816px] flex-col gap-6 px-2 sm:px-0 print:max-w-none print:gap-0 print:px-0">
           {Array.from({ length: shown?.count || 1 }, (_, i) =>
             shown?.urls[i] ? (
-              <img key={i} src={shown.urls[i]} alt={`${data.name}'s character sheet, page ${i + 1}`} className="sheet-page w-full bg-white shadow-lg print:shadow-none" style={{ aspectRatio: PAGE_RATIO }} />
+              <img key={i} src={shown.urls[i]} alt={t("pdfSheet.pageAlt", { name: data.name, page: i + 1 })} className="sheet-page w-full bg-white shadow-lg print:shadow-none" style={{ aspectRatio: PAGE_RATIO }} />
             ) : (
               <div key={i} className="flex w-full items-center justify-center bg-white shadow-lg print:hidden" style={{ aspectRatio: PAGE_RATIO }}>
                 <Spinner className="size-6" />

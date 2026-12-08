@@ -5,6 +5,7 @@
  */
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import i18n from "@/i18n";
 import { useBlocker } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -25,9 +26,10 @@ export function SaveBar({ characterId, name }: { characterId: string; name: stri
   const busy = save.isPending || discard.isPending;
   const startSession = start.mutate;
 
-  // the snapshot is taken when the builder opens (one already waiting to be saved or discarded is kept)
+  // the snapshot is taken when the builder opens (one already waiting to be saved or discarded is kept); the message
+  // comes from i18n itself, so a language change does not start the session again
   useEffect(() => {
-    startSession(undefined, { onError: (e) => toast.error(t("builder.save.startFailed"), { description: e.message }) });
+    startSession(undefined, { onError: (e) => toast.error(i18n.t("builder.save.startFailed"), { description: e.message }) });
   }, [characterId, startSession]);
 
   // leaving the builder: the server drops the snapshot when nothing changed (so that later changes from elsewhere, an
