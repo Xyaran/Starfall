@@ -49,6 +49,7 @@ const FRENCH_VARIANTS: [RegExp, string][] = [
   [/jets? de protection/i, "« jet de sauvegarde »"],
   [/points? de coups?/i, "« points de vie »"],
   [/classe d[’']Armure/, "« classe d’armure »"],
+  [/\bMD\b|ma[iî]tre du donjon/i, "« MJ » (maître de jeu), toujours par $t(terms.dm)"],
   [/'/, "l’apostrophe typographique ’"],
 ];
 
@@ -71,6 +72,10 @@ describe.each(LANGUAGES)("the %s recurring terms", (language) => {
     it.each(FRENCH_VARIANTS)("never say %s (use %s)", (pattern) => {
       expect(all.filter(([, text]) => !text.startsWith("$t(") && pattern.test(text)).map(([k]) => k)).toEqual([]);
     });
+
+    it("write MJ only in its term: everywhere else $t(terms.dm)", () => {
+      expect(all.filter(([k, text]) => k !== "terms.dm" && /\bMJ\b/.test(text)).map(([k]) => k)).toEqual([]);
+    });
   }
 });
 
@@ -78,5 +83,9 @@ describe("a reference to a term", () => {
   it("shows the term's text", () => {
     expect(i18n.t("vitals.ac", { lng: "fr" })).toBe("Classe d’armure");
     expect(i18n.t("nav.homebrew", { lng: "en" })).toBe("Homebrew");
+  });
+
+  it("shows the term's text inside a sentence too", () => {
+    expect(i18n.t("campaign.becomeDm.title", { lng: "fr" })).toBe("Le côté MJ est verrouillé");
   });
 });

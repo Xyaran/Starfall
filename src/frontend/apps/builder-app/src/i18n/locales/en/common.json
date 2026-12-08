@@ -1845,7 +1845,7 @@
     "page": {
       "whoseView": "Whose view",
       "player": "Player",
-      "dm": "DM",
+      "dm": "$t(terms.dm)",
       "noParty": "No characters in the party yet. Players add theirs from their character's page (Campaigns).",
       "removed": "removed from Starfall",
       "hidden": "hidden from players",
@@ -2323,7 +2323,8 @@
     "homebrew": "Homebrew",
     "characters": "Characters",
     "campaigns": "Campaigns",
-    "battleSimulator": "Battle Action Simulator"
+    "battleSimulator": "Battle Action Simulator",
+    "dm": "DM"
   },
   "hb": {
     "intro": "Your group's own items, monsters, classes and more. Homebrew stays hidden until it's switched on: a player ticks Homebrew in their character's Sources, and a DM switches on Use homebrew in the campaign's settings.",

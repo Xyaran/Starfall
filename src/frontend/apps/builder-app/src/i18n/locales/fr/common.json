@@ -162,7 +162,7 @@
     "steps": {
       "rules": {
         "title": "Règles",
-        "hint": "Avec quelles règles joue votre table ? Demandez à votre MD. Pas sûr ? Choisissez « Les deux, mélangées » : tout fonctionne ensemble. Laissez les livres ci-dessous tels quels."
+        "hint": "Avec quelles règles joue votre table ? Demandez à votre $t(terms.dm). Pas sûr ? Choisissez « Les deux, mélangées » : tout fonctionne ensemble. Laissez les livres ci-dessous tels quels."
       },
       "class": {
         "title": "$t(terms.class)",
@@ -274,7 +274,7 @@
       },
       "table": {
         "title": "À la table",
-        "text": "Des campagnes avec un côté MD verrouillé, des notes de joueurs et le Simulateur d’actions de combat à chaque tour."
+        "text": "Des campagnes avec un côté $t(terms.dm) verrouillé, des notes de joueurs et le Simulateur d’actions de combat à chaque tour."
       },
       "reference": {
         "title": "Référence",
@@ -323,11 +323,11 @@
       "left": "Campagne quittée",
       "button": "$t(terms.campaigns)",
       "title": "$t(terms.campaigns)",
-      "description": "Ajoutez ce personnage à la campagne de votre MD : il apparaîtra dans le groupe et pourra recevoir des objets et de l’or.",
+      "description": "Ajoutez ce personnage à la campagne de votre $t(terms.dm) : il apparaîtra dans le groupe et pourra recevoir des objets et de l’or.",
       "in": "Membre de",
       "leave": "Quitter",
       "join": "Rejoindre",
-      "none": "Pas encore de campagne : votre MD en crée une.",
+      "none": "Pas encore de campagne : votre $t(terms.dm) en crée une.",
       "nothingElse": "Aucune autre campagne à rejoindre.",
       "hasPassword": "Protégée par un mot de passe",
       "password": "Mot de passe de la campagne",
@@ -504,7 +504,7 @@
       },
       "title": "Extras",
       "add": "Ajouter une option",
-      "empty": "Un don, une langue, une maîtrise ou un sort en plus, une aptitude de classe optionnelle, une vitesse ou un sens accordé par votre MD : ajoutez-le ici.",
+      "empty": "Un don, une langue, une maîtrise ou un sort en plus, une aptitude de classe optionnelle, une vitesse ou un sens accordé par votre $t(terms.dm) : ajoutez-le ici.",
       "remove": "Retirer {{name}}",
       "removeFailed": "Impossible de le retirer",
       "added": "{{name}} ajouté",
@@ -512,7 +512,7 @@
       "backToList": "← Retour à la liste",
       "addItem": "Ajouter {{name}}",
       "chooseToRead": "Choisissez une option pour lire ce qu’elle fait.",
-      "pickerDescription": "Des options que la création normale ne donne pas : faveurs de votre MD, aptitudes de classe optionnelles, dons en plus, etc.",
+      "pickerDescription": "Des options que la création normale ne donne pas : faveurs de votre $t(terms.dm), aptitudes de classe optionnelles, dons en plus, etc.",
       "search": "Rechercher une option…",
       "searchLabel": "Rechercher une option"
     },
@@ -1174,7 +1174,7 @@
       "markAsk": "{{spell}} : marquer {{who}} comme {{condition}} ?",
       "mark": "Marquer {{condition}}",
       "castAnyway": "{{name}} peut être lancé pendant cette séance",
-      "castAnywayHint": "Pas préparé : le lancer quand même, c’est au MD de décider. Préparez-le dans l’onglet Sorts pour le garder.",
+      "castAnywayHint": "Pas préparé : le lancer quand même, c’est au $t(terms.dm) de décider. Préparez-le dans l’onglet Sorts pour le garder.",
       "onlyPool": "Il ne reste que {{left}} {{pool}}",
       "noPool": "Plus de {{pool}}",
       "onlyUses_one": "Il ne reste que {{count}} utilisation de {{name}}",
@@ -1439,7 +1439,7 @@
       "markedBy": "marqué par {{name}}",
       "melee": "Corps à corps :",
       "ranged": "Distance :",
-      "shared": "les marques sont partagées avec le MD et le groupe"
+      "shared": "les marques sont partagées avec le $t(terms.dm) et le groupe"
     },
     "index": {
       "kicker": "Aide aux rencontres",
@@ -1461,11 +1461,11 @@
       "always": "Toujours préparé",
       "prepared": "Préparé",
       "notPrepared": "Non préparé",
-      "overConfirm": "Préparer {{name}} au-delà de la limite, avec la permission du MD ?",
+      "overConfirm": "Préparer {{name}} au-delà de la limite, avec la permission du $t(terms.dm) ?",
       "over": "{{name}} préparé au-delà de la limite",
       "overHint": "Retirez un autre sort préparé après le combat.",
       "unprepare": "Retirer",
-      "override": "Décision du MD…",
+      "override": "Décision du $t(terms.dm)…",
       "prepare": "Préparer"
     },
     "items": {
@@ -1503,7 +1503,7 @@
       "saveBonus": "ajoutez +{{n}} au jet de sauvegarde",
       "reduceDamage": "réduisez les dégâts de {{n}}",
       "used": "utilisé",
-      "tellDm": "Dites au MD (ou à l’allié) d’en retirer autant.",
+      "tellDm": "Dites au $t(terms.dm) (ou à l’allié) d’en retirer autant.",
       "giveTo": "Le donner à {{name}} : soins",
       "usedUpLeft": "Consommé ({{n}} restants)",
       "usedUpShort": "Consommé",
@@ -1612,11 +1612,11 @@
     "list": {
       "title": "$t(terms.campaigns)",
       "new": "Nouvelle campagne",
-      "intro": "Chaque campagne garde ses séances, ses personnages et ses lieux, ses quêtes, ses cartes, ses objets magiques et son or. Le MD l’écrit ; les joueurs lisent ce que le MD révèle. Tout le monde peut en lancer une et en être le MD.",
+      "intro": "Chaque campagne garde ses séances, ses personnages et ses lieux, ses quêtes, ses cartes, ses objets magiques et son or. Le $t(terms.dm) l’écrit ; les joueurs lisent ce que le $t(terms.dm) révèle. Tout le monde peut en lancer une et en être le $t(terms.dm).",
       "none": "Aucune campagne pour l’instant. Lancez-en une avec « Nouvelle campagne ».",
       "hasPassword": "Protégée par un mot de passe",
       "youRun": "Vous la menez",
-      "dm": "MD : {{name}}",
+      "dm": "$t(terms.dm) : {{name}}",
       "inParty_one": "{{count}} dans le groupe",
       "inParty_many": "{{count}} dans le groupe",
       "inParty_other": "{{count}} dans le groupe",
@@ -1624,9 +1624,9 @@
       "newHint": "Les joueurs ajoutent leurs personnages depuis la page du personnage ; vous pouvez aussi choisir le groupe dans les réglages de la campagne.",
       "namePlaceholder": "La Malédiction de Strahd",
       "description": "Description (les joueurs la voient)",
-      "dmName": "Votre nom de MD (tout le monde le voit)",
-      "dmPassword": "Mot de passe du MD",
-      "dmPasswordHint": "Vous menez la campagne depuis ce navigateur tout de suite. Sur un autre téléphone ou ordinateur, ouvrez la campagne et donnez ce mot de passe (« Je suis le MD »). Au moins 6 caractères ; gardez-le secret pour vos joueurs.",
+      "dmName": "Votre nom de $t(terms.dm) (tout le monde le voit)",
+      "dmPassword": "Mot de passe du $t(terms.dm)",
+      "dmPasswordHint": "Vous menez la campagne depuis ce navigateur tout de suite. Sur un autre téléphone ou ordinateur, ouvrez la campagne et donnez ce mot de passe (« Je suis le $t(terms.dm) »). Au moins 6 caractères ; gardez-le secret pour vos joueurs.",
       "adminEmpty": "En tant qu’admin du site, vous pouvez le laisser vide.",
       "createFailed": "Impossible de la créer",
       "create": "Créer"
@@ -1656,11 +1656,11 @@
     "deleteFailed": "Impossible de le supprimer",
     "notes": {
       "edit": "Modifier la note",
-      "newDm": "Une note dans le carnet du MD",
+      "newDm": "Une note dans le carnet du $t(terms.dm)",
       "new": "Une nouvelle note",
-      "dmOnly": "Seul le côté MD les affiche.",
+      "dmOnly": "Seul le côté $t(terms.dm) les affiche.",
       "everyone": "Tout le monde dans la campagne la lit.",
-      "onlyYou": "Vous seul la lisez. Même pas le MD.",
+      "onlyYou": "Vous seul la lisez. Même pas le $t(terms.dm).",
       "titleOptional": "Titre (facultatif)",
       "title": "Titre",
       "placeholder": "Ce qui s’est passé, qui vous avez rencontré, ce qu’il faut retenir…",
@@ -1670,10 +1670,10 @@
       "saveFailed": "Impossible d’enregistrer la note",
       "edited": "modifiée le {{date}}",
       "newShort": "Nouvelle note",
-      "dmNotebook": "Carnet du MD",
+      "dmNotebook": "Carnet du $t(terms.dm)",
       "dmEmpty": "Rien pour l’instant : plans, rappels, ce que les joueurs ont fait et que vous voulez reprendre.",
       "mine": "Mes notes ({{name}})",
-      "mineHint": "Vous seul les lisez, même pas le MD. Protégez votre joueur par un mot de passe pour les garder privées sur un ordinateur partagé.",
+      "mineHint": "Vous seul les lisez, même pas le $t(terms.dm). Protégez votre joueur par un mot de passe pour les garder privées sur un ordinateur partagé.",
       "mineEmpty": "Rien pour l’instant. Notez les noms, les indices, ce que vous avez promis à qui.",
       "chooseWho": "Choisissez qui vous êtes (votre nom en haut de la page) pour tenir vos propres notes.",
       "party": "Notes du groupe",
@@ -1695,7 +1695,7 @@
       "save": "Enregistrer",
       "add": "Ajouter",
       "coins": "$t(terms.coins)",
-      "dmOnly": "MJ seulement",
+      "dmOnly": "$t(terms.dm) seulement",
       "uploading": "Envoi…",
       "addPicture": "Ajouter une image",
       "removePicture": "Retirer l’image",
@@ -1725,7 +1725,7 @@
         "other": "Description"
       },
       "ledgerDescription": "Tous les membres de la campagne voient les lignes du trésor, pour que la caisse du groupe donne le même total pour tous.",
-      "description": "Ce que lisent les joueurs va dans le texte ; vos secrets vont dans les notes du MJ.",
+      "description": "Ce que lisent les joueurs va dans le texte ; vos secrets vont dans les notes du $t(terms.dm).",
       "kind": "Type",
       "number": "Numéro",
       "date": "Date",
@@ -1777,7 +1777,7 @@
       "fillFromCreature": "Remplir depuis une créature",
       "addCreature": "Ajouter une créature",
       "useMap": "Utiliser une carte des livres",
-      "dmMap": "Version MJ de la carte : {{url}}",
+      "dmMap": "Version $t(terms.dm) de la carte : {{url}}",
       "visible": "Les joueurs voient ceci",
       "hidden": "Caché aux joueurs (jusqu’à ce que vous le révéliez)"
     },
@@ -1804,7 +1804,7 @@
       "wrong": "Ce n’est pas le mot de passe de la campagne",
       "title": "{{name}} a un mot de passe",
       "thisCampaign": "Cette campagne",
-      "hint": "Demandez-le à votre MJ. Ce navigateur s’en souvient une fois donné.",
+      "hint": "Demandez-le à votre $t(terms.dm). Ce navigateur s’en souvient une fois donné.",
       "password": "Mot de passe de la campagne",
       "open": "Ouvrir"
     },
@@ -1863,7 +1863,7 @@
     "page": {
       "whoseView": "Vue de qui",
       "player": "Joueur",
-      "dm": "MJ",
+      "dm": "$t(terms.dm)",
       "noParty": "Aucun personnage dans le groupe pour l’instant. Les joueurs ajoutent le leur depuis la page de leur personnage (Campagnes).",
       "removed": "retiré de Starfall",
       "hidden": "caché aux joueurs",
@@ -1893,12 +1893,12 @@
       "count_other": "{{count}} séances",
       "add": "Ajouter une séance",
       "search": "Rechercher des séances",
-      "searchDm": "Titre, notes ou notes du MJ…",
+      "searchDm": "Titre, notes ou notes du $t(terms.dm)…",
       "searchPlayer": "Titre ou notes…",
       "jump": "Aller à la séance",
       "choose": "Choisir une séance…",
       "hint": "La séance la plus récente d’abord. La recherche trouve aussi les numéros et les dates.",
-      "hintDm": "La séance la plus récente d’abord. La recherche trouve aussi les numéros et les dates ; les notes du MJ restent du côté MJ.",
+      "hintDm": "La séance la plus récente d’abord. La recherche trouve aussi les numéros et les dates ; les notes du $t(terms.dm) restent du côté $t(terms.dm).",
       "expand": "Déplier l’affichage",
       "collapse": "Replier l’affichage",
       "clear": "Effacer la recherche",
@@ -1952,11 +1952,11 @@
       "ownHint": "Créez vos propres objets avec « Nouvel objet magique » : ils ont une image et restent dans cette campagne."
     },
     "becomeDm": {
-      "opened": "Côté MJ ouvert sur cet appareil",
-      "wrong": "Ce n’est pas le mot de passe du MJ",
-      "title": "Le côté MJ est verrouillé",
-      "description": "Donnez le mot de passe du MJ. Les joueurs restent du côté Joueur, qui ne montre que ce que le MJ a révélé.",
-      "open": "Ouvrir le côté MJ"
+      "opened": "Côté $t(terms.dm) ouvert sur cet appareil",
+      "wrong": "Ce n’est pas le mot de passe du $t(terms.dm)",
+      "title": "Le côté $t(terms.dm) est verrouillé",
+      "description": "Donnez le mot de passe du $t(terms.dm). Les joueurs restent du côté Joueur, qui ne montre que ce que le $t(terms.dm) a révélé.",
+      "open": "Ouvrir le côté $t(terms.dm)"
     },
     "settings": {
       "title": "Paramètres de la campagne",
@@ -1976,15 +1976,15 @@
       "set": "Définir",
       "passwordRemoved": "Mot de passe retiré",
       "removePassword": "Retirer le mot de passe",
-      "theDm": "Le MJ",
-      "dmHint": "Celui qui a le mot de passe du MJ mène cette campagne (« Je suis le MJ » sur sa page). Changez-le pour confier la campagne à quelqu’un d’autre, ou si un joueur l’a vu.",
+      "theDm": "Le $t(terms.dm)",
+      "dmHint": "Celui qui a le mot de passe du $t(terms.dm) mène cette campagne (« Je suis le $t(terms.dm) » sur sa page). Changez-le pour confier la campagne à quelqu’un d’autre, ou si un joueur l’a vu.",
       "dmNone": "Il n’y en a pas encore : seul l’administrateur du site la mène.",
-      "dmNameLabel": "Le nom du MJ",
-      "newDmPassword": "Nouveau mot de passe du MJ (6 caractères ou plus ; vide le garde)",
-      "newDmPasswordLabel": "Nouveau mot de passe du MJ",
-      "saveDm": "Enregistrer le MJ",
+      "dmNameLabel": "Le nom du $t(terms.dm)",
+      "newDmPassword": "Nouveau mot de passe du $t(terms.dm) (6 caractères ou plus ; vide le garde)",
+      "newDmPasswordLabel": "Nouveau mot de passe du $t(terms.dm)",
+      "saveDm": "Enregistrer le $t(terms.dm)",
       "exportTitle": "Exporter la campagne",
-      "exportHint": "Un fichier .zip à garder : les séances, le codex, les quêtes, le trésor et la réserve, les objets magiques, les notes, les rencontres, les personnages du groupe et les images. Il contient vos notes de MJ, gardez-le privé. Les mots de passe et les notes privées des joueurs n’y sont pas.",
+      "exportHint": "Un fichier .zip à garder : les séances, le codex, les quêtes, le trésor et la réserve, les objets magiques, les notes, les rencontres, les personnages du groupe et les images. Il contient vos notes de $t(terms.dm), gardez-le privé. Les mots de passe et les notes privées des joueurs n’y sont pas.",
       "exportFailed": "Impossible d’exporter la campagne",
       "export": "Exporter la campagne",
       "deleteConfirm": "Supprimer « {{name}} » avec toutes ses séances, son codex, ses quêtes et son trésor ? C’est irréversible.",
@@ -1992,7 +1992,7 @@
     },
     "fight": {
       "encounter": "Rencontre",
-      "notRunningPlayer": "Cette rencontre n’est pas en cours. Quand le MJ la lance, l’ordre de jeu s’affiche ici et dans votre simulateur de combat.",
+      "notRunningPlayer": "Cette rencontre n’est pas en cours. Quand le $t(terms.dm) la lance, l’ordre de jeu s’affiche ici et dans votre simulateur de combat.",
       "noCompendium": "Le Compendium n’est pas disponible.",
       "noStats": "{{name}} : aucun profil trouvé.",
       "round": "Round {{round}}",
@@ -2254,7 +2254,7 @@
     "reset": "Revenir aux valeurs du profil"
   },
   "encounters": {
-    "forDm": "Pour le MJ",
+    "forDm": "Pour le $t(terms.dm)",
     "title": "Calculateur de rencontre",
     "intro": "La difficulté d’un combat selon les Guides du maître 2014 et 2024 ; le facteur de puissance d’un monstre ; et ce qu’ajoutent les objets magiques du groupe. Un combat préparé ici va directement dans une rencontre de campagne, et de là dans les simulateurs de combat du groupe.",
     "tabs": {
@@ -2268,7 +2268,7 @@
     "added": "{{name}} ajoutée à {{campaign}}",
     "addFailed": "Impossible d’ajouter la rencontre",
     "noneYet": "Aucune pour l’instant : juste le groupe",
-    "partyOnly": "Le groupe (seul le MJ ouvre ses rencontres)",
+    "partyOnly": "Le groupe (seul le $t(terms.dm) ouvre ses rencontres)",
     "new": "Nouvelle rencontre",
     "newName": "Nom de la nouvelle rencontre",
     "itsName": "Son nom",
@@ -2347,10 +2347,11 @@
     "homebrew": "Homebrew",
     "characters": "Personnages",
     "campaigns": "Campagnes",
-    "battleSimulator": "Simulateur d’actions de combat"
+    "battleSimulator": "Simulateur d’actions de combat",
+    "dm": "MJ"
   },
   "hb": {
-    "intro": "Les objets, monstres, classes et plus de votre groupe. Le homebrew reste caché tant qu’il n’est pas activé : un joueur coche Homebrew dans les Sources de son personnage, et un MJ active Utiliser le homebrew dans les paramètres de la campagne.",
+    "intro": "Les objets, monstres, classes et plus de votre groupe. Le homebrew reste caché tant qu’il n’est pas activé : un joueur coche Homebrew dans les Sources de son personnage, et un $t(terms.dm) active Utiliser le homebrew dans les paramètres de la campagne.",
     "tabs": {
       "monsters": "Monstres",
       "classes": "Classes",
@@ -2393,7 +2394,7 @@
       "patches_other": "Modifie {{count}} éléments existants"
     },
     "items": {
-      "intro": "Les objets créés ici fonctionnent comme ceux des livres : les joueurs les ajoutent dans l’onglet Équipement (avec Homebrew coché dans leurs Sources), et un MJ les donne depuis une campagne qui utilise le homebrew.",
+      "intro": "Les objets créés ici fonctionnent comme ceux des livres : les joueurs les ajoutent dans l’onglet Équipement (avec Homebrew coché dans leurs Sources), et un $t(terms.dm) les donne depuis une campagne qui utilise le homebrew.",
       "none": "Pas encore d’objets homebrew.",
       "charges_one": "{{count}} charge",
       "charges_many": "{{count}} charges",

@@ -9,5 +9,7 @@ export default defineConfig({
   test: {
     include: ["src/**/*.test.ts", "src/**/*.test.tsx", "lore-ingest/**/*.test.ts"],
     environment: "node",
+    // i18next started in English for every test (src/test/setup.ts)
+    setupFiles: ["src/test/setup.ts"],
   },
 });
