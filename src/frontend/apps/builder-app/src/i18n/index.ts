@@ -10,7 +10,8 @@
  * - Adding a language: copy locales/en to locales/<code>, translate it, add it to LANGUAGES, LANGUAGE_NAMES and
  *   RESOURCES.
  *
- * Rules content (spells, classes, items) comes from the server and is not translated here.
+ * Rules content (spells, classes, items) comes from the server in English and is not translated here: its names in
+ * another language come from the server's language pack, for display only (content-names.ts).
  */
 import i18n from "i18next";
 import { useSyncExternalStore } from "react";

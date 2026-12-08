@@ -9,6 +9,7 @@ import { formatCoins } from "@/lib/rules/ledger";
 import { cn } from "@/lib/utils";
 
 import { useGameTerms } from "@/i18n/game-terms";
+import { useContentNames } from "@/i18n/content-names";
 import { useUnits } from "@/components/units-provider";
 const signed = (n: number) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);
 
@@ -41,6 +42,7 @@ function Missing({ member }: { member: PartyMember }) {
 
 function MemberCard({ member }: { member: PartyMember }) {
   const { t } = useTranslation();
+  const names = useContentNames();
   const sheet = useSheetData(member.characterId);
   return (
     <article className="space-y-3 rounded-lg border p-3">
@@ -54,7 +56,7 @@ function MemberCard({ member }: { member: PartyMember }) {
         )}
         <div className="min-w-0 flex-1">
           <h3 className="font-medium leading-tight">{member.name}</h3>
-          <p className="text-xs text-muted-foreground">{[sheet.data?.classLine ?? (member.build && `${member.build}${member.level ? ` ${member.level}` : ""}`), member.playerName && t("campaign.party.playedBy", { name: member.playerName })].filter(Boolean).join(" · ")}</p>
+          <p className="text-xs text-muted-foreground">{[(sheet.data && names.inText(sheet.data.classLine)) ?? (member.build && `${names.inText(member.build)}${member.level ? ` ${member.level}` : ""}`), member.playerName && t("campaign.party.playedBy", { name: member.playerName })].filter(Boolean).join(" · ")}</p>
         </div>
         <Link to={`/characters/${member.characterId}/sheet`} className="shrink-0 text-muted-foreground hover:text-foreground" aria-label={t("campaign.party.openSheet", { name: member.name })}>
           <ExternalLinkIcon className="size-4" />

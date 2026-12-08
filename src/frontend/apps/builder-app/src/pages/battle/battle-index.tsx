@@ -1,5 +1,6 @@
 /** The Battle Action Simulator's start: choose a character to take into a fight. */
 import { useTranslation } from "react-i18next";
+import { useContentNames } from "@/i18n/content-names";
 import { SwordsIcon } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -11,6 +12,7 @@ import { cn } from "@/lib/utils";
 
 export function BattleIndexPage() {
   const { t } = useTranslation();
+  const names = useContentNames();
   const { player } = usePlayer();
   const [everyone, setEveryone] = useState(!player);
   const list = useCharacterList(everyone ? null : player);
@@ -68,7 +70,7 @@ export function BattleIndexPage() {
                   <span className="min-w-0">
                     <span className="block truncate font-heading text-lg tracking-wide group-hover:text-[var(--warning)]">{c.name}</span>
                     <span className="block truncate text-sm text-muted-foreground">
-                      {t("battle.index.level", { level: c.level, build: c.build })}
+                      {t("battle.index.level", { level: c.level, build: names.inText(c.build) })}
                     </span>
                     {everyone && <span className="block truncate text-sm text-muted-foreground">{c.playerName}</span>}
                   </span>

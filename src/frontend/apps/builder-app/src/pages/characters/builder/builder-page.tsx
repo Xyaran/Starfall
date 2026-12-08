@@ -1,5 +1,6 @@
 import { ArrowDownIcon, ArrowLeftIcon, CheckIcon, ChurchIcon, CircleAlertIcon, CircleCheckIcon, FileTextIcon, ImageIcon, InfoIcon, MinusIcon, PencilIcon, PlusIcon, ScaleIcon, ScrollTextIcon, SparklesIcon, SwordsIcon, Trash2Icon, UserIcon, UsersIcon, XIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useContentNames } from "@/i18n/content-names";
 import { useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { SaveBar } from "./save-bar";
@@ -336,11 +337,15 @@ function BuilderHeader({ characterId, choices, pending, guided }: { characterId:
   const setLevel = useSetClassLevel(characterId);
   const assignPlayer = useAssignPlayer(characterId);
   const { t } = useTranslation();
+  const names = useContentNames();
 
   const character = headerData?.character;
   const primary = classData?.classes.find((c) => c.isPrimary) ?? classData?.classes[0];
-  const pick = (section: string) => choices.find((c) => c.section === section && c.depth === 0)?.selected?.name;
-  const summary = [pick("Species"), primary ? `${primary.name} ${primary.level}` : null, pick("Background")].filter(Boolean).join(" · ");
+  const pick = (section: string) => {
+    const selected = choices.find((c) => c.section === section && c.depth === 0)?.selected;
+    return selected && names.name(selected.elementId, selected.name);
+  };
+  const summary = [pick("Species"), primary ? `${names.name(null, primary.name)} ${primary.level}` : null, pick("Background")].filter(Boolean).join(" · ");
   const owner = character?.playerName;
 
   return (
@@ -416,32 +421,33 @@ function ClassLevels({
   const remove = useRemoveMulticlass(characterId);
   const { t } = useTranslation();
   const [adding, setAdding] = useState(false);
+  const names = useContentNames();
   const total = classes.reduce((n, c) => n + c.level, 0);
   const sorted = [...classes].sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary));
   const takenOf = (name: string) => multiclass.data?.taken.find((t) => t.name === `${name} (multiclass)`);
-  const options = [...(multiclass.data?.options ?? [])].sort((a, b) => Number(b.eligible) - Number(a.eligible) || a.name.localeCompare(b.name));
+  const options = [...(multiclass.data?.options ?? [])].sort((a, b) => Number(b.eligible) - Number(a.eligible) || names.name(a.elementId, a.name).localeCompare(names.name(b.elementId, b.name)));
   return (
     <div className="flex flex-wrap items-center gap-2">
       {sorted.map((c) => {
         const taken = takenOf(c.name);
         return (
           <div key={c.characterClassId} className="flex items-center gap-1 rounded-lg border px-2 py-1">
-            <Button variant="ghost" size="icon-sm" aria-label={t("builder.page.levelDown", { name: c.name })} disabled={c.level <= 1 || busy} onClick={() => onLevel(c.characterClassId, c.level - 1)}>
+            <Button variant="ghost" size="icon-sm" aria-label={t("builder.page.levelDown", { name: names.name(null, c.name) })} disabled={c.level <= 1 || busy} onClick={() => onLevel(c.characterClassId, c.level - 1)}>
               <MinusIcon />
             </Button>
             <div className="min-w-16 text-center">
-              <div className="text-xs uppercase tracking-widest text-muted-foreground">{classes.length > 1 ? c.name : t("builder.page.level")}</div>
+              <div className="text-xs uppercase tracking-widest text-muted-foreground">{classes.length > 1 ? names.name(null, c.name) : t("builder.page.level")}</div>
               <div className="font-heading text-xl">{c.level}</div>
             </div>
-            <Button variant="ghost" size="icon-sm" aria-label={t("builder.page.levelUp", { name: c.name })} disabled={total >= 20 || busy} onClick={() => onLevel(c.characterClassId, c.level + 1)}>
+            <Button variant="ghost" size="icon-sm" aria-label={t("builder.page.levelUp", { name: names.name(null, c.name) })} disabled={total >= 20 || busy} onClick={() => onLevel(c.characterClassId, c.level + 1)}>
               <PlusIcon />
             </Button>
             {taken && (
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={t("builder.page.removeLevels", { name: c.name })}
-                title={t("builder.page.removeLevels", { name: c.name })}
+                aria-label={t("builder.page.removeLevels", { name: names.name(null, c.name) })}
+                title={t("builder.page.removeLevels", { name: names.name(null, c.name) })}
                 disabled={remove.isPending}
                 onClick={() => remove.mutate(taken.extraId, { onError: (e) => toast.error(t("builder.page.removeClassFailed"), { description: e.message }) })}
               >
@@ -478,7 +484,7 @@ function ClassLevels({
                       add.mutate(o.elementId, {
                         onSuccess: () => {
                           setAdding(false);
-                          toast.success(t("builder.page.classAdded", { name: o.name }));
+                          toast.success(t("builder.page.classAdded", { name: names.name(o.elementId, o.name) }));
                         },
                         onError: (e) => toast.error(t("builder.page.addClassFailed"), { description: e.message }),
                       })
@@ -486,7 +492,7 @@ function ClassLevels({
                     className={cn("flex w-full items-center justify-between gap-3 rounded-md border px-3 py-2 text-left", o.eligible ? "hover:bg-muted" : "cursor-not-allowed opacity-50")}
                   >
                     <span>
-                      <span className="font-medium">{o.name}</span>
+                      <span className="font-medium">{names.name(o.elementId, o.name)}</span>
                       <span className="block text-xs text-muted-foreground">{o.source}</span>
                     </span>
                     <span className="text-right text-xs text-muted-foreground">{o.prerequisite ? t("builder.page.needs", { what: o.prerequisite }) : ""}{!o.eligible && <span className="block text-destructive">{t("builder.page.notMet")}</span>}</span>
@@ -598,6 +604,7 @@ function ChoiceRow({
 }) {
   const u = useUnits();
   const { t } = useTranslation();
+  const names = useContentNames();
   const [open, setOpen] = useState(false);
   const optionsQuery = useChoiceOptions(characterId, choice.ruleId, open);
   const pickChoice = usePickChoice(characterId);
@@ -610,7 +617,8 @@ function ChoiceRow({
     () =>
       optionsQuery.data?.options.map((o) => ({
         id: o.elementId,
-        name: o.name,
+        // in the language shown, from the language pack (the server keeps the English name)
+        name: names.name(o.elementId, o.name),
         // a spell's line says what it is (level, school, concentration, ritual); filters and the details strip read the rest
         hint: [
           o.spell ? spellHint(o.spell) : null,
@@ -625,7 +633,7 @@ function ChoiceRow({
         details: o.spell ? spellDetails(o.spell).map((d) => (d.label === "Range" ? { ...d, value: u.label(d.value) } : d)) : undefined,
         needs: o.prerequisite ?? (o.eligible === false ? t("builder.page.notYet") : null),
       })),
-    [optionsQuery.data, u, t],
+    [optionsQuery.data, u, t, names],
   );
   const facets = useMemo(() => (optionsQuery.data?.options.some((o) => o.spell) ? SPELL_FACETS : undefined), [optionsQuery.data]);
 
@@ -666,7 +674,7 @@ function ChoiceRow({
       <div className="flex min-w-0 flex-1 items-center gap-1">
         <SearchSelect
           value={choice.selected?.elementId}
-          valueLabel={choice.selected?.name}
+          valueLabel={choice.selected && names.name(choice.selected.elementId, choice.selected.name)}
           valueHint={choice.selected?.source}
           options={options}
           facets={facets}
@@ -693,7 +701,7 @@ function ChoiceRow({
           <Spinner className="mx-2 size-4 shrink-0" />
         ) : (
           choice.selected && (
-            <Button variant="ghost" size="icon-sm" className="shrink-0" aria-label={t("builder.page.about", { name: choice.selected.name })} onClick={() => onInspect(choice.selected!.elementId)}>
+            <Button variant="ghost" size="icon-sm" className="shrink-0" aria-label={t("builder.page.about", { name: names.name(choice.selected.elementId, choice.selected.name) })} onClick={() => onInspect(choice.selected!.elementId)}>
               <InfoIcon />
             </Button>
           )

@@ -10,6 +10,7 @@ import { useSheetData } from "@/lib/api/sheet";
 import { renderPdfPages } from "@/lib/pdf-view";
 import { normalizeSheetLanguage } from "@/lib/sheet-language";
 import { useTranslation } from "react-i18next";
+import { useContentNames } from "@/i18n/content-names";
 
 /*
  * The character sheet: Aurora's own sheet templates filled in (lib/aurora-sheet), shown page by page exactly as
@@ -22,10 +23,13 @@ const PAGE_RATIO = "612 / 792";
 
 export function CharacterSheetPage() {
   const { id = "" } = useParams();
-  const { data, isLoading, error } = useSheetData(id);
+  const { data: sheet, isLoading, error } = useSheetData(id);
   // printed in the language the interface shows (the character's own, else the app's: i18n/character-language)
   const { t, i18n } = useTranslation();
   const language = normalizeSheetLanguage(i18n.language);
+  // the class names in the sheet's language, from the language pack (the data keeps the English ones)
+  const names = useContentNames(language);
+  const data = sheet && { ...sheet, classLine: names.inText(sheet.classLine) };
   // the sheet data is rebuilt on every render, so the PDF is made again only when its contents or language change
   const signature = data ? JSON.stringify([language, data]) : "";
   const [pdf, setPdf] = useState<{ signature: string; bytes?: Uint8Array; error?: string }>();

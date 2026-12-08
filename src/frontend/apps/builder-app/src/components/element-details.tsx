@@ -9,6 +9,7 @@ import { useCompendium, useCompendiumEntry } from "@/lib/api/compendium";
 import { useItemCatalog } from "@/lib/api/items";
 import type { ItemInfo } from "@/lib/rules/items";
 import { cn } from "@/lib/utils";
+import { useContentNames } from "@/i18n/content-names";
 
 import { useUnits } from "@/components/units-provider";
 const ORDINAL = ["Cantrip", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th"];
@@ -79,6 +80,8 @@ function Details({ id, compact, onOpen }: { id: string; compact: boolean; onOpen
   const catalog = useItemCatalog();
   const item = catalog.data?.byId.get(id);
   const spells = useSpellIndex();
+  // the name and a short description in the language shown, when the language pack has them (the rules text stays as imported)
+  const names = useContentNames();
 
   // sanitized, with spell names written in italics turned into links to their own card
   const html = useMemo(() => {
@@ -119,7 +122,7 @@ function Details({ id, compact, onOpen }: { id: string; compact: boolean; onOpen
       <div>
         <h3 className="flex items-center gap-2 font-heading text-xl tracking-wide">
           {item?.magic && <SparklesIcon className="size-4 shrink-0 text-amber-500" />}
-          {data.name}
+          {names.name(id, data.name)}
         </h3>
         <div className="mt-1 flex flex-wrap gap-1.5">
           {isSpell ? <Badge>{spellLevelText(setters)}</Badge> : item ? item.categories.map((c) => <Badge key={c}>{c}</Badge>) : <Badge>{data.type}</Badge>}
@@ -156,6 +159,8 @@ function Details({ id, compact, onOpen }: { id: string; compact: boolean; onOpen
       )}
 
       {item && <ItemFigures item={item} />}
+
+      {names.description(id) && <p className="text-sm">{names.description(id)}</p>}
 
       {html ? (
         <DescriptionProseSection

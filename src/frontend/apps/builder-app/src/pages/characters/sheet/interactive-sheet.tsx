@@ -37,6 +37,7 @@ import { EquipmentTab } from "../builder/equipment-tab";
 
 import { useUnits } from "@/components/units-provider";
 import { useGameTerms } from "@/i18n/game-terms";
+import { useContentNames } from "@/i18n/content-names";
 
 // saving-throw keys name the ability ("saving-throw:dexterity")
 const ABILITY_NAME: Record<string, string> = { STR: "strength", DEX: "dexterity", CON: "constitution", INT: "intelligence", WIS: "wisdom", CHA: "charisma" };
@@ -65,6 +66,7 @@ export function InteractiveSheetPage() {
   const u = useUnits();
   const { t } = useTranslation();
   const terms = useGameTerms();
+  const names = useContentNames();
   const { id = "" } = useParams();
   const sheet = useSheetData(id);
   const combat = useCombat(id);
@@ -146,7 +148,7 @@ export function InteractiveSheetPage() {
         <div className="min-w-0 flex-1 basis-48">
           <p className="text-sm text-muted-foreground">{t("play.subtitle", { edition: data.edition })}</p>
           <h1 className="break-words text-3xl font-semibold">{data.name}</h1>
-          <p>{data.classLine}</p>
+          <p>{names.inText(data.classLine)}</p>
           <p className="text-sm text-muted-foreground">{[data.background, data.alignment, data.player].filter(Boolean).join(" · ")}</p>
         </div>
         <nav aria-label={t("play.views")} className="flex flex-wrap gap-2">

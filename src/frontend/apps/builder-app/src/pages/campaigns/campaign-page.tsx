@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { ItemPicker } from "@/components/item-picker";
 import { DmNotes, EntryDialog, GiveDialog, Prose, ShareOutDialog, UnlockCampaign } from "./campaign-dialogs";
 import { useCoinFormat, useRarityName } from "@/i18n/game-terms";
+import { useContentNames } from "@/i18n/content-names";
 import { CODEX_KINDS, textareaClass, useCampaignRestricted, useKindName, useWhereabouts } from "./campaign-shared";
 import { PartySummary } from "./party-summary";
 import { CampaignNotes } from "./campaign-notes";
@@ -187,6 +188,7 @@ export function CampaignPage() {
 
 function Party({ party }: { party: PartyMember[] }) {
   const { t } = useTranslation();
+  const names = useContentNames();
   if (party.length === 0) return <p className="text-sm text-muted-foreground">{t("campaign.page.noParty")}</p>;
   return (
     <div className="flex flex-wrap gap-2">
@@ -203,7 +205,7 @@ function Party({ party }: { party: PartyMember[] }) {
             <span className="text-sm leading-tight">
               <span className="block font-medium">{m.name}</span>
               <span className="block text-xs text-muted-foreground">
-                {m.missing ? t("campaign.page.removed") : [m.build && `${m.build}${m.level ? ` ${m.level}` : ""}`, m.playerName].filter(Boolean).join(" · ")}
+                {m.missing ? t("campaign.page.removed") : [m.build && `${names.inText(m.build)}${m.level ? ` ${m.level}` : ""}`, m.playerName].filter(Boolean).join(" · ")}
               </span>
             </span>
           </span>

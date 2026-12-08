@@ -1,0 +1,48 @@
+using AwesomeAssertions;
+using Starlights.Modules.Elements.Integration;
+
+namespace Starlights.Modules.Elements.Tests;
+
+[TestClass]
+public class LanguagePackTests
+{
+    [TestMethod]
+    public void A_pack_names_elements_by_their_Aurora_id()
+    {
+        var pack = LanguagePacks.Parse("""
+            {
+              "language": "fr",
+              "attribution": "Noms : vocabulaire d'aidedd.org",
+              "elements": {
+                "ID_WOTC_PHB_CLASS_WIZARD": { "name": " Magicien ", "description": "Un érudit." },
+                "ID_WOTC_PHB_CLASS_ROGUE": { "name": "Roublard" },
+                "ID_WOTC_PHB_CLASS_MONK": { "name": "  ", "description": "sans nom : ignoré" },
+              }
+            }
+            """);
+
+        pack.Attribution.Should().Be("Noms : vocabulaire d'aidedd.org");
+        pack.Elements.Should().HaveCount(2);
+        pack.Elements!["ID_WOTC_PHB_CLASS_WIZARD"].Should().Be(new LanguagePackText("Magicien", "Un érudit."));
+        pack.Elements["ID_WOTC_PHB_CLASS_ROGUE"].Description.Should().BeNull();
+    }
+
+    [TestMethod]
+    public void A_pack_points_at_the_ids_characters_store()
+    {
+        // the id a character keeps for the Druid class (seen in a real character)
+        AuroraIds.ToGuid("ID_WOTC_PHB_CLASS_DRUID").Should().Be(Guid.Parse("52f0bc43-7d61-595f-a0bc-94ba334d9f85"));
+    }
+
+    [TestMethod]
+    [DataRow("fr", "fr")]
+    [DataRow(" FR ", "fr")]
+    [DataRow("deu", "deu")]
+    [DataRow("../secrets", null)]
+    [DataRow("fr.json", null)]
+    [DataRow("", null)]
+    public void Only_a_plain_language_code_names_a_pack_file(string given, string? expected)
+    {
+        LanguagePacks.Normalize(given).Should().Be(expected);
+    }
+}

@@ -8,6 +8,7 @@ import { StarlightsImportDialog } from "./starlights-import-dialog";
 import { exportCharacter, serverMessage } from "@/lib/api/character-portability";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useContentNames } from "@/i18n/content-names";
 import i18n from "@/i18n";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -115,6 +116,7 @@ function CharacterItem({
 
 function CharacterDetailsDrawer({ card }: { card: CharacterCard }) {
   const { t } = useTranslation();
+  const names = useContentNames();
   const deleteCharacter = useDeleteCharacter();
 
   return (
@@ -136,7 +138,7 @@ function CharacterDetailsDrawer({ card }: { card: CharacterCard }) {
                   <img src={card.portraitUrl} alt={card.name} className="size-14 rounded-lg object-cover border-2 border-double" />
                   <div className="ms-3 grow flex flex-col gap-1 justify-start items-start overflow-hidden text-left">
                     <DrawerTitle className="text-nowrap  w-full text-ellipsis overflow-hidden ">{card.name}</DrawerTitle>
-                    <DrawerDescription className=" text-xs w-full text-ellipsis overflow-hidden">{t("characters.levelShort", { level: card.level, build: card.build })}</DrawerDescription>
+                    <DrawerDescription className=" text-xs w-full text-ellipsis overflow-hidden">{t("characters.levelShort", { level: card.level, build: names.inText(card.build) })}</DrawerDescription>
                   </div>
                 </div>
               </Card>
@@ -212,6 +214,7 @@ function CharacterDetailsDrawer({ card }: { card: CharacterCard }) {
 
 function CharactersCollection({ showAll }: { showAll: boolean }) {
   const { t } = useTranslation();
+  const names = useContentNames();
   const { player } = usePlayer();
   const { data: list } = useCharacterList(showAll ? null : player);
   const characterCards = list as unknown as { characters: (CharacterCard & { playerName: string })[] } | undefined;
@@ -263,7 +266,7 @@ function CharactersCollection({ showAll }: { showAll: boolean }) {
                 <CharacterItem
                   key={card.characterId}
                   title={card.name}
-                  description={t("characters.level", { level: card.level, build: card.build })}
+                  description={t("characters.level", { level: card.level, build: names.inText(card.build) })}
                   url={`/characters/${card.characterId}`}
                   image={card.portraitUrl}
                   size="sm"
