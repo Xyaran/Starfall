@@ -15,7 +15,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { InstallStarfallDialog } from "@/components/install-starfall";
 import { useInstall } from "@/lib/install";
-import { AppLanguageMenu } from "@/i18n/language-picker";
+import { AppLanguageMenu, AppLanguageMenuItems } from "@/i18n/language-picker";
 
 export function LandingBackground() {
   return (
@@ -174,6 +174,9 @@ function MobileNavigation() {
         <DropdownMenuTrigger asChild><Button variant="outline" aria-label={t("nav.openNavigation")}><MenuIcon /><span className="hidden min-[390px]:inline">{t("nav.menu")}</span></Button></DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           {links.map(({ to, label, icon: Icon }) => <DropdownMenuItem key={to} asChild><Link to={to} className="min-h-11"><Icon />{t(label)}</Link></DropdownMenuItem>)}
+          {/* the language choice too, where a phone has room to read it */}
+          <DropdownMenuSeparator />
+          <AppLanguageMenuItems itemClassName="min-h-11" />
           {!installed && (
             <>
               <DropdownMenuSeparator />
