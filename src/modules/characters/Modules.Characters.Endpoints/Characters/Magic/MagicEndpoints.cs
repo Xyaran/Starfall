@@ -20,12 +20,14 @@ public sealed class GetSpellcastingEndpoint : EndpointWithoutRequest<Spellcastin
     private readonly IPersistence _persistence;
     private readonly ISpellIndex _spells;
     private readonly StatisticsCalculator _statistics;
+    private readonly IElementsModuleQueries _elements;
 
-    public GetSpellcastingEndpoint(IPersistence persistence, ISpellIndex spells, StatisticsCalculator statistics)
+    public GetSpellcastingEndpoint(IPersistence persistence, ISpellIndex spells, StatisticsCalculator statistics, IElementsModuleQueries elements)
     {
         _persistence = persistence;
         _spells = spells;
         _statistics = statistics;
+        _elements = elements;
     }
 
     public override void Configure()
@@ -46,7 +48,7 @@ public sealed class GetSpellcastingEndpoint : EndpointWithoutRequest<Spellcastin
 
         var registrations = await _persistence.GetRepository<IRegistrationRepository>().GetRegistrationsAsync(character.Id);
         var statistics = _statistics.Calculate(character, [.. registrations]).Statistics;
-        var input = MagicCharacterFactory.Create(character, registrations, statistics);
+        var input = await MagicCharacterFactory.WithClassRulesAsync(MagicCharacterFactory.Create(character, registrations, statistics), _elements);
 
         var magic = await _spells.GetElementMagicAsync(input.Registrations.Select(r => r.ElementId).Distinct().ToList(), ct);
         await Send.OkAsync(SpellcastingFacts.Build(input, magic, await _spells.GetAsync(ct)), ct);
@@ -132,7 +134,7 @@ public sealed record DefensesResponse(List<string> Resistances, List<string> Imm
 /// so the rules engine registers the ones whose requirements hold; unconditional grants are also read from the XML
 /// of the elements the character has, for content imported before those elements existed.
 /// </summary>
-public sealed partial class GetDefensesEndpoint : EndpointWithoutRequest<DefensesResponse>
+public sealed class GetDefensesEndpoint : EndpointWithoutRequest<DefensesResponse>
 {
     private readonly IPersistence _persistence;
     private readonly ISpellIndex _spells;
@@ -159,9 +161,22 @@ public sealed partial class GetDefensesEndpoint : EndpointWithoutRequest<Defense
             return;
         }
 
-        var registrations = await _persistence.GetRepository<IRegistrationRepository>().GetRegistrationsAsync(character.Id);
+        var result = await CharacterDefenses.ReadAsync(_persistence, _spells, character.Id, ct);
+        await Send.OkAsync(result, ct);
+    }
+}
+
+/// <summary>
+/// A character's damage resistances, immunities and vulnerabilities (see <see cref="GetDefensesEndpoint"/>), for the
+/// character's sheet and for the DM's view of the party in a fight.
+/// </summary>
+internal static partial class CharacterDefenses
+{
+    public static async Task<DefensesResponse> ReadAsync(IPersistence persistence, ISpellIndex spells, CharacterId characterId, CancellationToken ct)
+    {
+        var registrations = await persistence.GetRepository<IRegistrationRepository>().GetRegistrationsAsync(characterId);
         var elementIds = registrations.Select(r => r.AssociatedElementId.Value).Distinct().ToList();
-        var magic = await _spells.GetElementMagicAsync(elementIds, ct);
+        var magic = await spells.GetElementMagicAsync(elementIds, ct);
         var result = new DefensesResponse([], [], []);
         void Add(string kind, string damage)
         {
@@ -197,7 +212,7 @@ public sealed partial class GetDefensesEndpoint : EndpointWithoutRequest<Defense
             }
         }
 
-        await Send.OkAsync(result, ct);
+        return result;
     }
 
     // the built-in condition elements' names: "Damage Resistance (Fire)"

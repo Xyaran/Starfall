@@ -188,7 +188,7 @@ function SpellPicks({ choices, renderChoice }: { choices: BuilderChoice[]; rende
           <div key={g.title} className="space-y-2">
             <h4 className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
               {g.title}
-              {g.open > 0 && <span className="text-xs text-amber-700 dark:text-amber-300">{t("builder.magic.open", { count: g.open })}</span>}
+              {g.open > 0 && <span className="text-xs text-[var(--warning)]">{t("builder.magic.open", { count: g.open })}</span>}
             </h4>
             {g.choices.map((c) => renderChoice(c))}
           </div>
@@ -368,13 +368,13 @@ function CasterCard({
         )}
         {stale.size > 0 && (
           <p className="flex items-center gap-2 rounded-md border border-amber-500/50 bg-amber-500/5 px-3 py-2 text-sm">
-            <AlertTriangleIcon className="size-4 shrink-0 text-amber-600" />
-            {t("builder.magic.stale", { count: stale.size })}
+            <AlertTriangleIcon className="size-4 shrink-0 text-[var(--warning)]" />
+            {t("builder.magic.staleSpells", { count: stale.size })}
           </p>
         )}
         {c.prepares && max !== null && count > max && (
           <p className="flex items-center gap-2 rounded-md border border-amber-500/50 bg-amber-500/5 px-3 py-2 text-sm">
-            <AlertTriangleIcon className="size-4 shrink-0 text-amber-600" /> {t("builder.magic.tooMany", { count: count - max })}
+            <AlertTriangleIcon className="size-4 shrink-0 text-[var(--warning)]" /> {t("builder.magic.tooMany", { count: count - max })}
           </p>
         )}
 
@@ -400,10 +400,11 @@ function CasterCard({
           </div>
         )}
 
-        <SpellBrowser label={t("builder.magic.classSpells", { name: c.name })} entries={visible.map((r) => {
+        <SpellBrowser label={t("builder.magic.classSpells", { name: c.name })} rules={{ edition: c.edition }} entries={visible.map((r) => {
           const problem = r.preparable && !r.prepared ? prepareProblem(c, magic, r.spell.elementId) : null;
           return { id: r.spell.elementId, name: r.spell.name, figures: { ...figures?.get(r.spell.elementId), level: r.spell.level }, source: figures?.get(r.spell.elementId)?.source,
-            status: r.spell.kind === "always" ? t("builder.magic.always") : r.spell.level === 0 ? t("builder.magic.cantrip") : r.prepared ? t("builder.magic.prepared") : r.preparable ? t("builder.magic.notPrepared") : t("builder.magic.knownStatus"),
+            status: r.spell.kind === "always" ? t("builder.magic.alwaysNoLimit") : r.spell.level === 0 ? t("builder.magic.cantripNoSlot") : r.prepared ? t("builder.magic.prepared") : r.preparable ? t("builder.magic.notPrepared") : t("builder.magic.knownStatus"),
+            picked: r.prepared || !r.preparable,
             requirement: r.stale ? t("builder.magic.staleRequirement") : problem,
             action: r.preparable ? <Button variant={r.prepared ? "outline" : "default"} disabled={busy || !!problem} onClick={() => { onChange((m) => togglePrepared(c, m, r.spell.elementId)); toast(t(r.prepared ? "builder.magic.nowUnprepared" : "builder.magic.nowPrepared", { spell: r.spell.name })); }}>{r.prepared ? t("builder.magic.unprepare") : t("builder.magic.prepare")}</Button> : undefined };
         })} />

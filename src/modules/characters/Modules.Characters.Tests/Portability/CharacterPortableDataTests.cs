@@ -38,7 +38,7 @@ public class CharacterPortableDataTests
           "registration": [
             { "id": "{{U(FighterRegistration)}}", "character_id": "{{U(SourceCharacter)}}", "associated_element_id": "{{U(FighterElement)}}", "associated_element_name": "Fighter", "associated_element_type": "Class" },
             { "id": "{{U(WizardRegistration)}}", "character_id": "{{U(SourceCharacter)}}", "associated_element_id": "{{U(WizardElement)}}", "associated_element_name": "Wizard", "associated_element_type": "Class" },
-            { "id": "BBBBBBBB-0000-0000-0000-000000000003", "character_id": "{{U(SourceCharacter)}}", "associated_element_id": "{{U(ElfElement)}}", "associated_element_name": "Elf", "associated_element_type": "Race" },
+            { "id": "BBBBBBBB-0000-0000-0000-000000000003", "character_id": "{{U(SourceCharacter)}}", "associated_element_id": "{{U(ElfElement)}}", "associated_element_name": "Elf", "associated_element_type": "Species" },
             { "id": "BBBBBBBB-0000-0000-0000-000000000004", "character_id": "{{U(SourceCharacter)}}", "associated_element_id": "{{U(SageElement)}}", "associated_element_name": "Sage", "associated_element_type": "Background" }
           ],
           "character_class": [
@@ -54,7 +54,7 @@ public class CharacterPortableDataTests
     {
         [FighterElement] = new(FighterElement, "Fighter", "Class", fighterSource, false),
         [WizardElement] = new(WizardElement, "Wizard", "Class", wizardSource, false),
-        [ElfElement] = new(ElfElement, "Elf", "Race", "Player's Handbook", false),
+        [ElfElement] = new(ElfElement, "Elf", "Species", "Player's Handbook", false),
         [SageElement] = new(SageElement, "Sage", "Background", "Player's Handbook", false),
     };
 
@@ -137,7 +137,7 @@ public class CharacterPortableDataTests
     [TestMethod]
     public void Summarize_ReadsNameLevelClassesSpeciesBackgroundAndSources()
     {
-        var summary = CharacterPortableData.Summarize(JsonDocument.Parse(Capture()).RootElement, Dependencies());
+        var summary = CharacterPortableData.Summarize(JsonDocument.Parse(Capture()).RootElement, Dependencies(), new HashSet<string>());
 
         summary.Name.Should().Be("Ilyra");
         summary.Level.Should().Be(5);
@@ -149,11 +149,23 @@ public class CharacterPortableDataTests
     }
 
     [TestMethod]
-    [DataRow("Player's Handbook 2024", "Player's Handbook 2024", "2024")]
-    [DataRow("Player's Handbook", "Player's Handbook 2024", "mixed")]
+    [DataRow("Species", "Elf")]
+    [DataRow("Race", "Elf")]
+    [DataRow("Language", null)]
+    public void Summarize_ReadsTheSpecies_AsTheImporterRegistersIt_OrFromARaceRow(string type, string? species)
+    {
+        var data = Capture().Replace("\"associated_element_type\": \"Species\"", $"\"associated_element_type\": \"{type}\"", StringComparison.Ordinal);
+
+        CharacterPortableData.Summarize(JsonDocument.Parse(data).RootElement, Dependencies(), new HashSet<string>()).Species.Should().Be(species);
+    }
+
+    [TestMethod]
+    [DataRow("Player's Handbook (2024)", "Player's Handbook (2024)", "2024")]
+    [DataRow("Player's Handbook (2024)", "Later Book", "2024")]
+    [DataRow("Player's Handbook", "Player's Handbook (2024)", "mixed")]
     public void Summarize_TellsTheEditionFromTheClassesBooks(string fighter, string wizard, string edition)
     {
-        CharacterPortableData.Summarize(JsonDocument.Parse(Capture()).RootElement, Dependencies(fighter, wizard)).Edition.Should().Be(edition);
+        CharacterPortableData.Summarize(JsonDocument.Parse(Capture()).RootElement, Dependencies(fighter, wizard), new HashSet<string> { "Later Book" }).Edition.Should().Be(edition);
     }
 
     [TestMethod]

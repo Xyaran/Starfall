@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import DOMPurify from "dompurify";
 import { CheckIcon, ChevronRightIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -10,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { apiClient } from "@/lib/api-client";
 import { findOrganization, useOrganizations } from "@/lib/api/lore";
+import { entryHtml } from "@/lib/entry-html";
 import { shrinkImage } from "@/lib/image";
 import { cn } from "@/lib/utils";
 
@@ -147,7 +147,7 @@ function OrganizationCard({
   const organizations = data?.organizations;
   const known = findOrganization(organizations, fields.organization);
   const [open, setOpen] = useState(false);
-  const html = useMemo(() => (known ? DOMPurify.sanitize(known.html, { FORBID_ATTR: ["style"] }) : ""), [known]);
+  const html = useMemo(() => (known ? entryHtml(known.html, 3) : ""), [known]);
 
   const upload = useMutation({
     mutationFn: async (file: File) =>

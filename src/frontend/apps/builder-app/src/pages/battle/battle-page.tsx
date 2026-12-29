@@ -29,7 +29,9 @@ import {
   PawPrintIcon,
   Undo2Icon,
 } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { KeepFightFigures } from "@/components/keep-fight-figures";
+import { ConcentrationPrompt } from "@/components/concentration-prompt";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { LoreLink } from "@/components/lore/lore-link";
@@ -48,7 +50,8 @@ import { useInventory, useSaveInventory } from "@/lib/api/inventory";
 import { useMagic, useSaveMagic, useSpellcasting } from "@/lib/api/magic";
 import { PrepareSpells } from "./prepare-spells";
 import { useSheetData, type SheetData } from "@/lib/api/sheet";
-import { buildBattleModel, type BattleFeature, type BattleModel, type BattleSpell, type Slot, type WeaponAttack } from "@/lib/battle-model";
+import { buildBattleModel, restablesOf, type BattleFeature, type BattleModel, type BattleSpell, type Slot, type WeaponAttack } from "@/lib/battle-model";
+import { freeCastKey } from "@/lib/rules/free-casts";
 import { useLoreLookup } from "@/lib/lore/lookup";
 import { attackRoll, failChanceWith, inOrder, MARKS, targetSave, type AttackRoll, type Combatant, type FightCondition } from "@/lib/rules/encounter";
 import { WhyValue } from "@/components/why-value";
@@ -93,6 +96,8 @@ import {
   signed,
   spellEffect,
   takeDamage,
+  takeDamageWithOutcome,
+  withCondition,
   usesLeft,
   type Advantage,
   type CombatState,
@@ -106,6 +111,7 @@ import { FavoriteRolls } from "./favorite-rolls";
 import { Items, ItemUses } from "./items";
 
 import { useUnits } from "@/components/units-provider";
+import i18n from "@/i18n";
 // ---- this turn (kept for the browser tab, so a reload keeps it)
 
 interface Turn {
@@ -154,7 +160,7 @@ export function CharacterBattlePage() {
   const saveCombat = useSaveCombat(id);
   // the inventory, for spending an item's charges and using up a potion (the same as the Equipment tab)
   useInventory(id);
-  const saveInventory = useSaveInventory(id);
+  const saveInventory = useSaveInventory(id, { play: true });
   const [turn, setTurn] = useTurn(id);
   const [targetAc, setTargetAc] = useState(15);
   // spells the player forgot to prepare and casts anyway, once they say so (the DM's call)
@@ -232,10 +238,10 @@ export function CharacterBattlePage() {
   const ownDisadvantage = [...conditionInfo.filter((c) => c.attackDisadvantage).map((c) => c.name), ...(exhaustion.attackDisadvantage ? ["exhausted"] : [])];
   const rollFor = (melee: boolean) => attackRoll({ melee, within5: melee || within5, manual: advantage, ownDisadvantage, ownInvisible: state.conditions.includes("Invisible"), target: targetConditions });
   const targetSaveFor = (ability: string) => ({ ...targetSave(targetConditions, ability), bonus: target?.saves?.[ability.slice(0, 3).toLowerCase()] });
-  const toggleMark = (name: string, on: boolean) => {
+  const toggleMark = (name: string, on: boolean, whileConcentrating = false) => {
     if (target && pickedFight) {
       markFight.mutate(
-        { campaignId: pickedFight.campaignId, entryId: pickedFight.entryId, characterId: id, combatantId: target.id, condition: name, on },
+        { campaignId: pickedFight.campaignId, entryId: pickedFight.entryId, characterId: id, combatantId: target.id, condition: name, on, whileConcentrating },
         { onError: (e) => toast.error(t("battle.page.markFailed", { name: target.name }), { description: e.message }) },
       );
     } else {
@@ -243,11 +249,12 @@ export function CharacterBattlePage() {
     }
   };
   // a spell that puts a condition on its target offers to mark it ("if it fails its save")
-  const offerMark = (spellName: string) => {
+  // a concentration spell's condition lasts while the caster concentrates (the DM's page ends it with the concentration)
+  const offerMark = (spellName: string, concentration = false) => {
     const mark = SPELL_MARKS[spellName.toLowerCase()];
     if (!mark) return;
     const who = target?.name ?? t("battle.page.theTarget");
-    toast(t("battle.page.markAsk", { spell: spellName, who, condition: cond.name(mark.condition) }), { description: t(`battle.marks.${mark.when}`), action: { label: t("battle.page.mark", { condition: cond.name(mark.condition) }), onClick: () => toggleMark(mark.condition, true) }, duration: 12000 });
+    toast(t("battle.page.markAsk", { spell: spellName, who, condition: cond.name(mark.condition) }), { description: t(`battle.marks.${mark.when}`), action: { label: t("battle.page.mark", { condition: cond.name(mark.condition) }), onClick: () => toggleMark(mark.condition, true, concentration) }, duration: 12000 });
   };
 
   // slots: the Magic tab's numbers, spent ones shared with it
@@ -293,7 +300,7 @@ export function CharacterBattlePage() {
       ? (data.items ?? []).find((i) => i.entryId === spell.item!.entryId)
       : (data.items ?? []).find((i) => i.charges && spell.origin && (spell.origin.includes(i.elementName) || spell.origin.includes(i.name)));
 
-  const cast = (spell: BattleSpell, level: number, usePact: boolean) => {
+  const cast = (spell: BattleSpell, level: number, usePact: boolean, free = false, pool = false) => {
     const item = chargedItemOf(spell);
     // an item spell's charges for the level; a spell the item's rules gave (Enspelled Armor) one charge
     const charges = spell.item ? chargesFor(spell, level) : 1;
@@ -302,6 +309,17 @@ export function CharacterBattlePage() {
       const left = Math.max(0, (item.charges ?? 0) - item.chargesUsed);
       if (charges > left) return toast.error(left > 0 ? t("battle.page.onlyCharges", { name: item.name, count: left }) : t("battle.page.noCharges", { name: item.name }));
       if (charges > 0) saveInventory.updateEntry(item.entryId, { chargesUsed: item.chargesUsed + charges }, failed);
+    } else if (pool && spell.poolCast) {
+      // points of a pool instead of a slot (Shadow Arts' Darkness: 1 Focus Point)
+      const owner = findPool(model.features, spell.poolCast.pool);
+      if (!owner) return toast.error(i18n.t("battle.page.noSuchPool", { pool: spell.poolCast.pool }));
+      const key = usesKeyOf(owner);
+      if ((usesLeft(owner.parsedUsage, state.uses, key) ?? 0) < spell.poolCast.cost) return toast.error(i18n.t("battle.page.notEnough", { name: owner.title }));
+      updateCombat((c) => ({ ...c, uses: { ...c.uses, [key]: (c.uses[key] ?? 0) + spell.poolCast!.cost } }));
+    } else if (free) {
+      const key = freeCastKey(spell.name);
+      if ((spell.free?.uses ?? 0) - (state.uses[key] ?? 0) <= 0) return toast.error(i18n.t("battle.page.noFreeCasts", { name: spell.name }));
+      updateCombat((c) => ({ ...c, uses: { ...c.uses, [key]: (c.uses[key] ?? 0) + 1 } }));
     } else if (spell.level > 0) {
       if (usePact) {
         if (!pact || pactLeft <= 0) return toast.error(t("battle.page.noPactSlots"));
@@ -326,9 +344,13 @@ export function CharacterBattlePage() {
           level: level > 0 ? t("battle.page.atLevel", { level: ordinal(level) }) : "",
           charges: charges ? t("battle.page.charges", { count: charges }) : t("battle.page.noChargesShort"),
         })
-      : spell.level > 0
-        ? t(usePact ? "battle.page.castPact" : "battle.page.castSlot", { name: spell.name, level: ordinal(level) })
-        : t("battle.page.cast", { name: spell.name });
+      : pool && spell.poolCast
+        ? t("battle.page.castPool", { name: spell.name, count: spell.poolCast.cost, pool: spell.poolCast.pool })
+        : free
+          ? t("battle.page.castFree", { name: spell.name })
+          : spell.level > 0
+            ? t(usePact ? "battle.page.castPact" : "battle.page.castSlot", { name: spell.name, level: ordinal(level) })
+            : t("battle.page.cast", { name: spell.name });
     if (effect && SELF_SPELLS.has(spell.name.toLowerCase())) {
       setEffect(key, true);
       toast.success(t("battle.colon", { a: done, b: effect.summary }));
@@ -338,15 +360,17 @@ export function CharacterBattlePage() {
     } else {
       toast.success(done);
     }
-    offerMark(spell.name);
+    offerMark(spell.name, !!spell.concentration);
   };
 
   const damage = (amount: number) => {
     updateCombat((c) => takeDamage(c, amount, maxHp));
-    if (state.concentration && amount > 0) {
-      const con = data.saves.find((s) => s.abilityScoreAbbreviation === "CON")?.calculatedBonus ?? model.mod("CON");
-      toast.warning(t("battle.page.concentrationSave", { name: state.concentration, dc: Math.min(30, Math.max(10, Math.floor(amount / 2))), bonus: signed(con) }), { duration: 8000 });
-    }
+    // what it did, from the state shown now (the save applies the same rule to the latest state)
+    const { outcome } = takeDamageWithOutcome(state, amount, maxHp);
+    if (outcome.died) toast.error(t("battle.page.killed"), { duration: 10000 });
+    else if (outcome.dropped) toast.warning(t("battle.page.dropped", { ends: outcome.concentrationEnded ? t("battle.page.droppedEnds", { name: outcome.concentrationEnded }) : "" }), { duration: 10000 });
+    else if (outcome.failures) toast.warning(t("battle.page.deathFailures", { count: outcome.failures }), { duration: 8000 });
+    // a concentration save shows as a prompt above (ConcentrationPrompt), whoever dealt the damage
   };
 
   const nextTurn = () => {
@@ -421,10 +445,11 @@ export function CharacterBattlePage() {
           {readout}
         </pre>
       )}
-      <KeepStats maxHp={maxHp} ac={ac.total} passive={data.passivePerception} state={state} ready={!!combat.data} update={updateCombat} />
+      <KeepFightFigures maxHp={maxHp} ac={ac.total} passive={data.passivePerception} state={state} ready={!!combat.data} update={updateCombat} />
+      <ConcentrationPrompt state={state} conSave={data.saves.find((s) => s.abilityScoreAbbreviation === "CON")?.calculatedBonus ?? model.mod("CON")} features={data.features} update={updateCombat} />
       <Header id={id} data={data} model={model} onRest={setRest} />
       <Hud hp={hp} maxHp={maxHp} temp={state.temporaryHitPoints} ac={ac.total} speed={speed} turn={turn} setTurn={setTurn} incapacitated={incapacitated} noReactions={noReactions} onNextTurn={nextTurn} conditions={state.conditions} />
-      <Vitals data={data} model={model} state={state} hp={hp} maxHp={maxHp} speed={speed} ac={ac} onDamage={damage} onHeal={(n) => updateCombat((c) => heal(c, n))} onTemp={(n) => updateCombat((c) => gainTemporary(c, n))} />
+      <Vitals data={data} model={model} state={state} hp={hp} maxHp={maxHp} speed={speed} ac={ac} onDamage={damage} onHeal={(n) => updateCombat((c) => heal(c, n, maxHp))} onTemp={(n) => updateCombat((c) => gainTemporary(c, n))} />
       <Status data={data} state={state} edition={edition} exhaustionText={exhaustion.text} updateCombat={updateCombat} hp={hp} />
       <Effects ctx={ctx} />
       <TurnBar
@@ -490,7 +515,8 @@ interface Ctx {
   noReactions: boolean;
   use: (slot: Slot) => void;
   spendFeature: (f: BattleFeature, amount?: number) => void;
-  cast: (spell: BattleSpell, level: number, usePact: boolean) => void;
+  /** `free`: without a spell slot, from the spell's free casts (a species' or feat's spell, Mystic Arcanum) */
+  cast: (spell: BattleSpell, level: number, usePact: boolean, free?: boolean, pool?: boolean) => void;
   castable: (s: BattleSpell) => boolean;
   /** lets a spell the player forgot to prepare be cast anyway */
   castAnyway: (name: string) => void;
@@ -690,7 +716,7 @@ export function Vitals({
       {/* four to a row on a phone too: two rows instead of three before the actions */}
       <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 sm:gap-2">
         <Stat label={t("vitals.ac")} value={ac.total} sub={ac.changes.length ? ac.changes.join(" · ") : data.armor.label + (data.armor.shield ? ` + ${data.armor.shield}` : "")} className={ac.total !== data.armorClass ? "border-sky-300/50" : undefined} />
-        <Stat label={t("vitals.initiative")} value={signed(data.initiative)} />
+        <Stat label={t("vitals.initiative")} value={signed(data.initiative)} sub={data.initiativeAdvantage ? t("vitals.advantage") : undefined} />
         <Stat label={t("vitals.speed")} value={u.units === "metric" ? <>{u.distanceNumber(speed)} <span className="normal-case">m</span></> : u.distance(speed)} sub={[data.speeds.fly && t("vitals.fly", { n: u.distanceNumber(data.speeds.fly) }), data.speeds.climb && t("vitals.climb", { n: u.distanceNumber(data.speeds.climb) }), data.speeds.swim && t("vitals.swim", { n: u.distanceNumber(data.speeds.swim) })].filter(Boolean).join(" · ") || undefined} />
         <Stat label={t("vitals.proficiency")} value={signed(data.proficiencyBonus)} />
         <Stat label={t("vitals.passive")} value={data.passivePerception} sub={data.vision.join(", ") || undefined} className={extra} />
@@ -715,7 +741,8 @@ export function Status({ data, state, edition, exhaustionText, updateCombat, hp 
   const [adding, setAdding] = useState(false);
   const { t } = useTranslation();
   const cond = useConditionTerms();
-  const toggle = (name: string) => updateCombat((c) => ({ ...c, conditions: c.conditions.includes(name) ? c.conditions.filter((x) => x !== name) : [...c.conditions, name] }));
+  // an incapacitating condition ends concentration (withCondition)
+  const toggle = (name: string) => updateCombat((c) => withCondition(c, name, !c.conditions.includes(name)));
   return (
     <Panel title={t("status.title")} icon={<BrainIcon className="size-4 text-[var(--info)]" />} action={<Button size="sm" variant="ghost" className="h-7 text-muted-foreground" onClick={() => setAdding((a) => !a)}>{adding ? t("status.done") : t("status.conditions")}</Button>}>
       <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -1225,7 +1252,7 @@ function Choices({ ctx, speed }: { ctx: Ctx; speed: number }) {
           </div>
           {model.weapons.some((w) => w.equipped === false) && (
             <details className="mt-2">
-              <summary className="cursor-pointer text-sm text-muted-foreground">Weapons in your pack ({new Set(model.weapons.filter((w) => w.equipped === false).map((w) => w.name)).size}): drawing one is your free object interaction</summary>
+              <summary className="cursor-pointer text-sm text-muted-foreground">{i18n.t("battle.page.packWeapons", { count: new Set(model.weapons.filter((w) => w.equipped === false).map((w) => w.entryId ?? w.name)).size })}</summary>
               <div className="mt-2 grid gap-2 md:grid-cols-2">
                 {[...model.weapons, ...model.offHand].filter((w) => w.equipped === false).map((w) => (
                   <WeaponCard key={`${w.name}|${w.mode ?? ""}`} ctx={ctx} weapon={w} slot="Attack" attacks={data.attacksPerAction} />
@@ -1260,6 +1287,18 @@ function Choices({ ctx, speed }: { ctx: Ctx; speed: number }) {
               {model.offHand.filter((w) => w.equipped !== false && model.offHandAction[w.name] !== "Attack").map((w) => (
                 <WeaponCard key={`${w.name}|off`} ctx={ctx} weapon={w} slot="Bonus Action" attacks={1} />
               ))}
+            </div>
+          </Panel>
+        )}
+        {model.bonusStrikes.martialArts && (
+          <Panel title={t("battle.choices.unarmed")} icon={<SwordIcon className="size-4 text-[var(--warning)]" />}>
+            <p className="mb-2 text-sm text-muted-foreground">
+              {t("battle.choices.martialArts")}
+              {model.bonusStrikes.flurry ? t("battle.choices.flurry", { count: model.bonusStrikes.flurry }) : ""}
+              {t("battle.choices.sameFigures")}
+            </p>
+            <div className="grid gap-2 md:grid-cols-2">
+              <WeaponCard key="unarmed|bonus" ctx={ctx} weapon={model.unarmed} slot="Bonus Action" attacks={model.bonusStrikes.flurry || 1} />
             </div>
           </Panel>
         )}
@@ -1324,7 +1363,7 @@ function Choices({ ctx, speed }: { ctx: Ctx; speed: number }) {
       </TabsContent>
 
       <TabsContent value="companions">
-        <Companions edition={model.edition} state={ctx.state} featureTitles={model.features.map((f) => f.title)} spellNames={model.spells.map((s) => s.name)} update={ctx.updateCombat} />
+        <Companions edition={model.edition} state={ctx.state} featureTitles={model.features.map((f) => f.title)} spellNames={model.spells.map((s) => s.name)} own={data.companions} update={ctx.updateCombat} />
       </TabsContent>
 
       <TabsContent value="move" className="space-y-3">
@@ -1403,7 +1442,7 @@ function WeaponCard({ ctx, weapon, slot, attacks }: { ctx: Ctx; weapon: WeaponAt
   const critAvg = avgOf(critical(weapon.roll)) + extraCrit;
   const expected = (hit - crit) * avg + crit * critAvg;
   const [lo, hi] = rollRange(weapon.roll);
-  const itemKey = weapon.kind === "item" ? lookup("items", weapon.name, ctx.model.edition) : null;
+  const itemKey = weapon.kind === "item" ? lookup("items", weapon.itemName ?? weapon.name, ctx.model.edition) : null;
   const field = SLOT_FIELD[slot];
   const spent = field ? ctx.turn[field] : false;
   return (
@@ -1431,7 +1470,7 @@ function WeaponCard({ ctx, weapon, slot, attacks }: { ctx: Ctx; weapon: WeaponAt
       <RollNote roll={roll} />
       <p className="mt-1.5 text-sm text-muted-foreground">
         {weapon.roll.type}
-        {attacks > 1 ? ` · ${t("battle.weaponCard.perAction", { count: attacks, n: (expected * attacks).toFixed(1) })}` : ""}
+        {attacks > 1 ? ` · ${t(slot === "Bonus Action" ? "battle.weaponCard.perFlurry" : "battle.weaponCard.perAction", { count: attacks, n: (expected * attacks).toFixed(1) })}` : ""}
         {crit > 0.05 ? ` · ${t("battle.weaponCard.critChance", { p: percent(crit) })}` : ""}
       </p>
       {on.map((p) => (
@@ -1676,16 +1715,37 @@ function SpellCard({ ctx, spell }: { ctx: Ctx; spell: BattleSpell }) {
   const lookup = useLoreLookup();
   const item = ctx.chargedItemOf(spell);
   const chargesLeft = item ? Math.max(0, (item.charges ?? 0) - item.chargesUsed) : 0;
+  // free casts without a slot (a species' or feat's spell, Mystic Arcanum, which slots never cast)
+  const freeCasts = !spell.item && spell.level > 0 ? spell.free : null;
+  const freeLeft = freeCasts ? Math.max(0, freeCasts.uses - (ctx.state.uses[freeCastKey(spell.name)] ?? 0)) : 0;
+  const slotsAllowed = !freeCasts || freeCasts.slots;
   const levels = spell.item
     ? itemLevels(spell, chargesLeft)
     : spell.level === 0
       ? [0]
-      : Array.from({ length: 10 - spell.level }, (_, i) => spell.level + i).filter((l) => (ctx.slotTotals[l] ?? 0) > 0 || l === spell.level);
-  const pactUsable = !spell.item && !!ctx.pact && spell.level > 0 && spell.level <= ctx.pact.level;
+      : !slotsAllowed
+        ? []
+        : Array.from({ length: 10 - spell.level }, (_, i) => spell.level + i).filter((l) => (ctx.slotTotals[l] ?? 0) > 0 || l === spell.level);
+  const pactUsable = !spell.item && slotsAllowed && !!ctx.pact && spell.level > 0 && spell.level <= ctx.pact.level;
   const firstFree = levels.find((l) => ctx.slotsLeft(l) > 0);
-  const [choice, setChoice] = useState<string>(spell.item ? String(spell.item.level) : pactUsable && ctx.pactLeft > 0 ? "pact" : String(firstFree ?? spell.level));
+  // or with points of a pool (Shadow Arts' Darkness: 1 Focus Point)
+  const poolOwner = !spell.item && spell.level > 0 && spell.poolCast ? findPool(ctx.model.features, spell.poolCast.pool) : undefined;
+  const poolLeft = poolOwner ? (usesLeft(poolOwner.parsedUsage, ctx.state.uses, usesKeyOf(poolOwner)) ?? 0) : 0;
+  const [choice, setChoice] = useState<string>(
+    spell.item
+      ? String(spell.item.level)
+      : freeCasts && (freeLeft > 0 || !slotsAllowed)
+        ? "free"
+        : poolOwner && (poolLeft >= spell.poolCast!.cost || !firstFree)
+          ? "pool"
+          : pactUsable && ctx.pactLeft > 0
+            ? "pact"
+            : String(firstFree ?? spell.level),
+  );
   const usePact = choice === "pact";
-  const castAt = usePact && ctx.pact ? ctx.pact.level : Number(choice);
+  const useFree = choice === "free" && !!freeCasts;
+  const usePool = choice === "pool" && !!poolOwner;
+  const castAt = useFree || usePool ? spell.level : usePact && ctx.pact ? ctx.pact.level : Number(choice);
   const cast = { damageBonus: spell.damageBonus, damageBonusFrom: spell.damageBonusFrom };
   const effect = spellEffect(spell, castAt, ctx.data.level, spell.modifier, cast);
   // how the spell's growing term is worked out at this level, written down when asked for
@@ -1700,14 +1760,18 @@ function SpellCard({ ctx, spell }: { ctx: Ctx; spell: BattleSpell }) {
   const field = SLOT_FIELD[spell.slot];
   const spent = field ? ctx.turn[field] : false;
   const needsAttunement = !!spell.item && !!item?.requiresAttunement && !item.attuned;
-  const noSlot = spell.item ? chargesFor(spell, castAt) > chargesLeft : item ? item.chargesUsed >= (item.charges ?? 0) : spell.level > 0 && (usePact ? ctx.pactLeft <= 0 : ctx.slotsLeft(castAt) <= 0);
+  const noSlot = spell.item
+    ? chargesFor(spell, castAt) > chargesLeft
+    : item
+      ? item.chargesUsed >= (item.charges ?? 0)
+      : spell.level > 0 && (useFree ? freeLeft <= 0 : usePool ? poolLeft < spell.poolCast!.cost : usePact ? ctx.pactLeft <= 0 : ctx.slotsLeft(castAt) <= 0);
   const blocked = spell.slot === "Reaction" ? ctx.noReactions : ctx.incapacitated;
   const bonus = spell.attackBonus - ctx.d20Penalty + ctx.fx.attackBonus;
   // touch and melee spell attacks count as melee for the target's conditions (Prone)
   const attackRollOf = ctx.rollFor(effect.attack === "melee");
   const save = effect.save ? ctx.targetSaveFor(effect.save) : null;
   return (
-    <div className={cn("rounded-lg border bg-muted p-3", ready ? "border-border" : "border-dashed border-border opacity-60")}>
+    <div className={cn("rounded-lg border bg-muted p-3", ready ? "border-border" : "border-dashed border-input")}>
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <div className="font-semibold text-foreground">
@@ -1749,6 +1813,16 @@ function SpellCard({ ctx, spell }: { ctx: Ctx; spell: BattleSpell }) {
         )}
         {spell.level > 0 && !item && (
           <select aria-label={t("battle.spells.castWith")} value={choice} onChange={(e) => setChoice(e.target.value)} className="h-9 rounded-md sm:h-7 border border-border bg-muted px-1 text-sm text-foreground">
+            {freeCasts && (
+              <option value="free">
+                {t(freeCasts.arcanum ? "battle.spells.freeArcanum" : "battle.spells.freeCast", { left: freeLeft, uses: freeCasts.uses })}
+              </option>
+            )}
+            {poolOwner && (
+              <option value="pool">
+                {t("battle.spells.poolOption", { cost: spell.poolCast!.cost, pool: poolOwner.title, left: poolLeft })}
+              </option>
+            )}
             {levels.map((l) => (
               <option key={l} value={l}>
                 {t("battle.spells.slotLeft", { level: ordinal(l), n: ctx.slotsLeft(l) })}
@@ -1757,7 +1831,7 @@ function SpellCard({ ctx, spell }: { ctx: Ctx; spell: BattleSpell }) {
             {pactUsable && <option value="pact">{t("battle.spells.pactLeft", { level: ordinal(ctx.pact!.level), n: ctx.pactLeft })}</option>}
           </select>
         )}
-        <Button size="sm" className="h-9 min-w-16 bg-primary text-primary-foreground hover:bg-primary/90 sm:h-7" disabled={!ready || noSlot || spent || blocked || needsAttunement} onClick={() => ctx.cast(spell, castAt, usePact)}>
+        <Button size="sm" className="h-9 min-w-16 bg-primary text-primary-foreground hover:bg-primary/90 sm:h-7" disabled={!ready || noSlot || spent || blocked || needsAttunement} onClick={() => ctx.cast(spell, castAt, usePact, useFree, usePool)}>
           {t("battle.spells.cast")}
         </Button>
       </div>
@@ -1849,9 +1923,11 @@ export function RestDialog({ kind, onClose, ctx, totalHitDice }: { kind: RestKin
   const left = leftOf(die);
   const averageHeal = dice * Math.max(0, Math.floor(die / 2) + 1 + con);
   const spent = (f: BattleFeature) => (state.uses[usesKeyOf(f)] ?? 0) > 0;
-  const shortBack = model.features.filter((f) => comesBackOn(f, "short") && spent(f));
-  const longBack = model.features.filter((f) => comesBackOn(f, "long") && spent(f));
-  const dawnBack = model.features.filter((f) => comesBackOn(f, "dawn") && spent(f));
+  // features' uses and spells' free casts
+  const restables = restablesOf(model);
+  const shortBack = restables.filter((f) => comesBackOn(f, "short") && spent(f));
+  const longBack = restables.filter((f) => comesBackOn(f, "long") && spent(f));
+  const dawnBack = restables.filter((f) => comesBackOn(f, "dawn") && spent(f));
   const close = () => {
     setDice(0);
     setRolled(null);
@@ -1859,7 +1935,7 @@ export function RestDialog({ kind, onClose, ctx, totalHitDice }: { kind: RestKin
   };
   const finishShort = (healed: number) => {
     ctx.updateCombat((c) => {
-      const rested = { ...restShort(c, model.features, healed, dice), effects: (c.effects ?? []).filter((k) => effectFor(k, ctx.effectCtx)?.longLasting) };
+      const rested = { ...restShort(c, restables, healed, dice), effects: (c.effects ?? []).filter((k) => effectFor(k, ctx.effectCtx)?.longLasting) };
       // a multiclass character's spent dice are kept by size too
       return multi && dice > 0 ? { ...rested, uses: { ...rested.uses, [key(die)]: (rested.uses[key(die)] ?? 0) + dice } } : rested;
     });
@@ -1869,7 +1945,7 @@ export function RestDialog({ kind, onClose, ctx, totalHitDice }: { kind: RestKin
   };
   const finishLong = () => {
     ctx.updateCombat((c) => {
-      const rested = restLong(c, model.features, totalHitDice, model.edition);
+      const rested = restLong(c, restables, totalHitDice, model.edition);
       if (!multi) return rested;
       // dice back by size, the biggest first: all of them (2024) or half the total (2014)
       let back = model.edition === "2024" ? Infinity : Math.max(1, Math.floor(totalHitDice / 2));
@@ -1888,7 +1964,7 @@ export function RestDialog({ kind, onClose, ctx, totalHitDice }: { kind: RestKin
     close();
   };
   const finishDawn = () => {
-    ctx.updateCombat((c) => newDay(c, model.features));
+    ctx.updateCombat((c) => newDay(c, restables));
     toast(t("rest.savingDawn"));
     close();
   };
@@ -1991,22 +2067,6 @@ export function RestDialog({ kind, onClose, ctx, totalHitDice }: { kind: RestKin
       </DialogContent>
     </Dialog>
   );
-}
-
-/** Keeps the numbers the DM's fight board shows (maximum HP, armor class with magic items and effects, passive Perception) up to date. */
-function KeepStats({ maxHp, ac, passive, state, ready, update }: { maxHp: number; ac: number; passive: number; state: CombatState; ready: boolean; update: (change: (c: CombatState) => CombatState) => void }) {
-  const stale = maxHp > 0 && (state.maxHitPoints !== maxHp || state.armorClass !== ac || state.passivePerception !== passive);
-  // each set of numbers is saved once: until the save shows in the state, every render would save it again (and
-  // React gives up after 50 in a row)
-  const sent = useRef("");
-  useEffect(() => {
-    const numbers = `${maxHp}|${ac}|${passive}`;
-    if (ready && stale && sent.current !== numbers) {
-      sent.current = numbers;
-      update((c) => ({ ...c, maxHitPoints: maxHp, armorClass: ac, passivePerception: passive }));
-    }
-  }, [ready, stale, maxHp, ac, passive, update]);
-  return null;
 }
 
 // ---- the target (encounter mode)

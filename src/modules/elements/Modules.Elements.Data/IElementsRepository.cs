@@ -75,6 +75,12 @@ public interface IElementsRepository : IRepository
     Task<List<(string? Source, string File)>> GetAuroraSourcesAsync();
 
     /// <summary>
+    /// The original XML of every imported Aurora <c>Source</c> element (a book's own entry: its abbreviation, url,
+    /// whether it is official or playtest material).
+    /// </summary>
+    Task<List<string>> GetAuroraSourceElementsXmlAsync();
+
+    /// <summary>
     /// Element ids by Aurora id, for the given Aurora ids that were imported.
     /// </summary>
     Task<Dictionary<string, Guid>> GetElementIdsByAuroraIdsAsync(IReadOnlyCollection<string> auroraIds);
@@ -83,6 +89,23 @@ public interface IElementsRepository : IRepository
     /// The requirement expressions of all include, statistic and selection rules that have one.
     /// </summary>
     Task<List<string>> GetRuleRequirementsAsync();
+
+    /// <summary>
+    /// Every element's own requirements (Aurora's &lt;requirements&gt; on the element itself), by element id: the
+    /// elements that have one.
+    /// </summary>
+    Task<Dictionary<Guid, string>> GetElementRequirementsAsync();
+
+    /// <summary>
+    /// The ids of the elements that some include rule grants.
+    /// </summary>
+    Task<HashSet<Guid>> GetIncludedElementsAsync();
+
+    /// <summary>
+    /// Which database this repository reads ("server/database"), for caches kept across requests; null when it can't
+    /// be told apart from another (an in-memory database), so such a cache isn't shared.
+    /// </summary>
+    string? CacheScope { get; }
 }
 
 public sealed record ElementSummary(Guid Id, string Name, string Type, string? Source);

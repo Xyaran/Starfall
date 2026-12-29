@@ -19,22 +19,26 @@ export function useInventory(characterId: string) {
  * changed on the server meanwhile (the DM gave an item), the server refuses it, and the change is applied again to
  * the fresh inventory, so nothing anyone else did is lost. The server applies active items' rules before answering,
  * so the sheet and statistics are refreshed afterwards.
+ *
+ * `play`: a change made at the table (the Battle view: charges, potions, coins). The server also puts it into an open
+ * builder's snapshot, so discarding the builder's edits in another tab doesn't undo it.
  */
-export function useSaveInventory(characterId: string) {
+export function useSaveInventory(characterId: string, options?: { play?: boolean }) {
   const qc = useQueryClient();
   const key = inventoryKey(characterId);
   const url = `/api/characters/${characterId}/inventory`;
+  const saveUrl = options?.play ? `${url}?play=true` : url;
   type Change = (current: Inventory) => Partial<Inventory>;
   const mutation = useMutation({
     mutationFn: async ({ next, change }: { next: Inventory; change: Change }) => {
       try {
-        return await apiClient.put<Inventory, { revision: number }>(url, next);
+        return await apiClient.put<Inventory, { revision: number }>(saveUrl, next);
       } catch (e) {
         if (!(e instanceof ApiError && e.status === 409)) throw e;
         const fresh = await apiClient.get<Inventory>(url);
         const again = { ...fresh, ...change(fresh) };
         qc.setQueryData(key, again);
-        return await apiClient.put<Inventory, { revision: number }>(url, again);
+        return await apiClient.put<Inventory, { revision: number }>(saveUrl, again);
       }
     },
     onSuccess: (saved) => qc.setQueryData<Inventory>(key, (current) => (current ? { ...current, revision: saved.revision } : current)),
@@ -68,7 +72,8 @@ interface Registration {
 
 /**
  * What the inventory rules need from the character: ability modifiers, proficiency bonus, statistics and the Aurora
- * ids of everything it has (for weapon proficiencies).
+ * ids of everything it has (for weapon proficiencies, Powerful Build). Nothing until all of it is there: with a part
+ * missing a figure would be wrong for a moment.
  */
 export function useCharacterFacts(characterId: string): { facts?: CharacterFacts & { strength: number }; isLoading: boolean } {
   const base = `/api/characters/${characterId}`;
@@ -103,11 +108,13 @@ export function useCharacterFacts(characterId: string): { facts?: CharacterFacts
       }
       return ids;
     },
+    // after a pick the figures stay until the new ones are there
+    placeholderData: (previous) => previous,
     staleTime: 60_000,
   });
 
   const facts = useMemo(() => {
-    if (!abilities.data || !statistics.data) return undefined;
+    if (!abilities.data || !statistics.data || !auroraIds.data) return undefined;
     const stats = new Map(statistics.data.statistics.map((s) => [s.groupName, s.totalValue]));
     const mods = new Map(abilities.data.abilityScores.map((a) => [a.abbreviation, a.calculatedModifier]));
     return {
@@ -119,12 +126,12 @@ export function useCharacterFacts(characterId: string): { facts?: CharacterFacts
         const value = statistics.data.statistics.find((s) => s.groupName === n)?.values?.[0];
         return value?.displayName ?? value?.source ?? undefined;
       },
-      has: auroraIds.data ?? new Set<string>(),
+      has: auroraIds.data,
       strength: abilities.data.abilityScores.find((a) => a.abbreviation === "STR")?.calculatedScore ?? 10,
     } as CharacterFacts & { strength: number };
   }, [abilities.data, statistics.data, auroraIds.data]);
 
-  return { facts, isLoading: abilities.isLoading || statistics.isLoading };
+  return { facts, isLoading: [abilities, statistics, registrations, auroraIds].some((q) => q.isLoading) };
 }
 
 export interface Trade {

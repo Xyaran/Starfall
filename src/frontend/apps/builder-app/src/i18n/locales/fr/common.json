@@ -11,7 +11,8 @@
     "lore": "Savoir",
     "compendium": "Compendium",
     "homebrew": "$t(terms.homebrew)",
-    "content": "Contenu"
+    "content": "Contenu",
+    "encounterCalculatorTitle": "$t(terms.encounterCalculator) : la difficulté d’un combat"
   },
   "player": {
     "playingAs": "{{player}} joue : changer de joueur",
@@ -236,7 +237,10 @@
     "cancel": "Annuler",
     "confirmDelete": "Confirmer la suppression",
     "deleted": "Personnage supprimé",
-    "deleteFailed": "Impossible de supprimer le personnage"
+    "deleteFailed": "Impossible de supprimer le personnage",
+    "cardMore": "{{name}} : plus d’options",
+    "exportNamed": "Exporter {{name}}",
+    "deleteNamed": "Supprimer {{name}}"
   },
   "landing": {
     "eyebrow": "Le compagnon de votre table",
@@ -262,10 +266,6 @@
       "homebrew": {
         "title": "$t(terms.homebrew)",
         "description": "Créez des monstres, des objets magiques, des classes, des sous-classes et des sorts pour votre table."
-      },
-      "encounters": {
-        "title": "$t(terms.encounterCalculator)",
-        "description": "La difficulté d’un combat, le facteur de puissance d’un monstre et l’apport des objets magiques du groupe, directement dans les rencontres de votre campagne."
       }
     },
     "support": {
@@ -416,7 +416,14 @@
       "printing": "Impression du livre",
       "unspecifiedSource": "Source non précisée",
       "requirementsNotMet": " — conditions non remplies",
-      "printings": "Un seul sort, {{count}} impressions. Changer cet aperçu ne change pas un sort appris."
+      "printings": "Un seul sort, {{count}} impressions. Changer cet aperçu ne change pas un sort appris.",
+      "fromBooksVersions": "Les choix et les conditions viennent des livres activés. Les réimpressions identiques vérifiées comptent pour une seule ; un sort en plusieurs versions (règles 2014 et 2024, homebrew) partage une carte avec un menu.",
+      "showAll": "Afficher tous les sorts ({{count}} pas encore disponibles)",
+      "askDm": "Demandez à votre $t(terms.dm) : Starfall ne peut pas vérifier la condition ({{what}}).",
+      "learnAnyway": "Apprendre quand même…",
+      "learnAsk": "Apprendre…",
+      "requirementsNotMetShort": " — conditions non remplies",
+      "askDmShort": " — demandez à votre $t(terms.dm)"
     },
     "start": {
       "pickFirst": "Choisissez d’abord une classe et un historique (les étapes précédentes) : ils déterminent votre équipement de départ.",
@@ -621,7 +628,11 @@
       "nowPrepared": "{{spell}} préparé",
       "unprepare": "Ne plus préparer",
       "prepare": "Préparer",
-      "alwaysShort": "Toujours préparé"
+      "alwaysShort": "Toujours préparé",
+      "staleSpells_one": "Un sort préparé ne convient plus (niveau plus bas ou livre désactivé). Retirez-le de vos sorts préparés pour libérer la place.",
+      "staleSpells_other": "{{count}} sorts préparés ne conviennent plus (niveau plus bas ou livre désactivé). Retirez-les de vos sorts préparés pour libérer la place.",
+      "alwaysNoLimit": "Toujours préparé · ne compte pas dans votre limite",
+      "cantripNoSlot": "Sort mineur · aucun emplacement requis"
     },
     "equipment": {
       "saveFailed": "Impossible d’enregistrer l’équipement",
@@ -694,7 +705,19 @@
       "whichWeapon": "De quelle arme s’agit-il ?",
       "coins": "$t(terms.coins)",
       "worth": "valeur {{gp}} po",
-      "giveCoins": "Donner des pièces…"
+      "giveCoins": "Donner des pièces…",
+      "abilityRules": "{{rules}} (les règles)",
+      "attacksWith": "Attaque avec",
+      "abilityFor": "Caractéristique pour {{name}}",
+      "either": "{{a}} ou {{b}}",
+      "onSheet": "Sur la feuille {{when}} :",
+      "whenAttuned": "quand l’objet est porté et lié",
+      "whenWorn": "quand l’objet est équipé ou porté",
+      "bonuses": "Bonus…",
+      "bonusesOf": "Bonus de {{name}}",
+      "bonusesHint": "Pour ce que son texte promet (« +1 à tous les jets de sauvegarde quand il est porté »), afin que la feuille en tienne compte.",
+      "cancel": "Annuler",
+      "save": "Enregistrer"
     },
     "page": {
       "locked": "Ce personnage appartient à un joueur qui a protégé ses personnages par un mot de passe. Choisissez ce joueur (et entrez le mot de passe) pour l’ouvrir.",
@@ -803,7 +826,11 @@
         "item": "objet",
         "weapon": "arme",
         "armor": "armure"
-      }
+      },
+      "needDm": "demandez à votre $t(terms.dm)",
+      "noteFailed": "Impossible de le noter",
+      "showAllClasses": "Afficher toutes les classes ({{count}} pas encore disponibles)",
+      "noClass": "Aucune classe n’est encore disponible : chacune demande des valeurs de caractéristiques que ce personnage n’a pas, et les classes qu’il a peuvent aussi en exiger."
     }
   },
   "coins": {
@@ -877,7 +904,10 @@
     "noMatch": "Aucun sort ne correspond à ces filtres. Essayez une autre recherche ou effacez les filtres.",
     "pages": "Pages : {{label}}",
     "previous": "Précédent",
-    "next": "Suivant"
+    "next": "Suivant",
+    "versions": "{{count}} versions",
+    "versionOf": "Version de {{name}}",
+    "rules": "règles {{rules}}"
   },
   "skills": {
     "acrobatics": "Acrobaties",
@@ -928,7 +958,8 @@
       "spellcasting": "Incantation",
       "inventory": "Inventaire",
       "features": "Aptitudes et traits",
-      "resources": "Ressources et repos"
+      "resources": "Ressources et repos",
+      "companions": "Compagnons"
     },
     "saving": "Enregistrement des changements…",
     "saveError": "Un changement n’a pas pu être enregistré. Vérifiez votre connexion et réessayez.",
@@ -995,7 +1026,8 @@
     },
     "maxUses": "Utilisations maximum de {{name}}",
     "favoriteRolls": "Jets favoris",
-    "useInBattle": "Utiliser les aptitudes et ressources en combat"
+    "useInBattle": "Utiliser les aptitudes et ressources en combat",
+    "withAdvantage": "avec avantage"
   },
   "pdfSheet": {
     "locked": "$t(battle.page.locked)",
@@ -1033,7 +1065,8 @@
     "saves": "Sauvegardes",
     "proficient": "maîtrisées",
     "fewer": "Moins",
-    "more": "Plus : Perception passive, DD des sorts, dés de vie, sauvegardes"
+    "more": "Plus : Perception passive, DD des sorts, dés de vie, sauvegardes",
+    "advantage": "$t(terms.advantage, lower)"
   },
   "status": {
     "title": "État",
@@ -1236,7 +1269,19 @@
       "castSlot": "{{name}} lancé avec un emplacement du {{level}} niveau",
       "cast": "{{name}} lancé",
       "onMeToo": "Il me concerne aussi",
-      "concentrationSave": "Concentration sur {{name}} : sauvegarde de Constitution DD {{dc}} (votre bonus {{bonus}})"
+      "concentrationSave": "Concentration sur {{name}} : sauvegarde de Constitution DD {{dc}} (votre bonus {{bonus}})",
+      "castPool_one": "{{name}} lancé avec {{count}} {{pool}}",
+      "castPool_other": "{{name}} lancé avec {{count}} {{pool}}",
+      "castFree": "{{name}} lancé sans emplacement de sort",
+      "killed": "Mort sur le coup : les dégâts restants à 0 point de vie atteignent au moins votre maximum de points de vie.",
+      "dropped": "Tombé à 0 point de vie : inconscient, jets de sauvegarde contre la mort dès votre prochain tour{{ends}}.",
+      "droppedEnds": " ; {{name}} prend fin",
+      "deathFailures_one": "Dégâts à 0 point de vie : {{count}} échec au jet de sauvegarde contre la mort.",
+      "deathFailures_other": "Dégâts à 0 point de vie : {{count}} échecs aux jets de sauvegarde contre la mort.",
+      "noSuchPool": "Aucune réserve {{pool}} sur la feuille",
+      "notEnough": "Il ne reste pas assez de {{name}}",
+      "noFreeCasts": "Plus de lancement gratuit de {{name}}",
+      "packWeapons": "Armes dans votre sac ({{count}}) : en dégainer une est votre interaction gratuite avec un objet"
     },
     "header": {
       "all": "Tous les personnages",
@@ -1357,7 +1402,11 @@
       "dash": "L’action Foncer ajoute à nouveau votre vitesse (+{{d}}).",
       "free": "Gratuit pendant votre tour",
       "object": "Une interaction avec un objet : dégainer ou rengainer une arme, ouvrir une porte, ramasser un objet.",
-      "speak": "Dire quelques mots, faire un geste."
+      "speak": "Dire quelques mots, faire un geste.",
+      "unarmed": "Frappes à mains nues",
+      "martialArts": "Arts martiaux : après l’action Attaquer, une frappe à mains nues en action bonus",
+      "flurry": ". Déluge de coups : {{count}} frappes à mains nues à la place, pour son coût (voir l’aptitude ci-dessous)",
+      "sameFigures": ". Même bonus au toucher et mêmes dégâts que votre frappe à mains nues, bonus des objets compris."
     },
     "whatItDoes": "{{name}} : ce que ça fait",
     "use": "Utiliser",
@@ -1376,7 +1425,9 @@
       "perAction_many": "{{count}} attaques : environ {{n}} dégâts par action Attaquer",
       "perAction_other": "{{count}} attaques : environ {{n}} dégâts par action Attaquer",
       "critChance": "critique {{p}}",
-      "masteryOf": "Botte : {{name}}."
+      "masteryOf": "Botte : {{name}}.",
+      "perFlurry_one": "{{count}} attaque : environ {{n}} dégâts par Déluge de coups",
+      "perFlurry_other": "{{count}} attaques : environ {{n}} dégâts par Déluge de coups"
     },
     "recharge": {
       "turn": "par tour",
@@ -1428,7 +1479,10 @@
       "upcast_one": "niveau supérieur +{{count}}",
       "upcast_many": "niveaux supérieurs +{{count}}",
       "upcast_other": "niveaux supérieurs +{{count}}",
-      "higherSlot": "Emplacement supérieur : {{note}}"
+      "higherSlot": "Emplacement supérieur : {{note}}",
+      "freeArcanum": "Arcane ({{left}}/{{uses}} restants)",
+      "freeCast": "Gratuit ({{left}}/{{uses}} restants)",
+      "poolOption": "{{cost}} {{pool}} ({{left}} restants)"
     },
     "marks": {
       "dexSave": "S’il a raté sa sauvegarde de Dextérité.",
@@ -1503,7 +1557,8 @@
       "overHint": "Retirez un autre sort préparé après le combat.",
       "unprepare": "Retirer",
       "override": "Décision du $t(terms.dm)…",
-      "prepare": "Préparer"
+      "prepare": "Préparer",
+      "preparation": "Préparation de {{name}}"
     },
     "items": {
       "none": "Aucun objet magique ni potion transporté. Ajoutez-les dans l’onglet Équipement de l’éditeur.",
@@ -1572,7 +1627,8 @@
       "amountFor": "Quantité pour {{name}}",
       "notes": "Notes (forme, ordres, états…)",
       "notesOn": "Notes sur {{name}}",
-      "statBlock": "Profil"
+      "statBlock": "Profil",
+      "fromBuild": "Issus de votre personnage (valeurs calculées pour vous) :"
     },
     "resources": {
       "add": "Ajouter une ressource",
@@ -1906,7 +1962,10 @@
       "hidden": "caché aux joueurs",
       "edit": "Modifier {{name}}",
       "showLess": "Afficher moins",
-      "readMore": "Lire la suite"
+      "readMore": "Lire la suite",
+      "duplicated": "{{title}} ajoutée, cachée aux joueurs",
+      "duplicate": "Dupliquer {{name}}",
+      "duplicateHint": "Dupliquer : une copie à rejouer, cachée, avec le combat réinitialisé"
     },
     "tabs": {
       "party": "Groupe",
@@ -1966,7 +2025,8 @@
       "date": "Date",
       "what": "Quoi",
       "fundAfter": "Caisse après",
-      "approxGp": "≈ po"
+      "approxGp": "≈ po",
+      "editColumn": "Modifier"
     },
     "maps": {
       "add": "Ajouter une carte",
@@ -2109,7 +2169,56 @@
       "applied_other": "Dégâts appliqués à {{count}} créatures",
       "apply": "Appliquer les dégâts",
       "noStatsFor": "Aucun profil trouvé pour {{names}}.",
-      "putFailed": "Impossible de les mettre dans le combat"
+      "putFailed": "Impossible de les mettre dans le combat",
+      "offLog": "{{condition}} retiré de {{name}}",
+      "hpNotYet": "Les PV s’affichent dès que le joueur ouvre sa vue de combat ou sa feuille de jeu",
+      "type": "Type",
+      "damageType": "Type de dégâts",
+      "anyType": "tous",
+      "cantUndo": "Impossible d’annuler : {{names}} a changé depuis.",
+      "cantUndoParty": "Impossible d’annuler pour l’un d’eux : son état a changé depuis (son simulateur ou une autre modification).",
+      "offLog2": "{{condition}} retiré de {{name}}",
+      "saveEnds": "Un jet de sauvegarde à la fin de son tour y met fin.",
+      "itSaved": "Sauvegarde réussie",
+      "turnLog": "Round {{round}} : tour de {{name}}",
+      "onLog": "{{condition}} sur {{name}}",
+      "duplicateHint": "Une copie à rejouer : cachée aux joueurs, avec le combat tel qu’il a été préparé",
+      "duplicated": "{{title}} : cachée aux joueurs jusqu’à ce que vous la révéliez",
+      "duplicate": "Dupliquer",
+      "areaLog": "Dégâts à plusieurs : {{list}}",
+      "takesLog": "{{name}} subit {{amount}}",
+      "takesCritLog": "{{name}} subit {{amount}} (critique)",
+      "healsLog": "{{name}} récupère {{amount}}",
+      "tempLog": "{{name}} reçoit {{amount}} PV temporaires",
+      "saveNow": "Sauvegarde à la fin de ce tour :",
+      "saved_it": "{{condition}} : réussie",
+      "hpShort": "PV",
+      "tempShort": "PV temporaires",
+      "history": "Historique ({{count}})",
+      "by": "par {{name}}",
+      "undo": "Annuler",
+      "undoRest": "Annuler le reste",
+      "drops": "{{name}} tombe : la concentration prend fin.",
+      "concentrationRoll": "Concentration de {{name}} : sauvegarde de Constitution DD {{dc}}, jet {{roll}}",
+      "keptSuffix": "{{message}} : maintenue",
+      "lostSuffix": "{{message}} : perdue",
+      "alreadyApplied": "Déjà appliqué.",
+      "doneFor": "{{name}} : fait",
+      "doneForMany_one": "Fait pour {{count}} personnage",
+      "doneForMany_other": "Fait pour {{count}} personnages",
+      "damageOrHealing": "Dégâts ou soins pour {{name}}",
+      "damageTypeFor": "Type de dégâts pour {{name}}",
+      "typeChoose": "type…",
+      "howApplies": "Comment les dégâts ({{type}}) s’appliquent à {{name}}",
+      "howAppliesAll": "Comment les dégâts s’appliquent à {{name}}",
+      "fromSheet2": "D’après sa feuille",
+      "critHint": "À 0 point de vie, un coup critique compte pour deux échecs contre la mort",
+      "crit": "crit.",
+      "afterImmunity": "{{final}} après immunité",
+      "afterResistance": "{{final}} après résistance",
+      "afterVulnerability": "{{final}} après vulnérabilité",
+      "temp2": "Temp.",
+      "saveOf": "Sauvegarde de {{name}}"
     },
     "monster": {
       "noActions": "Aucune action à lancer : cette créature n’a pas de profil dans le Compendium ou la page Homebrew.",
@@ -2225,6 +2334,18 @@
       "counted_many": "{{count}} personnages : {{list}}",
       "counted_other": "{{count}} personnages : {{list}}",
       "each": " chacune, {{total}} PX"
+    },
+    "headings": {
+      "party": "Groupe",
+      "sessions": "Séances",
+      "npcs": "PNJ",
+      "encounters": "Rencontres",
+      "codex": "Codex",
+      "quests": "Quêtes",
+      "maps": "Cartes",
+      "items": "$t(terms.magicItems)",
+      "ledger": "Or",
+      "notes": "Notes"
     }
   },
   "rarities": {
@@ -2455,7 +2576,14 @@
       "chargesField": "Charges (facultatif)",
       "weight": "Poids en {{unit}} (facultatif)",
       "whatItDoes": "Ce qu’il fait",
-      "whatItDoesHint": "Texte simple. Laissez une ligne vide entre les paragraphes."
+      "whatItDoesHint": "Texte simple. Laissez une ligne vide entre les paragraphes.",
+      "magicBonus": "Bonus magique (+N à l’attaque et aux dégâts, ou à la CA)",
+      "bonusWeapon": "Ajouté aux jets d’attaque et de dégâts avec cet objet",
+      "bonusArmor": "Ajouté à la CA tant qu’il est porté ou tenu",
+      "needsWeapon": "Indiquez l’arme dont il est fait",
+      "needsArmor": "Indiquez l’armure dont il est fait",
+      "noBonus": "Aucun",
+      "damageLine": "dégâts {{damage}}"
     },
     "monsters": {
       "intro": "Les monstres créés ici peuvent être ajoutés aux rencontres d’une campagne (quand elle utilise le homebrew), avec leurs PV, CA et initiative remplis.",
@@ -2539,7 +2667,8 @@
         "caster": {
           "full": "lanceur complet ({{ability}})",
           "half": "demi-lanceur ({{ability}})",
-          "pact": "magie de pacte ({{ability}})"
+          "pact": "magie de pacte ({{ability}})",
+          "third": "tiers de lanceur ({{ability}})"
         },
         "subclassAt": "sous-classe au niveau {{level}}",
         "warn": "Les personnages qui y ont des niveaux les perdent, et ses sous-classes perdent leur classe.",
@@ -2566,7 +2695,9 @@
         "cantripsHint": "Un de plus aux niveaux 4 et 10.",
         "alsoLists": "Lance aussi des sorts de ces listes",
         "ownListHint": "Sa propre liste ({{list}}) commence vide : cochez la liste d’un livre, ou ajoutez-y des sorts homebrew dans l’onglet Sorts.",
-        "className": "le nom de la classe"
+        "className": "le nom de la classe",
+        "cantripsThird": "Sorts mineurs au niveau 3",
+        "cantripsThirdHint": "Un de plus au niveau 10."
       },
       "comp": {
         "verbal": "Verbale",
@@ -2579,7 +2710,8 @@
         "none": "Pas d’incantation",
         "full": "Lanceur complet : prépare ses sorts, comme le Clerc 2024",
         "half": "Demi-lanceur : apprend ses sorts, comme le Paladin 2024",
-        "pact": "Magie de pacte : comme l’Occultiste 2024"
+        "pact": "Magie de pacte : comme l’Occultiste 2024, avec l’Arcane mystique dès le niveau 11",
+        "third": "Tiers de lanceur : apprend des sorts dès le niveau 3, comme le Chevalier occulte 2024"
       },
       "rolls": {
         "fromText": "Non précisé : lu dans le texte",
@@ -2637,6 +2769,166 @@
     "search": "Rechercher…",
     "nothingMatches": "Rien ne correspond : changez les filtres ou la recherche.",
     "noOptions": "Aucune option",
-    "details": "Détails : {{name}}"
+    "details": "Détails : {{name}}",
+    "showVersions": "Afficher les {{count}} versions de {{name}}",
+    "hideVersions": "Masquer les {{count}} versions de {{name}}",
+    "showAll": "Afficher toutes les options ({{count}} pas encore disponibles)",
+    "takeAnyway": "Le prendre quand même (le $t(terms.dm) est d’accord)…",
+    "takeAgreed": "Le prendre (le $t(terms.dm) est d’accord)…",
+    "clearFilters": "Effacer les filtres"
+  },
+  "damageTypes": {
+    "Acid": "Acide",
+    "Bludgeoning": "Contondant",
+    "Cold": "Froid",
+    "Fire": "Feu",
+    "Force": "Force",
+    "Lightning": "Foudre",
+    "Necrotic": "Nécrotique",
+    "Piercing": "Perforant",
+    "Poison": "Poison",
+    "Psychic": "Psychique",
+    "Radiant": "Radiant",
+    "Slashing": "Tranchant",
+    "Thunder": "Tonnerre"
+  },
+  "companion": {
+    "ac": "$t(terms.ac)",
+    "hp": "$t(terms.hitPoints)",
+    "speed": "$t(terms.speed)",
+    "proficiency": "$t(terms.proficiencyBonus)",
+    "resistances": "Résistances",
+    "immunities": "Immunités",
+    "conditionImmunities": "Immunités aux états",
+    "senses": "Sens",
+    "languages": "$t(terms.languages)",
+    "traits": "Traits",
+    "actions": "Actions"
+  },
+  "concentration": {
+    "prompt": "$t(terms.concentration) sur {{name}} : sauvegarde de Constitution DD {{dc}}",
+    "pending": " ({{count}} à faire)",
+    "yourSave": "votre sauvegarde {{bonus}}",
+    "kept": "maintenue",
+    "lost": "perdue",
+    "keptIt": "Maintenue",
+    "lostIt": "Perdue",
+    "how": "Comment lancer la sauvegarde de concentration",
+    "from": "Avantage grâce à {{from}}",
+    "normal": "un d20",
+    "advantage": "$t(terms.advantage, lower)",
+    "disadvantage": "désavantage",
+    "roll": "Lancer"
+  },
+  "bonuses": {
+    "title": "Bonus",
+    "introAttuned": "Ce que l’objet ajoute à la feuille quand il est porté et lié, comme un objet des livres. Les tests de caractéristique sans compétence (un simple test de Force) ne sont pas sur la feuille : « tous les tests de caractéristique » couvre toutes les compétences et l’initiative.",
+    "introWorn": "Ce que l’objet ajoute à la feuille quand il est équipé ou porté, comme un objet des livres. Les tests de caractéristique sans compétence (un simple test de Force) ne sont pas sur la feuille : « tous les tests de caractéristique » couvre toutes les compétences et l’initiative.",
+    "valueOf": "Valeur de {{bonus}}",
+    "remove": "Retirer {{bonus}}",
+    "to": "Bonus à",
+    "addTo": "Ajouter un bonus à…",
+    "shortcuts": "Raccourcis",
+    "bonus": "Bonus",
+    "add": "Ajouter",
+    "stats": {
+      "ac_misc": "$t(terms.armorClass)",
+      "initiative": "$t(terms.initiative)",
+      "speed_misc": "pi de vitesse de marche",
+      "hp": "maximum de points de vie",
+      "spellcasting_attack": "jets d’attaque de sort",
+      "spellcasting_dc": "DD de sauvegarde des sorts",
+      "unarmed_attack": "jets d’attaque à mains nues",
+      "unarmed_damage": "dégâts à mains nues",
+      "save": "jets de sauvegarde de {{ability}}",
+      "skill": "{{skill}} ({{ability}})",
+      "walking": "{{name}} (pieds)"
+    },
+    "toAll": "{{value}} à {{what}}",
+    "groups": {
+      "general": "Général",
+      "saves": "$t(terms.savingThrows)",
+      "skills": "$t(terms.skills)",
+      "spellcasting": "Incantation",
+      "unarmed": "Frappes à mains nues"
+    },
+    "presets": {
+      "saves": "Tous les jets de sauvegarde",
+      "checks": "Tous les tests de caractéristique"
+    },
+    "optional": "Bonus (facultatif)",
+    "giveHint": "Ils accompagnent l’objet quand vous le donnez : la feuille les compte quand il est porté, ou lié s’il nécessite un lien. Les objets déjà donnés gardent les leurs ; le joueur les règle dans le menu de l’objet, Bonus…."
+  },
+  "exception": {
+    "held": "Votre $t(terms.dm) a-t-il autorisé {{name}} ?",
+    "allow": "Votre $t(terms.dm) autorise-t-il {{name}} ?",
+    "anyway": "Prendre {{name}} quand même ?",
+    "noteHeld": "Ne dites oui que si votre $t(terms.dm) est d’accord : le personnage garde une note de l’exception, visible par tous.",
+    "noteTake": "Ne le prenez que si votre $t(terms.dm) est d’accord : le personnage garde une note de l’exception, visible par tous.",
+    "cancel": "Annuler",
+    "agreed": "Oui, le $t(terms.dm) est d’accord",
+    "take": "Le prendre (le $t(terms.dm) est d’accord)",
+    "noted": " Noté le {{date}}.",
+    "mine": "Mon $t(terms.dm) est d’accord…"
+  },
+  "errorPage": {
+    "reloading": "Rechargement de la page…",
+    "missingTitle": "Il n’y a pas de page ici",
+    "missingText": "L’adresse contient peut-être une erreur, ou la page n’existe plus.",
+    "unloadedTitle": "Impossible de charger cette page",
+    "unloadedText": "Vérifiez votre connexion, puis réessayez. Ce que vous avez enregistré est en sécurité.",
+    "brokenTitle": "Un problème est survenu sur cette page",
+    "brokenText": "Ce que vous avez enregistré est en sécurité. Recharger la page suffit en général.",
+    "retry": "Réessayer",
+    "home": "Accueil",
+    "details": "Détails pour un rapport"
+  },
+  "duration": {
+    "howLong": "Durée d’un état sur {{name}}",
+    "untilTaken": "jusqu’à ce qu’on le retire",
+    "rounds": "un nombre de rounds",
+    "start": "jusqu’au début du prochain tour",
+    "end": "jusqu’à la fin du prochain tour",
+    "roundsOf": "Nombre de rounds d’un état sur {{name}}",
+    "whose": "Quels tours comptent pour un état sur {{name}}",
+    "own": "ses propres tours",
+    "save": "une sauvegarde y met fin",
+    "saveHint": "Vous rappelle la sauvegarde à la fin de chacun de ses tours",
+    "while": "tant que {{name}} se concentre",
+    "minute": "1 minute vaut 10 rounds",
+    "turnsOf": "tours de {{name}}",
+    "saveNote": " (une sauvegarde à la fin de ses tours y met fin)",
+    "whileLong": "tant que {{name}} se concentre{{save}}",
+    "untilSave": "jusqu’à une sauvegarde à la fin de ses tours",
+    "nextStart": "jusqu’au début du prochain tour {{who}}{{save}}",
+    "nextEnd": "jusqu’à la fin du prochain tour {{who}}{{save}}",
+    "countStart": "{{count}} rounds (au début du tour {{who}}){{save}}",
+    "countEnd": "{{count}} rounds (à la fin du tour {{who}}){{save}}",
+    "whoNamed": "de {{name}}",
+    "whoIts": "de la créature"
+  },
+  "defenseModes": {
+    "full": "Complets",
+    "half": "Moitié (résistance)",
+    "double": "Double (vulnérabilité)",
+    "none": "Aucun (immunité)"
+  },
+  "partyEffects": {
+    "died": "{{name}} meurt sur le coup.",
+    "dropped": "{{name}} tombe à 0 point de vie : inconscient, jets de sauvegarde contre la mort{{ends}}.",
+    "ends": " ; {{name}} prend fin",
+    "failures_one": "{{name}} subit des dégâts à 0 point de vie : {{count}} échec contre la mort.",
+    "failures_other": "{{name}} subit des dégâts à 0 point de vie : {{count}} échecs contre la mort.",
+    "concentrating": "{{name}} se concentre : sauvegarde de Constitution DD {{dc}}."
+  },
+  "options": {
+    "askDm": "Demandez à votre $t(terms.dm) : {{what}}",
+    "needs": "Requiert {{what}}",
+    "notYet": "quelque chose que vous n’avez pas encore",
+    "whyAsk": "{{name}} a une condition que Starfall ne peut pas vérifier : {{what}}.",
+    "whyNeeds": "{{name}} requiert {{what}}.",
+    "notYetLong": "quelque chose que ce personnage n’a pas encore",
+    "rules": "Règles",
+    "book": "Livre"
   }
 }

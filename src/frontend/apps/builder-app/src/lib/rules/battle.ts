@@ -7,6 +7,7 @@
  */
 import { calculated, fixed, fromContent, slugOf, userSupplied, type TraceRecorder } from "./trace";
 import type { FavoriteRoll } from "./favorite-rolls";
+import { randomToken } from "@/lib/id";
 
 // ---- dice
 
@@ -96,6 +97,21 @@ export function rollDice(roll: Roll, random: () => number = Math.random): number
 // ---- hitting
 
 export type Advantage = "advantage" | "normal" | "disadvantage";
+
+/** A saving throw rolled here: a d20, or two with the better or the worse kept, plus the bonus. */
+export function rollSave(bonus: number, advantage: Advantage = "normal", random: () => number = Math.random): { dice: number[]; d20: number; total: number } {
+  const dice = Array.from({ length: advantage === "normal" ? 1 : 2 }, () => 1 + Math.floor(random() * 20));
+  const d20 = advantage === "disadvantage" ? Math.min(...dice) : Math.max(...dice);
+  return { dice, d20, total: d20 + bonus };
+}
+
+/**
+ * What gives a character advantage on the Constitution saves that keep concentration, by its name (the same in the
+ * 2014 and 2024 books): the War Caster feat, the Eldritch Mind invocation. Null when neither is on the sheet.
+ */
+export function concentrationAdvantage(features: readonly { title: string }[]): string | null {
+  return features.map((f) => f.title.trim()).find((t) => /^(war caster|eldritch mind)$/i.test(t)) ?? null;
+}
 
 /**
  * The chance that an attack with this bonus hits an Armor Class: a 20 always hits (and is a critical hit), a 1
@@ -502,18 +518,39 @@ export function findPool<T extends { title: string; usage?: string | null; parse
  * A pool's size from the text that grants it, for pools the sheet gives no usage line: "You have 4 Sorcery Points",
  * "you have four superiority dice". Recharges on a long rest unless the text says a short one.
  */
-export function poolFromText(texts: string[], pool: string): { max: number; recharge: Recharge } | null {
+export function poolFromText(texts: readonly (string | { text: string; regain?: "short" | "long" })[], pool: string): { max: number; recharge: Recharge } | null {
   const WORDS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
   const stem = pool.toLowerCase().replace(/s$/, "").replace(/ die$/, " di(?:e|ce)").replace(/ point$/, " points?");
   const re = new RegExp(`\\b(?:you have|you gain|has) (\\d+|${Object.keys(WORDS).join("|")}) ${stem}\\b`, "i");
-  for (const text of texts) {
+  for (const source of texts) {
+    const text = typeof source === "string" ? source : source.text;
     const m = text.match(re);
     if (!m) continue;
     const max = WORDS[m[1].toLowerCase()] ?? Number(m[1]);
-    const recharge: Recharge = /short or long rest|short rest/i.test(text) && !/when you finish a long rest/i.test(text) ? "short" : "long";
+    // the feature's full description, when it says, decides (the sheet's short text of Monk's Focus or Combat
+    // Superiority names no rest); else the text itself
+    const regain = typeof source === "string" ? undefined : source.regain;
+    const recharge: Recharge = regain ?? (/short or long rest|short rest/i.test(text) && !/when you finish a long rest/i.test(text) ? "short" : "long");
     return max > 0 ? { max, recharge } : null;
   }
   return null;
+}
+
+/**
+ * The rest that brings back all of a feature's spent points or dice, from its full description: "it is unavailable
+ * until you finish a Short or Long Rest, at the end of which you regain all your expended points" (Monk's Focus, Ki),
+ * "You regain all of your expended superiority dice when you finish a short or long rest", "You regain all spent
+ * sorcery points when you finish a long rest". Undefined when no sentence says.
+ */
+export function restOfRegain(text: string): "short" | "long" | undefined {
+  for (const whole of text.split(/(?<=[.!?])\s+/)) {
+    // "you regain one … on a Short Rest, and … all … on a Long Rest": only the clause about regaining all counts
+    const sentence = /\bregain one\b/i.test(whole) ? (whole.match(/\bregain all\b[^.]*/i)?.[0] ?? "") : whole;
+    if (!/\b(?:regain|recover|draw)\b[^.]*\b(?:all|expended|spent)\b|\bunavailable until\b/i.test(sentence)) continue;
+    if (/short (?:or long )?rest/i.test(sentence)) return "short";
+    if (/long rest/i.test(sentence)) return "long";
+  }
+  return undefined;
 }
 
 /** Whether a feature's text gives one use back on a short rest (and all on a long one). */
@@ -650,7 +687,7 @@ function customEffect(key: string, resources: CustomResource[] | null | undefine
 }
 
 /** A new resource's id: stable for its life, so renaming it keeps what was spent. */
-export const newResourceId = () => `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+export const newResourceId = () => `r${Date.now().toString(36)}${randomToken(5)}`;
 
 /** A resource added or changed: its id stays, so what was spent stays. */
 export function saveResource(state: CombatState, r: CustomResource): CombatState {
@@ -707,6 +744,12 @@ export interface CombatState {
   favoriteRolls?: FavoriteRoll[] | null;
   /** how many times a party member changed this state (a potion they gave): kept by the server, sent back as loaded */
   received?: number;
+  /** how many times the state was written, by anyone: kept by the server, sent back as loaded (lib/api/combat-save.ts) */
+  revision?: number;
+  /** request ids of the latest changes from outside (kept by the server) */
+  applied?: string[] | null;
+  /** concentration saves still to make, oldest first: each hit while concentrating asks for one (see takeDamageWithOutcome) */
+  pendingSaves?: PendingSave[] | null;
 }
 
 export const EMPTY_COMBAT: CombatState = {
@@ -735,18 +778,140 @@ export function currentHitPoints(max: number, state: CombatState): number {
   return Math.max(0, max - state.damage);
 }
 
-/** Damage takes temporary hit points first; at 0 hit points the death saves start over. */
-export function takeDamage(state: CombatState, amount: number, max: number): CombatState {
-  if (amount <= 0) return state;
-  const fromTemp = Math.min(state.temporaryHitPoints, amount);
-  const rest = amount - fromTemp;
-  return { ...state, temporaryHitPoints: state.temporaryHitPoints - fromTemp, damage: Math.min(max, state.damage + rest) };
+/** A concentration save a hit asked for, still to be made (the DM's damage, or the player's own). */
+export interface PendingSave {
+  dc: number;
+  /** the spell concentrated on when the hit came */
+  spell: string;
 }
 
-/** Healing up to the maximum; any healing at 0 hit points ends the death saves. */
-export function heal(state: CombatState, amount: number): CombatState {
+/** What a hit did, beyond the numbers: for the DM's and the player's messages. */
+export interface DamageOutcome {
+  /** temporary hit points it took */
+  absorbed: number;
+  /** it brought the character to 0 hit points (unconscious, dying) */
+  dropped: boolean;
+  /** death save failures it added (damage at 0 hit points: 1, a critical hit 2) */
+  failures: number;
+  /** killed outright: damage left over at 0 hit points of at least the hit point maximum */
+  died: boolean;
+  /** the spell concentrated on that it ended (by dropping to 0) */
+  concentrationEnded: string | null;
+  /** the Constitution save to keep concentrating, when the character still concentrates: DC 10 or half the damage (at most 30) */
+  concentrationDc: number | null;
+}
+
+/** The concentration save a hit asks for: DC 10 or half the damage, whichever is higher, at most 30. */
+export function concentrationDc(damage: number): number {
+  return Math.min(30, Math.max(10, Math.floor(damage / 2)));
+}
+
+/** Effects that end with the spell concentrated on ("Bless", "Aid@3" for Aid). */
+function withoutConcentrationEffects(effects: string[], concentration: string | null): string[] {
+  if (!concentration) return effects;
+  return effects.filter((k) => k.split("@")[0].toLowerCase() !== concentration.toLowerCase());
+}
+
+/** Concentration ends: the spell, what it does, and the saves still asked for it. */
+export function endConcentration(state: CombatState): CombatState {
+  if (!state.concentration) return state.pendingSaves?.length ? { ...state, pendingSaves: [] } : state;
+  return { ...state, concentration: null, effects: withoutConcentrationEffects(state.effects ?? [], state.concentration), pendingSaves: [] };
+}
+
+/** The conditions that leave a creature incapacitated (Player's Handbook): they end concentration. */
+export const INCAPACITATING = ["Incapacitated", "Paralyzed", "Petrified", "Stunned", "Unconscious"];
+
+/**
+ * A condition put on or taken off; an incapacitating one ends concentration (the server's CharacterCombat.WithCondition
+ * does the same for the DM's conditions; the cases in fixtures/damage-cases.json are checked on both sides).
+ */
+export function withCondition(state: CombatState, name: string, on: boolean): CombatState {
+  const has = state.conditions.includes(name);
+  if (on === has) return state;
+  const next = { ...state, conditions: on ? [...state.conditions, name] : state.conditions.filter((c) => c !== name) };
+  return on && INCAPACITATING.includes(name) ? endConcentration(next) : next;
+}
+
+/** The concentration saves still to make for the spell concentrated on now (older ones lapsed with their spell). */
+export function pendingConcentrationSaves(state: CombatState): PendingSave[] {
+  return (state.pendingSaves ?? []).filter((p) => !!state.concentration && p.spell.toLowerCase() === state.concentration.toLowerCase());
+}
+
+/** The oldest concentration save made: kept, it goes; failed, concentration ends. */
+export function resolveConcentrationSave(state: CombatState, kept: boolean): CombatState {
+  if (!kept) return endConcentration(state);
+  const pending = state.pendingSaves ?? [];
+  const at = pending.findIndex((p) => !!state.concentration && p.spell.toLowerCase() === state.concentration.toLowerCase());
+  return at < 0 ? state : { ...state, pendingSaves: pending.filter((_, i) => i !== at) };
+}
+
+/**
+ * Damage (Player's Handbook, both editions): temporary hit points take it first. Dropping to 0 hit points makes the
+ * character unconscious, starts the death saves afresh and ends concentration; damage left over of at least the hit
+ * point maximum kills outright. Damage at 0 hit points is a failed death save (two for a critical hit), or death when
+ * it is at least the maximum. The server applies the same rule to the DM's damage (CharacterCombat.Damaged; the cases
+ * in fixtures/damage-cases.json are checked on both sides).
+ */
+export function takeDamageWithOutcome(state: CombatState, amount: number, max: number, critical = false): { state: CombatState; outcome: DamageOutcome } {
+  const none: DamageOutcome = { absorbed: 0, dropped: false, failures: 0, died: false, concentrationEnded: null, concentrationDc: null };
+  if (amount <= 0) return { state, outcome: none };
+  const absorbed = Math.min(state.temporaryHitPoints, amount);
+  const rest = amount - absorbed;
+  const hp = Math.max(0, max - state.damage);
+  let next: CombatState = { ...state, temporaryHitPoints: state.temporaryHitPoints - absorbed };
+  const outcome: DamageOutcome = { ...none, absorbed };
+  if (rest > 0 && hp === 0) {
+    // already down: a failed death save, or two for a critical hit; death when the damage is at least the maximum
+    const died = rest >= max;
+    const failures = died ? 3 : Math.min(3, state.deathSaveFailures + (critical ? 2 : 1));
+    outcome.failures = failures - state.deathSaveFailures;
+    outcome.died = failures >= 3;
+    next = { ...next, deathSaveFailures: failures };
+  } else if (rest > 0) {
+    const damage = Math.min(max, state.damage + rest);
+    next = { ...next, damage };
+    if (damage >= max) {
+      outcome.dropped = true;
+      outcome.died = rest - hp >= max;
+      outcome.concentrationEnded = state.concentration;
+      next = {
+        ...next,
+        deathSaveSuccesses: 0,
+        deathSaveFailures: outcome.died ? 3 : 0,
+        concentration: null,
+        effects: withoutConcentrationEffects(state.effects ?? [], state.concentration),
+        conditions: state.conditions.includes("Unconscious") ? state.conditions : [...state.conditions, "Unconscious"],
+        pendingSaves: [],
+      };
+    }
+  }
+  if (next.concentration) {
+    // the save is asked for; the player makes it (their Battle view or play sheet shows it)
+    outcome.concentrationDc = concentrationDc(amount);
+    next = { ...next, pendingSaves: [...(next.pendingSaves ?? []), { dc: outcome.concentrationDc, spell: next.concentration }] };
+  }
+  return { state: next, outcome };
+}
+
+/** Damage (see takeDamageWithOutcome), the state alone. */
+export function takeDamage(state: CombatState, amount: number, max: number, critical = false): CombatState {
+  return takeDamageWithOutcome(state, amount, max, critical).state;
+}
+
+/**
+ * Healing up to the maximum; any healing ends the death saves, and healing at 0 hit points wakes the character
+ * (Unconscious goes). `max` is needed only to tell whether the character was at 0.
+ */
+export function heal(state: CombatState, amount: number, max?: number): CombatState {
   if (amount <= 0) return state;
-  return { ...state, damage: Math.max(0, state.damage - amount), deathSaveSuccesses: 0, deathSaveFailures: 0 };
+  const down = max !== undefined && state.damage >= max;
+  return {
+    ...state,
+    damage: Math.max(0, state.damage - amount),
+    deathSaveSuccesses: 0,
+    deathSaveFailures: 0,
+    conditions: down ? state.conditions.filter((k) => k !== "Unconscious") : state.conditions,
+  };
 }
 
 /** Temporary hit points do not add up: the new amount replaces the old if it is higher. */

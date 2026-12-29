@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
@@ -83,9 +84,12 @@ function renderSessions(dm: boolean, entries: CampaignEntry[]) {
     dm,
   };
   return renderToStaticMarkup(
-    <MemoryRouter>
-      <CampaignPage />
-    </MemoryRouter>,
+    // the language pack's names are a query (i18n/content-names)
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <CampaignPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 

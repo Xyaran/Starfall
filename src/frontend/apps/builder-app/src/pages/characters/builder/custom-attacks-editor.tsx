@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useSaveInventory } from "@/lib/api/inventory";
 import type { CustomAttack, Inventory } from "@/lib/rules/items";
 import { moveCustomAttack, orderedCustomAttacks, removeCustomAttack, saveCustomAttack } from "@/lib/rules/custom-attacks";
+import { newId } from "@/lib/id";
 
 export function CustomAttacksEditor({ characterId, inventory }: { characterId: string; inventory: Inventory }) {
   const { t } = useTranslation();
@@ -25,7 +26,7 @@ export function CustomAttacksEditor({ characterId, inventory }: { characterId: s
     <section className="space-y-3 rounded-lg border p-3" aria-label={t("builder.attacks.label")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-heading">{t("builder.attacks.title")}</h3>
-        <Button size="sm" disabled={save.isPending || attacks.length >= 100} onClick={() => { setCreating(true); setError(""); setDraft({ id: crypto.randomUUID(), name: "" }); }}><PlusIcon /> {t("builder.attacks.add")}</Button>
+        <Button size="sm" disabled={save.isPending || attacks.length >= 100} onClick={() => { setCreating(true); setError(""); setDraft({ id: newId(), name: "" }); }}><PlusIcon /> {t("builder.attacks.add")}</Button>
       </div>
       <p className="text-xs text-muted-foreground">{t("builder.attacks.intro")}</p>
       {attacks.length === 0 && <p className="text-sm text-muted-foreground">{t("builder.attacks.none")}</p>}

@@ -83,7 +83,8 @@ public sealed partial class Program
         });
 
         // other origins only in development (the Vite dev server): the web app and the API share one origin behind
-        // nginx, and outside development another site must not use a player's sign-in cookie (Cloudflare Access)
+        // nginx, and outside development another site must not use a player's sign-in cookie (a reverse proxy's
+        // sign-in, such as Cloudflare Access)
         builder.Services.AddCors(options =>
         {
             options.AddDefaultPolicy(policy =>
@@ -118,6 +119,7 @@ public sealed partial class Program
 
         // the Content page's job: brings Aurora Legacy and 5etools in from their GitHub links (self-hosting kit)
         builder.Services.AddSingleton<Starlights.Application.Content.ContentSync>();
+        builder.Services.AddSingleton<Starlights.Application.Content.ReleaseCheck>();
 
         var app = builder.Build();
 
@@ -150,6 +152,11 @@ public sealed partial class Program
                     .WithDefaultHttpClient(ScalarTarget.JavaScript, ScalarClient.Fetch);
             });
         }
+
+        // before the access checks below: CORS answers the browser's preflight (OPTIONS) itself, which would otherwise
+        // count as an admin write under /api/elements, and adds its headers to their 401/403 answers (development only:
+        // outside it the policy allows no other origin)
+        app.UseCors();
 
         // content administration (initialize, the Aurora import, creating/editing/deleting elements) needs the
         // admin key; players only ever read elements. There are no accounts, so without this any player could
@@ -198,7 +205,6 @@ public sealed partial class Program
 
         // configure the platform and its modules
         app.UseStarlightsPlatform();
-        app.UseCors();
 
         // only when this process serves HTTPS itself (the "https" launch profile): behind the reverse proxy
         // (deploy/: plain HTTP on 8080) there is no HTTPS port to redirect to, and the middleware only logged

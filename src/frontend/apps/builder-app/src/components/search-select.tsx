@@ -1,9 +1,12 @@
 import { CheckIcon, ChevronsUpDownIcon, InfoIcon, SearchIcon, SlidersHorizontalIcon, XIcon } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
-import { facetValues, filterOptions, toggleFacet, type Facet, type FacetSelection } from "@/lib/rules/option-filters";
+import { RulesTag, VersionToggle } from "@/components/version-toggle";
+import { facetValues, pickerOptions, toggleFacet, unavailableCount, type Facet, type FacetSelection } from "@/lib/rules/option-filters";
+import { preferredBooks, rememberBook } from "@/lib/preferred-books";
+import { groupVersions, hasVersions, toggleRow, versionLines, type VersionRules } from "@/lib/rules/version-groups";
 import { cn } from "@/lib/utils";
 
 export type SearchSelectOption = {
@@ -11,6 +14,8 @@ export type SearchSelectOption = {
   name: string;
   hint?: string | null;
   disabled?: boolean;
+  /** The book it is from: options of one name from several books share a row (their versions). */
+  source?: string | null;
   /** Its values per filter group (see the list's facets): level, school… */
   facets?: Record<string, string[]>;
   /** What it is, in a few words, for the details strip ("3rd-level evocation"). */
@@ -19,6 +24,8 @@ export type SearchSelectOption = {
   details?: { label: string; value: string }[];
   /** What it needs, for the details strip ("Wizard Level 5"). */
   needs?: string | null;
+  /** What it asks for that Starfall cannot check: listed like the others, taken on the DM's word (onTakeAnyway). */
+  askDm?: string | null;
 };
 
 // long lists (all spells, all feats) render the first matches only; typing narrows them down
@@ -40,9 +47,11 @@ export function SearchSelect({
   className,
   onOpenChange,
   onSelect,
+  onTakeAnyway,
   onClear,
   onHighlight,
   facets,
+  rules,
 }: {
   value?: string | null;
   valueLabel?: string | null;
@@ -54,41 +63,66 @@ export function SearchSelect({
   className?: string;
   onOpenChange?: (open: boolean) => void;
   onSelect: (id: string) => void;
+  /**
+   * Taking an option on the DM's word (the caller confirms it and the server keeps a note of it): one the character does
+   * not meet the requirements of, offered under it when it is highlighted, or one only the DM can tell about.
+   */
+  onTakeAnyway?: (id: string) => void;
   onClear?: () => void;
   onHighlight?: (id: string | null) => void;
   /** Filter groups for its options (spells: level, school, casting, tags); chips show for the groups that tell them apart. */
   facets?: Facet[];
+  /** The character's rules: which version of a thing from several books its row shows (useVersionRules). */
+  rules?: VersionRules;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const [selection, setSelection] = useState<FacetSelection>({});
-  const [onlyAvailable, setOnlyAvailable] = useState(false);
+  // only the options the character can take now (or the DM can allow), unless the player asks to see all of them (what
+  // a later level brings, why one is out of reach); the unavailable ones stay disabled either way, the server refuses
+  // them too
+  const [showAll, setShowAll] = useState(false);
   const [showFilters, setShowFilters] = useState(true);
-  const listRef = useRef<HTMLUListElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  // a search box that drives a grid (ARIA's combobox with a grid): the rows hold buttons, which an option may not
+  const listId = useId();
+  const rowId = (row: number) => `${listId}-${row}`;
+  const label = (placeholder ?? t("select.choose")).replace(/…$/, "");
 
   const groups = useMemo(
     () => (facets ?? []).map((facet) => ({ facet, values: facetValues(options ?? [], facet) })).filter((g) => g.values.length > 0),
     [facets, options],
   );
-  // "only what I can take" when some options can't be taken yet (a feat or plan for a higher level)
-  const someDisabled = useMemo(() => (options ?? []).some((o) => o.disabled) && (options ?? []).some((o) => !o.disabled), [options]);
-  const hasFilters = groups.length > 0 || someDisabled;
-  const ticked = Object.values(selection).reduce((n, v) => n + v.length, 0) + (onlyAvailable ? 1 : 0);
+  const ticked = Object.values(selection).reduce((n, v) => n + v.length, 0);
+  const unavailable = useMemo(() => unavailableCount(options ?? [], value), [options, value]);
+  const hasFilters = groups.length > 0;
   const hasDetails = useMemo(() => (options ?? []).some((o) => o.details?.length || o.kind || o.needs), [options]);
 
-  const filtered = useMemo(() => filterOptions(options ?? [], query, selection, onlyAvailable), [options, query, selection, onlyAvailable]);
-  const shown = useMemo(() => filtered.slice(0, MAX_SHOWN), [filtered]);
+  const filtered = useMemo(() => pickerOptions(options ?? [], query, selection, showAll, value), [options, query, selection, showAll, value]);
+  // one row for each thing, whatever number of books have it; the open rows show every version
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  const [books, setBooks] = useState<readonly string[]>([]);
+  const lines = useMemo(
+    () => versionLines(groupVersions(filtered.map((o) => (o.id === value ? { ...o, picked: true } : o)), { rules, books }), opened),
+    [filtered, value, rules, books, opened],
+  );
+  const shownLines = useMemo(() => lines.slice(0, MAX_SHOWN), [lines]);
+  const shown = useMemo(() => shownLines.map((l) => l.option), [shownLines]);
 
-  // start on the current pick when the list opens or its options arrive
+  // start on the current pick when the list opens or its options arrive; when they arrive again (the character was worked
+  // out anew meanwhile) the highlight stays on the option the player was at
+  const highlighted = useRef<string | null>(null);
   useEffect(() => {
-    if (open) setActive(Math.max(0, shown.findIndex((o) => o.id === value)));
+    const at = (id?: string | null) => (id ? shown.findIndex((o) => o.id === id) : -1);
+    if (open) setActive(Math.max(0, at(highlighted.current) >= 0 ? at(highlighted.current) : at(value)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, options]);
 
   const activeId = open ? (shown[active]?.id ?? null) : null;
   useEffect(() => {
+    highlighted.current = activeId;
     onHighlight?.(activeId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeId]);
@@ -102,8 +136,10 @@ export function SearchSelect({
     if (!next) {
       setQuery("");
       setSelection({});
-      setOnlyAvailable(false);
+      setShowAll(false);
+      setOpened(new Set());
     } else {
+      setBooks(preferredBooks());
       // the chips start open on a wide screen and folded on a phone, where the list needs the room
       setShowFilters(typeof window === "undefined" || window.matchMedia("(min-width: 640px)").matches);
     }
@@ -119,8 +155,16 @@ export function SearchSelect({
 
   function pick(option: SearchSelectOption) {
     if (option.disabled && option.id !== value) return;
+    if (option.askDm && option.id !== value) return takeAnyway(option);
+    // a version chosen over others: its book comes first in the next lists
+    if (hasVersions(option, options ?? [])) rememberBook(option.source);
     changeOpen(false);
     if (option.id !== value) onSelect(option.id);
+  }
+
+  function takeAnyway(option: SearchSelectOption) {
+    changeOpen(false);
+    onTakeAnyway?.(option.id);
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
@@ -130,6 +174,10 @@ export function SearchSelect({
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setActive((a) => Math.max(a - 1, 0));
+    } else if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && shownLines[active]?.versions > 1 && e.currentTarget.value.length === 0) {
+      // (with a search typed the arrows move in the text)
+      e.preventDefault();
+      setOpened((was) => toggleRow(was, shownLines[active].option, e.key === "ArrowRight"));
     } else if (e.key === "Enter" && shown[active]) {
       e.preventDefault();
       pick(shown[active]);
@@ -163,6 +211,7 @@ export function SearchSelect({
       </PopoverTrigger>
       <PopoverContent
         align="start"
+        aria-label={label}
         collisionPadding={8}
         // never taller than the room on screen: the search and filters stay in view, the list scrolls
         className={cn(
@@ -175,6 +224,13 @@ export function SearchSelect({
           <SearchIcon className="size-4 shrink-0 text-muted-foreground" />
           <input
             autoFocus
+            role="combobox"
+            aria-label={`${label}: search`}
+            aria-autocomplete="list"
+            aria-haspopup="grid"
+            aria-expanded={shown.length > 0}
+            aria-controls={shown.length > 0 ? listId : undefined}
+            aria-activedescendant={current ? rowId(active) : undefined}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -198,6 +254,21 @@ export function SearchSelect({
             </button>
           )}
         </div>
+        {unavailable > 0 && (
+          // outside the folding filters, so a phone shows it too: the list hides what can't be taken yet
+          <label className="flex shrink-0 cursor-pointer items-center gap-1.5 border-b px-3 py-1.5 text-xs text-muted-foreground max-sm:min-h-9">
+            <input
+              type="checkbox"
+              checked={showAll}
+              onChange={(e) => {
+                setShowAll(e.target.checked);
+                setActive(0);
+              }}
+              className="size-4 accent-primary"
+            />
+            {t("select.showAll", { count: unavailable })}
+          </label>
+        )}
         {hasFilters && showFilters && (
           <div className="flex max-h-44 shrink-0 flex-col gap-1.5 overflow-y-auto border-b px-3 py-2 max-sm:max-h-28">
             {groups.map(({ facet, values }) => (
@@ -218,41 +289,25 @@ export function SearchSelect({
                         )}
                       >
                         {value}
+                        <span className="ms-1 text-[10px] opacity-70">{options?.filter((o) => o.facets?.[facet.key]?.includes(value)).length ?? 0}</span>
                       </button>
                     );
                   })}
                 </div>
               </div>
             ))}
-            {(someDisabled || ticked > 0) && (
+            {ticked > 0 && (
               <div className="flex flex-wrap items-center gap-1.5">
-                {someDisabled && (
-                  <button
-                    type="button"
-                    aria-pressed={onlyAvailable}
-                    onClick={() => {
-                      setOnlyAvailable((v) => !v);
-                      setActive(0);
-                    }}
-                    className={cn(
-                      "h-7 rounded-full border px-2.5 text-xs max-sm:min-h-9",
-                      onlyAvailable ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted",
-                    )}
-                  >
-                    Only what I can take now
-                  </button>
-                )}
                 {ticked > 0 && (
                   <button
                     type="button"
                     onClick={() => {
                       setSelection({});
-                      setOnlyAvailable(false);
                       setActive(0);
                     }}
                     className="h-7 px-1 text-xs text-muted-foreground underline-offset-2 hover:underline max-sm:min-h-9"
                   >
-                    Clear filters
+                    {t("select.clearFilters")}
                   </button>
                 )}
               </div>
@@ -266,12 +321,13 @@ export function SearchSelect({
         ) : shown.length === 0 ? (
           <p className="p-4 text-center text-sm text-muted-foreground">{ticked > 0 || query ? t("select.nothingMatches") : t("select.noOptions")}</p>
         ) : (
-          <ul ref={listRef} role="listbox" className="max-h-72 min-h-36 flex-1 overflow-y-auto py-1 max-sm:min-h-24">
-            {shown.map((option, i) => (
-              <li
+          <div ref={listRef} id={listId} role="grid" aria-label={label} className="max-h-72 min-h-36 flex-1 overflow-y-auto py-1 max-sm:min-h-24">
+            {shownLines.map(({ option, versions, open: versionsOpen }, i) => (
+              <div
                 key={option.id}
+                id={rowId(i)}
                 data-index={i}
-                role="option"
+                role="row"
                 aria-selected={option.id === value}
                 aria-disabled={option.disabled || undefined}
                 onMouseEnter={() => setActive(i)}
@@ -280,30 +336,51 @@ export function SearchSelect({
                   "flex cursor-pointer items-start gap-2 px-3 py-1.5 text-sm",
                   i === active && "bg-muted",
                   option.disabled && "cursor-not-allowed text-muted-foreground",
+                  versions === 0 && "border-l-2 border-primary/40 ps-8",
                 )}
               >
-                <CheckIcon className={cn("mt-0.5 size-4 shrink-0", option.id === value ? "opacity-100" : "opacity-0")} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate">{option.name}</span>
-                  {option.hint && <span className="block truncate text-xs text-muted-foreground">{option.hint}</span>}
-                </span>
+                <div role="gridcell" className="flex min-w-0 flex-1 items-start gap-2">
+                  <CheckIcon className={cn("mt-0.5 size-4 shrink-0", option.id === value ? "opacity-100" : "opacity-0")} />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className="truncate">{option.name}</span>
+                      {versions !== 1 && rules && <RulesTag rules={rules.rulesOf(option.source)} />}
+                    </span>
+                    {option.hint && <span className="block truncate text-xs text-muted-foreground">{option.hint}</span>}
+                  </span>
+                </div>
+                {versions > 1 && (
+                  <div role="gridcell" className="shrink-0 self-center">
+                    <VersionToggle
+                      name={option.name}
+                      versions={versions}
+                      open={versionsOpen}
+                      onToggle={() => {
+                        setActive(i);
+                        setOpened((was) => toggleRow(was, option));
+                      }}
+                    />
+                  </div>
+                )}
                 {hasDetails && (
                   // on a phone a tap picks, so the details have their own button
-                  <button
-                    type="button"
-                    aria-label={t("select.details", { name: option.name })}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setActive(i);
-                    }}
-                    className={cn("-my-1 -me-2 flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-background max-sm:size-9", i === active && "text-foreground")}
-                  >
-                    <InfoIcon className="size-4" />
-                  </button>
+                  <div role="gridcell" className="-my-1 -me-2 shrink-0">
+                    <button
+                      type="button"
+                      aria-label={t("select.details", { name: option.name })}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActive(i);
+                      }}
+                      className={cn("flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-background max-sm:size-9", i === active && "text-foreground")}
+                    >
+                      <InfoIcon className="size-4" />
+                    </button>
+                  </div>
                 )}
-              </li>
+              </div>
             ))}
-          </ul>
+          </div>
         )}
         {hasDetails && current && (current.kind || current.details?.length || current.needs) && (
           <div aria-live="polite" data-option-details className="max-h-40 shrink-0 overflow-y-auto border-t bg-muted/40 px-3 py-2 text-xs max-sm:max-h-28">
@@ -322,16 +399,25 @@ export function SearchSelect({
               </dl>
             )}
             {current.needs && (
-              <p className={cn("mt-1", current.disabled ? "text-destructive" : "text-muted-foreground")}>
+              <p className={cn("mt-1", current.disabled ? "text-destructive" : current.askDm ? "text-[var(--warning)]" : "text-muted-foreground")}>
                 Needs {current.needs}
-                {current.disabled ? ": not met yet" : ": met"}
+                {current.disabled ? ": not met yet" : current.askDm ? ": ask your DM, Starfall cannot check it" : ": met"}
               </p>
+            )}
+            {(current.disabled || current.askDm) && current.id !== value && onTakeAnyway && (
+              <button
+                type="button"
+                onClick={() => takeAnyway(current)}
+                className="mt-1 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground max-sm:min-h-9"
+              >
+                {current.disabled ? t("select.takeAnyway") : t("select.takeAgreed")}
+              </button>
             )}
           </div>
         )}
-        {filtered.length > MAX_SHOWN && (
+        {lines.length > MAX_SHOWN && (
           <p className="shrink-0 border-t px-3 py-1.5 text-xs text-muted-foreground">
-            Showing {MAX_SHOWN} of {filtered.length}. Type to narrow down.
+            Showing {MAX_SHOWN} of {lines.length}. Type to narrow down.
           </p>
         )}
         {value && onClear && (

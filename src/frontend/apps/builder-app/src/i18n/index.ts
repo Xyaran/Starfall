@@ -73,6 +73,7 @@ i18n.use(initReactI18next).init({
 // "$t(terms.saveDc, capital)" (« Save DC »), so the term is still written once
 i18n.services.formatter?.add("lower", (value: string, lng) => value.toLocaleLowerCase(lng));
 i18n.services.formatter?.add("capital", (value: string, lng) => value.charAt(0).toLocaleUpperCase(lng) + value.slice(1));
+i18n.services.formatter?.add("title", (value: string, lng) => value.replace(/(^|\s)\p{Ll}/gu, (c) => c.toLocaleUpperCase(lng)));
 
 /** the app language: saved for this browser, shown everywhere except on a character with its own language */
 export function setAppLanguage(language: Language) {

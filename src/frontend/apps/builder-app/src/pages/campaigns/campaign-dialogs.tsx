@@ -5,12 +5,14 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { CustomBonusesEditor } from "@/components/custom-bonuses-editor";
 import { ItemPicker } from "@/components/item-picker";
 import { RichText } from "@/components/rich-text";
 import { unlockCampaign, useCampaignActions, type CampaignEntry, type EntryInput, type EntryKind, type PartyMember } from "@/lib/api/campaigns";
 import { shrinkImage } from "@/lib/image";
 import { creatureDetails, type CompendiumLink } from "@/lib/lore/campaign-links";
 import { useLoreMeta } from "@/lib/lore/data";
+import type { CustomItemBonus } from "@/lib/rules/custom-bonuses";
 import { COIN_KINDS, isEmpty, shareOut, type Coins } from "@/lib/rules/ledger";
 import { cn } from "@/lib/utils";
 import { useCoinFormat, useRarityName } from "@/i18n/game-terms";
@@ -18,6 +20,7 @@ import { CODEX_KINDS, textareaClass, useCampaignRestricted, useKindName, useWher
 
 import { useUnits } from "@/components/units-provider";
 import { WeightInput } from "@/components/weight-input";
+import i18n from "@/i18n";
 const RARITIES = ["Common", "Uncommon", "Rare", "Very Rare", "Legendary", "Artifact"];
 
 // the compendium's picker and link chips load only when a dialog uses them
@@ -38,9 +41,9 @@ function Field({ label, hint, children, group }: { label: string; hint?: string;
 
 /** Text the players read, kept as written: paragraphs and line breaks, nothing else. */
 /** Campaign text with its headings, lists, tables and bold labels (components/rich-text). */
-export function Prose({ text, className }: { text: string; className?: string }) {
+export function Prose({ text, className, level }: { text: string; className?: string; level?: 2 | 3 | 4 }) {
   if (!text.trim()) return null;
-  return <RichText text={text} className={className} />;
+  return <RichText text={text} className={className} level={level} />;
 }
 
 /** Notes longer than this start folded, so a whole prep document does not bury the page. */
@@ -54,7 +57,7 @@ export function DmNotes({ text }: { text?: string | null }) {
   const long = text.length > FOLD_AT;
   return (
     <div className="mt-2 rounded-md border border-amber-500/50 bg-amber-500/5 p-3">
-      <p className="mb-1 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-amber-700 dark:text-amber-400">
+      <p className="mb-1 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-[var(--warning)]">
         <EyeOffIcon className="size-3.5" /> {t("campaign.ui.dmOnly")}
       </p>
       <div className={cn(long && !open && "relative max-h-48 overflow-hidden")}>
@@ -62,13 +65,16 @@ export function DmNotes({ text }: { text?: string | null }) {
         {long && !open && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-background to-transparent" />}
       </div>
       {long && (
-        <Button size="sm" variant="ghost" className="mt-1 h-7 px-2 text-amber-700 dark:text-amber-400" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <Button size="sm" variant="ghost" className="mt-1 h-7 px-2 text-[var(--warning)]" onClick={() => setOpen(!open)} aria-expanded={open}>
           {open ? t("campaign.dialog.foldNotes") : t("campaign.dialog.showNotes", { count: Math.max(1, Math.round(text.split(/\s+/).length / 230)) })}
         </Button>
       )}
     </div>
   );
 }
+
+/** As the server reads a campaign item's attunement when giving it: anything but empty or "no". */
+const needsAttunement = (attunement: unknown) => typeof attunement === "string" && attunement.trim() !== "" && attunement.trim().toLowerCase() !== "no";
 
 const blank = (kind: EntryKind, sort: number, number?: number): EntryInput => ({
   kind,
@@ -318,6 +324,15 @@ export function EntryDialog({
               </Field>
             </div>
           )}
+          {k === "magicitem" && !form.data.elementId && (
+            <Field group label={i18n.t("bonuses.optional")} hint={i18n.t("bonuses.giveHint")}>
+              <CustomBonusesEditor
+                value={form.data.bonuses as CustomItemBonus[] | null | undefined}
+                attunement={needsAttunement(form.data.attunement)}
+                onChange={(bonuses) => setData({ bonuses: bonuses.length ? bonuses : null })}
+              />
+            </Field>
+          )}
           {k === "quest" && (
             <Field label={t("campaign.dialog.status")}>
               <select value={(form.data.status as string) ?? "open"} onChange={(e) => setData({ status: e.target.value })} className={cn(textareaClass, "h-9")}>
@@ -399,9 +414,9 @@ export function EntryDialog({
                   </Button>
                 </div>
               ) : (
-                <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-sm hover:bg-muted">
+                <label className="relative inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-sm hover:bg-muted focus-within:ring-2 focus-within:ring-ring">
                   <ImagePlusIcon className="size-4" /> {uploading ? t("campaign.ui.uploading") : t("campaign.ui.addPicture")}
-                  <input type="file" accept="image/*" hidden onChange={(e) => pickImage(e.target.files?.[0])} />
+                  <input type="file" accept="image/*" className="sr-only" onChange={(e) => pickImage(e.target.files?.[0])} />
                 </label>
               )}
             </div>
@@ -775,9 +790,9 @@ export function GiveDialog({
                     </Button>
                   </div>
                 ) : (
-                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-sm hover:bg-muted">
+                  <label className="relative inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-sm hover:bg-muted focus-within:ring-2 focus-within:ring-ring">
                     <ImagePlusIcon className="size-4" /> {uploading ? t("campaign.ui.uploading") : t("campaign.ui.addPicture")}
-                    <input type="file" accept="image/*" hidden onChange={(e) => pickPicture(e.target.files?.[0])} />
+                    <input type="file" accept="image/*" className="sr-only" onChange={(e) => pickPicture(e.target.files?.[0])} />
                   </label>
                 )}
               </Field>

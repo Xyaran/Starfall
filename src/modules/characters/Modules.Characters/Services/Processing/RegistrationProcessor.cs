@@ -62,6 +62,8 @@ public class RegistrationProcessor : IRegistrationProcessor
         }
     }
 
+    public Task<IDisposable> HoldAsync(CharacterId characterId) => LockAsync(characterId);
+
     public async Task<ProcessRegistrationResult> ProcessRegistration(RegistrationId registrationId)
     {
         var registration = await _persistence.GetRepository<IRegistrationRepository>().GetRegistrationAsync(registrationId)
@@ -73,7 +75,37 @@ public class RegistrationProcessor : IRegistrationProcessor
     public async Task<ProcessRegistrationResult> ReproccessRegistrations(CharacterId characterId)
     {
         using var gate = await LockAsync(characterId);
+        // whoever asks for this run wants it done
+        Settled.TryRemove(characterId.Value, out _);
         return await ReproccessRegistrationsLocked(characterId);
+    }
+
+    // per character, the content and the fingerprint of its rows with which a run of its rules last changed nothing.
+    // What a run does follows from those two alone, so with the same it would change nothing again. Only ever saves
+    // work: without an entry (after a restart, say) the rules are run.
+    private static readonly ConcurrentDictionary<Guid, (long Content, string Rows)> Settled = new();
+
+    public async Task<ProcessRegistrationResult> ReprocessIfChanged(CharacterId characterId)
+    {
+        using var gate = await LockAsync(characterId);
+
+        var content = _elements.ContentVersion;
+        var snapshots = _persistence.GetRepository<ICharacterSnapshotsRepository>();
+        var before = await snapshots.FingerprintAsync(characterId.Value);
+        if (before is not null && Settled.TryGetValue(characterId.Value, out var settled) && settled == (content, before))
+        {
+            _logger.LogDebug("character {CharacterId} is as its rules last left it; nothing to do", characterId.Value);
+            return ProcessRegistrationResult.Success();
+        }
+
+        var result = await ReproccessRegistrationsLocked(characterId);
+
+        // nothing written, and nobody else changed the character meanwhile
+        if (before is not null && !result.HasError && result.AffectedRows == 0 && await snapshots.FingerprintAsync(characterId.Value) == before)
+        {
+            Settled[characterId.Value] = (content, before);
+        }
+        return result;
     }
 
     private async Task<ProcessRegistrationResult> ProcessRegistrationLocked(RegistrationId registrationId)
@@ -110,7 +142,8 @@ public class RegistrationProcessor : IRegistrationProcessor
         var character = await characterRepository.GetCharacterAsync(characterId);
         if (character is null)
         {
-            _logger.LogError("Character with ID {CharacterId} not found.", characterId);
+            // (deleted while the changes to it were still waiting to be worked through)
+            _logger.LogInformation("character {CharacterId} is not there any more; nothing to reprocess", characterId.Value);
             return ProcessRegistrationResult.Failure("Character not found");
         }
 
@@ -126,9 +159,18 @@ public class RegistrationProcessor : IRegistrationProcessor
 
         // one lookup of what the character has, shared by every registration's requirement checks
         var registered = registrations.Select(r => r.AssociatedElementId.Value).ToHashSet();
+        // what this pass takes away (a class feature a subclass replaces, with everything under it): left out of the
+        // rest of the pass, of the requirement checks and of the statistics
+        var removed = new HashSet<RegistrationId>();
+        var remaining = new List<Registration>(registrations);
 
         foreach (var registration in registrations)
         {
+            if (removed.Contains(registration.Id))
+            {
+                continue;
+            }
+
             // temp to fix tests, use init context method later
             var associatedElement = await _elements.GetElementWithRules(registration.AssociatedElementId) ??
                 throw new RegistrationProcessingException($"The associated element '{registration.AssociatedElementId}' for the registration '{registration.Id.Value}' was not found.");
@@ -138,9 +180,10 @@ public class RegistrationProcessor : IRegistrationProcessor
             context.SetAssociatedElement(associatedElement);
             context.Items[RegisteredElementsKey] = registered;
             // statistic requirements ("[innate speed:1]") are worked out from all of them, not from none
-            context.Items[RegistrationsKey] = registrations;
+            context.Items[RegistrationsKey] = remaining;
+            context.Items[RemovedKey] = removed;
 
-            // TODO: check if the registration itself still meets its requirements
+            // a registration's own requirements are checked by the include rule that granted it (ProcessExistingIncludeRules)
 
             await ProcessIncludeRules(context);
             await ProcessStatisticRules(context);
@@ -151,7 +194,7 @@ public class RegistrationProcessor : IRegistrationProcessor
         // yet), now that every registration has been handled; this also mends characters saved without such skills
         await _registrationManager.Repair(character, await registrationRepository.GetRegistrationsAsync(characterId));
 
-        _statisticsCalculator.Calculate(character, registrations);
+        _statisticsCalculator.Calculate(character, remaining);
 
         var affectedRows = await _persistence.SaveChangesAsync();
 
@@ -185,8 +228,22 @@ public class RegistrationProcessor : IRegistrationProcessor
 
         foreach (var existingRule in context.Registration.IncludeRules.ToList())
         {
-            var ruleDefinition = associatedElement.IncludeRules.SingleOrDefault(r => r.RuleId == existingRule.AssociatedIncludeRuleId)
-                ?? throw new RegistrationProcessingException($"The associated include rule not found for existing rule '{existingRule.Id}'.");
+            var ruleDefinition = associatedElement.IncludeRules.SingleOrDefault(r => r.RuleId == existingRule.AssociatedIncludeRuleId);
+            if (ruleDefinition is null)
+            {
+                // the element's content changed since (an update import re-created it with other rules, e.g. a grant of
+                // another version of a spell): this rule is gone from it, so it goes from the registration with what it
+                // brought in; the element's current rules are added next (as for statistic rules)
+                _logger.LogInformation("removing include rule '{RuleId}' from registration {ElementName} ({ElementType}): the element no longer has it",
+                    existingRule.Id, context.Registration.AssociatedElementName, context.Registration.AssociatedElementType);
+                context.Registration.RemoveIncludeRule(existingRule);
+                var orphan = await registrationRepository.GetRegistrationByOriginatingRuleAsync(existingRule.Id);
+                if (orphan is not null)
+                {
+                    await UnregisterIncluded(context, orphan);
+                }
+                continue;
+            }
 
             // check level requirement for now
             if (ruleDefinition.LevelRequirement > 0) // no lookup needed if no level requirement
@@ -204,7 +261,7 @@ public class RegistrationProcessor : IRegistrationProcessor
                     var includedRegistation = await registrationRepository.GetRegistrationByOriginatingRuleAsync(existingRule.Id);
                     if (includedRegistation is not null)
                     {
-                        await _registrationManager.Unregister(includedRegistation);
+                        await UnregisterIncluded(context, includedRegistation);
                     }
                 }
             }
@@ -218,8 +275,66 @@ public class RegistrationProcessor : IRegistrationProcessor
                 var includedRegistation = await registrationRepository.GetRegistrationByOriginatingRuleAsync(existingRule.Id);
                 if (includedRegistation is not null)
                 {
-                    await _registrationManager.Unregister(includedRegistation);
+                    await UnregisterIncluded(context, includedRegistation);
                 }
+            }
+
+            // the included element's own requirements: a class feature that a later grant replaces goes
+            if (context.Registration.IncludeRules.Contains(existingRule) && !await OwnRequirementsMet(context, ruleDefinition.IncludedElementId))
+            {
+                _logger.LogInformation("removing include rule '{RuleId}' from registration {ElementName} ({ElementType}): the included element's own requirements are no longer met",
+                    existingRule.Id, context.Registration.AssociatedElementName, context.Registration.AssociatedElementType);
+
+                context.Registration.RemoveIncludeRule(existingRule);
+                var includedRegistation = await registrationRepository.GetRegistrationByOriginatingRuleAsync(existingRule.Id);
+                if (includedRegistation is not null)
+                {
+                    await UnregisterIncluded(context, includedRegistation);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// An element's own requirements (Aurora's &lt;requirements&gt; on the element itself), which Aurora applies to
+    /// every element a character has, granted ones too: a grant of an element whose requirements fail does not apply.
+    /// This is how Aurora's content replaces a feature: a 2024 class feature requires that the character lacks the
+    /// subclass's "… Feature Replacement" grant (Circle Forms replaces Wild Shape). Where the outcome hangs on a term
+    /// Starfall cannot check (an element missing from the content, a bracket term of no known kind), the grant stays.
+    /// </summary>
+    private async Task<bool> OwnRequirementsMet(ProcessingContext context, Guid elementId)
+    {
+        var all = await _elements.GetElementRequirements();
+        if (all is null || !all.TryGetValue(elementId, out var requirements) || string.IsNullOrWhiteSpace(requirements))
+        {
+            return true;
+        }
+        return await RequirementsMet(context, requirements)
+            || (RequirementTerms.Unchecked(requirements).Any() && await RequirementsMet(context, requirements, uncheckable: true));
+    }
+
+    /// <summary>
+    /// Unregisters what an include rule brought in. In a reprocessing pass, it and everything under it are left out
+    /// of the rest of the pass: they are not processed again (which would grant their children anew), and the
+    /// requirement checks after this one no longer count them.
+    /// </summary>
+    private async Task UnregisterIncluded(ProcessingContext context, Registration included)
+    {
+        var gone = await _registrationManager.Unregister(included);
+        context.Items.Remove(StatisticsKey);
+        if (context.Items.TryGetValue(RemovedKey, out var removedItem) is false || removedItem is not HashSet<RegistrationId> removed)
+        {
+            return;
+        }
+
+        removed.UnionWith(gone);
+        if (context.Items.TryGetValue(RegistrationsKey, out var remainingItem) && remainingItem is List<Registration> remaining)
+        {
+            remaining.RemoveAll(r => removed.Contains(r.Id));
+            if (context.Items.TryGetValue(RegisteredElementsKey, out var registeredItem) && registeredItem is HashSet<Guid> registered)
+            {
+                registered.Clear();
+                registered.UnionWith(remaining.Select(r => r.AssociatedElementId.Value));
             }
         }
     }
@@ -247,6 +362,12 @@ public class RegistrationProcessor : IRegistrationProcessor
             }
 
             if (!await RequirementsMet(context, ruleDefinition.Requirements))
+            {
+                continue;
+            }
+
+            // the element's own requirements (a class feature its subclass has replaced)
+            if (!await OwnRequirementsMet(context, ruleDefinition.IncludedElementId))
             {
                 continue;
             }
@@ -299,8 +420,21 @@ public class RegistrationProcessor : IRegistrationProcessor
 
         foreach (var existingRule in context.Registration.SelectionRules.ToList())
         {
-            var ruleDefinition = associatedElement.SelectionRules.SingleOrDefault(r => r.RuleId == existingRule.AssociatedSelectionRuleId)
-                ?? throw new RegistrationProcessingException($"The associated selection rule not found for existing rule '{existingRule.Id}'.");
+            var ruleDefinition = associatedElement.SelectionRules.SingleOrDefault(r => r.RuleId == existingRule.AssociatedSelectionRuleId);
+            if (ruleDefinition is null)
+            {
+                // the element no longer has this choice (its content changed since): the choice and what was picked in
+                // it go; the element's current choices are offered next (as for statistic rules)
+                _logger.LogInformation("removing selection rule '{RuleId}' from registration {ElementName} ({ElementType}): the element no longer has it",
+                    existingRule.Id, context.Registration.AssociatedElementName, context.Registration.AssociatedElementType);
+                context.Registration.RemoveSelectionRule(existingRule);
+                if (existingRule.HasCurrentSelection()
+                    && await registrationRepository.GetRegistrationByOriginatingRuleAsync(existingRule.Id) is { } picked)
+                {
+                    await UnregisterIncluded(context, picked);
+                }
+                continue;
+            }
 
             // apply progression-aware level gating
             if (ruleDefinition.LevelRequirement > 0) // no lookup needed if no level requirement
@@ -412,8 +546,16 @@ public class RegistrationProcessor : IRegistrationProcessor
 
         foreach (var existingRule in context.Registration.StatisticRules.ToList())
         {
-            var ruleDefinition = associatedElement.StatisticRules.SingleOrDefault(r => r.RuleId == existingRule.AssociatedStatisticRuleId)
-                ?? throw new RegistrationProcessingException($"The associated statistic rule not found for existing rule '{existingRule.Id}'.");
+            var ruleDefinition = associatedElement.StatisticRules.SingleOrDefault(r => r.RuleId == existingRule.AssociatedStatisticRuleId);
+            if (ruleDefinition is null)
+            {
+                // the element's content changed since (an update import re-created it with other rules): this rule is
+                // gone from it, so it goes from the registration too; the element's current rules are added next
+                _logger.LogInformation("removing statistic rule '{RuleId}' from registration {ElementName} ({ElementType}): the element no longer has it",
+                    existingRule.Id, context.Registration.AssociatedElementName, context.Registration.AssociatedElementType);
+                context.Registration.RemoveStatisticRule(existingRule);
+                continue;
+            }
 
             // apply progression-aware level gating
             if (ruleDefinition.LevelRequirement > 0)
@@ -490,7 +632,8 @@ public class RegistrationProcessor : IRegistrationProcessor
     /// Whether a rule's requirements hold for the character: against the elements it has registered and its
     /// level (see <see cref="RequirementsExpression"/>). Rules without requirements always apply.
     /// </summary>
-    private async Task<bool> RequirementsMet(ProcessingContext context, string? requirements)
+    /// <param name="uncheckable">What a term nothing can check counts as.</param>
+    private async Task<bool> RequirementsMet(ProcessingContext context, string? requirements, bool uncheckable = false)
     {
         if (string.IsNullOrWhiteSpace(requirements))
         {
@@ -529,11 +672,12 @@ public class RegistrationProcessor : IRegistrationProcessor
             context.Items[EquippedKey] = equipment;
         }
 
-        return RequirementsExpression.Evaluate(requirements, registered.Contains, values, equipment.Holds);
+        return RequirementsExpression.Evaluate(requirements, registered.Contains, values, equipment.Holds, _ => uncheckable);
     }
 
     private const string RegisteredElementsKey = "RegisteredElements";
     private const string RegistrationsKey = "Registrations";
+    private const string RemovedKey = "RemovedRegistrations";
     private const string StatisticsKey = "RequirementStatistics";
     private const string EquippedKey = "Equipped";
 

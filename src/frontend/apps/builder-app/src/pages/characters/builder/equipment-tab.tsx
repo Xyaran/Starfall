@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { useGameTerms } from "@/i18n/game-terms";
 import {
   AlertTriangleIcon,
   BackpackIcon,
@@ -17,7 +18,9 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { InfoCard } from "@/components/info-card";
 import { ItemPicker, rarityColor, type AddItem } from "@/components/item-picker";
+import { CustomBonusesEditor } from "@/components/custom-bonuses-editor";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -34,22 +37,28 @@ import { Spinner } from "@/components/ui/spinner";
 import { useCharacterFacts, useInventory, useSaveInventory } from "@/lib/api/inventory";
 import { useBaseCandidates, useItemCatalog } from "@/lib/api/items";
 import { useCharacterSources } from "@/lib/api/sources";
+import { useVersionRules } from "@/lib/api/version-rules";
 import {
   COINS,
+  ABILITIES,
+  ABILITY_NAMES,
   armorClass,
   attackModes,
   attacks,
   type AttackMode,
   attunementMax,
+  carryingMultiplier,
   equipProblems,
   equipSlots,
   groupInventory,
   weight,
+  type Ability,
   type Attack,
   type InventoryEntry,
   type Resolved,
 } from "@/lib/rules/items";
 import { rarityOf } from "@/lib/rules/picker";
+import { cleanBonuses, describeBonuses, type CustomItemBonus } from "@/lib/rules/custom-bonuses";
 import type { BuilderChoice } from "@/lib/api/builder";
 import { cn } from "@/lib/utils";
 import { TradeDialog, type TradeItem } from "./trade-dialog";
@@ -57,12 +66,13 @@ import { TradeDialog, type TradeItem } from "./trade-dialog";
 import { CustomAttacksEditor } from "./custom-attacks-editor";
 
 import { useUnits } from "@/components/units-provider";
+import { newId } from "@/lib/id";
+import i18n from "@/i18n";
+
 const SLOT_KEYS = ["Armor", "Main Hand", "Off Hand", "Two-Handed", "Worn"] as const;
 type SlotKey = (typeof SLOT_KEYS)[number];
 const MODE_KEYS = ["One hand", "Two hands", "Thrown", "Ranged", "Off hand"] as const;
 type ModeKey = (typeof MODE_KEYS)[number];
-
-const newId = () => crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 
 /**
  * What the character has on them, like Aurora's Equipment tab but grouped the way things are: equipped, carried,
@@ -82,6 +92,7 @@ export function EquipmentTab({ characterId, itemChoices = [], renderChoice }: { 
   const { data: catalog } = useItemCatalog();
   const { facts } = useCharacterFacts(characterId);
   const { data: sources } = useCharacterSources(characterId);
+  const versionRules = useVersionRules(characterId);
   const [picking, setPicking] = useState(false);
   const [giving, setGiving] = useState<TradeItem | "coins" | null>(null);
 
@@ -94,7 +105,7 @@ export function EquipmentTab({ characterId, itemChoices = [], renderChoice }: { 
       attacks: new Map(attacks(inventory, byId, facts).map((a) => [a.entryId, a])),
       // every way each weapon can be used (one hand, two hands, thrown, off hand), per inventory entry
       modes: attackModes(inventory, byId, facts, { onePerName: false }).reduce((m, a) => m.set(a.entryId, [...(m.get(a.entryId) ?? []), a]), new Map<string, AttackMode[]>()),
-      weight: weight(inventory, byId, facts.strength),
+      weight: weight(inventory, byId, facts.strength, carryingMultiplier(facts.has)),
       problems: equipProblems(inventory, byId, attunementMax(facts)),
     };
   }, [inventory, byId, facts]);
@@ -134,6 +145,9 @@ export function EquipmentTab({ characterId, itemChoices = [], renderChoice }: { 
     modesOf: (id: string) => summary?.modes.get(id),
     onChange: (id: string, change: Partial<InventoryEntry>) => save.updateEntry(id, change, failed),
     onGive: (r: Resolved) => setGiving({ id: r.entry.id, name: r.name, quantity: r.entry.quantity }),
+    // a homebrew item's bonuses, written into the latest copy of its details
+    onBonuses: (id: string, bonuses: CustomItemBonus[]) =>
+      save.update((current) => ({ items: current.items.map((e) => (e.id === id ? { ...e, custom: { ...(e.custom ?? {}), bonuses } } : e)) }), failed),
     onRemove: (id: string) =>
       save.update(
         (current) => ({
@@ -209,17 +223,17 @@ export function EquipmentTab({ characterId, itemChoices = [], renderChoice }: { 
         <ul className="space-y-1 rounded-lg border border-amber-500/50 bg-amber-500/5 p-3 text-sm">
           {summary.problems.messages.map((m) => (
             <li key={m} className="flex items-center gap-2">
-              <AlertTriangleIcon className="size-4 shrink-0 text-amber-600" /> {m}
+              <AlertTriangleIcon className="size-4 shrink-0 text-[var(--warning)]" /> {m}
             </li>
           ))}
           {summary.weight.overfull.map((id) => (
             <li key={id} className="flex items-center gap-2">
-              <AlertTriangleIcon className="size-4 shrink-0 text-amber-600" /> {t("builder.equipment.overfull", { name: containers.find((c) => c.entry.id === id)?.name })}
+              <AlertTriangleIcon className="size-4 shrink-0 text-[var(--warning)]" /> {t("builder.equipment.overfull", { name: containers.find((c) => c.entry.id === id)?.name })}
             </li>
           ))}
           {summary.weight.encumbered && (
             <li className="flex items-center gap-2">
-              <AlertTriangleIcon className="size-4 shrink-0 text-amber-600" /> {t("builder.equipment.encumbered")}
+              <AlertTriangleIcon className="size-4 shrink-0 text-[var(--warning)]" /> {t("builder.equipment.encumbered")}
             </li>
           )}
         </ul>
@@ -267,7 +281,7 @@ export function EquipmentTab({ characterId, itemChoices = [], renderChoice }: { 
         <SavedText label={t("builder.equipment.questItems")} value={inventory.questItems ?? ""} onCommit={(v) => save.update(() => ({ questItems: v || null }), failed)} />
       </div>
 
-      <ItemPicker open={picking} onOpenChange={setPicking} restrictedSources={sources?.restricted ?? []} onAdd={add} />
+      <ItemPicker open={picking} onOpenChange={setPicking} restrictedSources={sources?.restricted ?? []} rules={versionRules} onAdd={add} />
     </div>
   );
 }
@@ -282,6 +296,8 @@ interface RowProps {
   onRemove: (id: string) => void;
   /** hand it to another character of a shared campaign */
   onGive: (r: Resolved) => void;
+  /** set a homebrew item's bonuses ([] removes them) */
+  onBonuses: (id: string, bonuses: CustomItemBonus[]) => void;
 }
 
 function Group({ title, icon, note, items, empty, ...row }: RowProps & { title: string; icon: ReactNode; note?: ReactNode; items: Resolved[]; empty?: string }) {
@@ -307,21 +323,51 @@ function AttackModes({ modes }: { modes: AttackMode[] }) {
     <ul className="flex flex-wrap gap-1.5 text-xs" aria-label={t("builder.equipment.waysToAttack")}>
       {sorted.map((m) => (
         <li
-          key={m.mode}
+          key={`${m.mode}|${m.name}`}
           title={m.notes.join(". ") || undefined}
           className={cn("rounded-full border px-2 py-0.5", m.current ? "border-primary/50 bg-primary/10 text-foreground" : "text-muted-foreground")}
         >
-          <span className="font-medium">{(MODE_KEYS as readonly string[]).includes(m.mode) ? t(`builder.equipment.modes.${m.mode as ModeKey}`) : m.mode}</span>
+          <span className="font-medium">{(MODE_KEYS as readonly string[]).includes(m.mode) ? t(`builder.equipment.modes.${m.mode as ModeKey}`) : m.mode}{m.ammunition ? ` · ${m.ammunition.name}` : ""}</span>
           {m.action === "Bonus Action" ? t("builder.equipment.bonusAction") : ""} {m.attack.replace(" vs AC", "")} · {m.damage}
           {m.mode === "Thrown" || m.mode === "Ranged" ? ` · ${u.range(m.range)}` : ""}
-          {m.notes.some((n) => /\+2/.test(n) && !/when it is/.test(n)) ? " ✦" : ""}
+          {!m.ammunition && m.notes.some((n) => /\+2/.test(n) && !/when it is/.test(n)) ? " ✦" : ""}
         </li>
       ))}
     </ul>
   );
 }
 
-function Row({ r, containers, nextAttack, attackOf, modesOf, onChange, onRemove, onGive }: RowProps & { r: Resolved }) {
+/**
+ * The ability a weapon's attacks use: the rules' own (Strength; Dexterity for ranged weapons; the better of the two
+ * for finesse and monk weapons), or one the player picks for a feature that allows it (Pact of the Blade, Hex
+ * Warrior, Shillelagh, Battle Smith) or a ruling at the table.
+ */
+function AbilityChooser({ r, monk, onChange }: { r: Resolved; monk: boolean; onChange: (ability: Ability | null) => void }) {
+  const { t } = useTranslation();
+  const terms = useGameTerms();
+  const w = r.weapon!;
+  const rules = w.ranged ? terms.abilityAbbr("DEX") : monk || (w.properties ?? []).includes("Finesse") ? t("builder.equipment.either", { a: terms.abilityAbbr("STR"), b: terms.abilityAbbr("DEX") }) : terms.abilityAbbr("STR");
+  return (
+    <label className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+      {t("builder.equipment.attacksWith")}
+      <select
+        aria-label={t("builder.equipment.abilityFor", { name: r.name })}
+        value={r.entry.ability ?? ""}
+        onChange={(e) => onChange((e.target.value || null) as Ability | null)}
+        className={cn("h-7 rounded-md border bg-background px-1.5 text-xs", r.entry.ability && "border-primary text-primary-text")}
+      >
+        <option value="">{t("builder.equipment.abilityRules", { rules })}</option>
+        {ABILITIES.map((a) => (
+          <option key={a} value={a}>
+            {terms.ability(a, ABILITY_NAMES[a])}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function Row({ r, containers, nextAttack, attackOf, modesOf, onChange, onRemove, onGive, onBonuses }: RowProps & { r: Resolved }) {
   const { t } = useTranslation();
   const u = useUnits();
   const { entry, item } = r;
@@ -331,6 +377,8 @@ function Row({ r, containers, nextAttack, attackOf, modesOf, onChange, onRemove,
   const modes = modesOf(entry.id) ?? [];
   const charges = item?.magic?.charges ?? null;
   const [notesOpen, setNotesOpen] = useState(false);
+  const [editingBonuses, setEditingBonuses] = useState(false);
+  const bonusWords = !entry.elementId ? describeBonuses(entry.custom?.bonuses) : [];
   const rarity = item ? rarityOf(item) : null;
   const needsBase = !!item?.base && !entry.baseElementId;
 
@@ -373,6 +421,11 @@ function Row({ r, containers, nextAttack, attackOf, modesOf, onChange, onRemove,
                     {[entry.custom.category, entry.custom.rarity, entry.custom.attunement ? t("builder.equipment.requiresAttunement") : null].filter(Boolean).join(", ")}
                   </p>
                   {entry.custom.description && <p className="whitespace-pre-wrap">{entry.custom.description}</p>}
+                  {bonusWords.length > 0 && (
+                    <p className="text-xs">
+                      <span className="text-muted-foreground">{t("builder.equipment.onSheet", { when: t(entry.custom.attunement ? "builder.equipment.whenAttuned" : "builder.equipment.whenWorn") })}</span> {bonusWords.join(", ")}
+                    </p>
+                  )}
                   {entry.custom.source && <p className="text-xs text-muted-foreground">{t("builder.equipment.from", { source: entry.custom.source })}</p>}
                 </PopoverContent>
               </Popover>
@@ -389,11 +442,12 @@ function Row({ r, containers, nextAttack, attackOf, modesOf, onChange, onRemove,
                 {!attack.proficient && t("builder.equipment.notProficient")}
               </span>
             ) : (
-              [r.categories[0], item?.magic?.rarity, r.weight ? u.weight(r.weight) : null].filter(Boolean).join(" · ")
+              [r.categories[0], item?.magic?.rarity, r.weight ? u.weight(r.weight) : null, ...bonusWords].filter(Boolean).join(" · ")
             )}
             {charges ? t("builder.equipment.charges", { left: charges - (entry.chargesUsed ?? 0), total: charges }) : ""}
           </p>
           {modes.length > 1 && <AttackModes modes={modes} />}
+          {r.weapon && <AbilityChooser r={r} monk={modes.some((m) => m.notes.some((n) => n.startsWith("Martial Arts")))} onChange={(ability) => onChange(entry.id, { ability })} />}
           {needsBase && <BaseChooser r={r} onChange={(id) => onChange(entry.id, { baseElementId: id })} />}
         </div>
 
@@ -428,7 +482,7 @@ function Row({ r, containers, nextAttack, attackOf, modesOf, onChange, onRemove,
               type="button"
               aria-pressed={!!entry.attuned}
               onClick={() => onChange(entry.id, { attuned: !entry.attuned })}
-              className={cn("flex h-8 items-center gap-1 rounded-md border px-2 text-xs", entry.attuned ? "border-amber-500 bg-amber-500/10 text-amber-700 dark:text-amber-300" : "text-muted-foreground")}
+              className={cn("flex h-8 items-center gap-1 rounded-md border px-2 text-xs", entry.attuned ? "border-amber-500 bg-amber-500/10 text-[var(--warning)]" : "text-muted-foreground")}
             >
               {entry.attuned && <CheckIcon className="size-3.5" />} {t("builder.equipment.attunedButton")}
             </button>
@@ -472,6 +526,7 @@ function Row({ r, containers, nextAttack, attackOf, modesOf, onChange, onRemove,
                 {t("builder.equipment.rename")}
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => setNotesOpen(true)}>{t("builder.equipment.notes")}</DropdownMenuItem>
+              {!entry.elementId && <DropdownMenuItem onSelect={() => setEditingBonuses(true)}>{t("builder.equipment.bonuses")}</DropdownMenuItem>}
               <DropdownMenuCheckboxItem checked={entry.card !== false} onCheckedChange={(checked) => onChange(entry.id, { card: !!checked })}>
                 {t("builder.equipment.card")}
               </DropdownMenuCheckboxItem>
@@ -489,10 +544,42 @@ function Row({ r, containers, nextAttack, attackOf, modesOf, onChange, onRemove,
           </DropdownMenu>
         </div>
       </div>
+      {editingBonuses && (
+        <BonusesDialog name={r.name} bonuses={entry.custom?.bonuses} attunement={!!entry.custom?.attunement} onSave={(bonuses) => onBonuses(entry.id, bonuses)} onClose={() => setEditingBonuses(false)} />
+      )}
       {(notesOpen || entry.notes) && (
         <SavedText label="" value={entry.notes ?? ""} rows={2} placeholder={t("builder.equipment.notesPlaceholder")} onCommit={(v) => onChange(entry.id, { notes: v || null })} />
       )}
     </div>
+  );
+}
+
+/** A homebrew item's bonuses ("+5 Deception"), which the sheet applies while the item is active. */
+function BonusesDialog({ name, bonuses, attunement, onSave, onClose }: { name: string; bonuses?: CustomItemBonus[] | null; attunement: boolean; onSave: (bonuses: CustomItemBonus[]) => void; onClose: () => void }) {
+  const [draft, setDraft] = useState<CustomItemBonus[]>(bonuses ?? []);
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{i18n.t("builder.equipment.bonusesOf", { name })}</DialogTitle>
+          <DialogDescription>{i18n.t("builder.equipment.bonusesHint")}</DialogDescription>
+        </DialogHeader>
+        <CustomBonusesEditor value={draft} attunement={attunement} onChange={setDraft} />
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>
+            {i18n.t("builder.equipment.cancel")}
+          </Button>
+          <Button
+            onClick={() => {
+              onSave(cleanBonuses(draft));
+              onClose();
+            }}
+          >
+            {i18n.t("builder.equipment.save")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -562,7 +649,7 @@ function NumberField({ value, onCommit, label }: { value: number; onCommit: (n: 
       onChange={(e) => setText(e.target.value.replace(/[^\d]/g, ""))}
       onBlur={commit}
       onKeyDown={(e) => e.key === "Enter" && commit()}
-      className="text-center"
+      className="text-center text-foreground"
     />
   );
 }

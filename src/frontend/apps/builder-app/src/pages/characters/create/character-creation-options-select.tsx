@@ -21,7 +21,7 @@ export function CharacterCreationOptionsSelect({
   return (
     <>
       <Select onValueChange={onValueChange} defaultValue={defaultValue}>
-        <SelectTrigger className="w-full">
+        <SelectTrigger className="w-full" aria-label={t("create.option")}>
           <SelectValue placeholder={t("create.optionPlaceholder")} />
         </SelectTrigger>
         <SelectContent>

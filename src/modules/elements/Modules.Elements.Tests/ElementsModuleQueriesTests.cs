@@ -40,6 +40,45 @@ public class ElementsModuleQueriesTests
         _persistenceMock.Verify(x => x.SaveChangesAsync(), Times.Never);
     }
 
+    // Aurora's Options (the DMG's Firearms) have no switch in Starfall: an element whose own requirements name one
+    // keeps applying, so it is left out of the requirements a grant is checked against (the owner's call, 8 December)
+    [TestMethod]
+    public async Task GetElementRequirements_LeavesOutRequirementsThatNameAnAuroraOption()
+    {
+        var firearms = Element.Create("Firearms", "Option");
+        var replacement = Guid.NewGuid();
+        var (pistol, wildShape, kensei) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        _elementsRepositoryMock.Setup(x => x.GetElementsByTypeAsync("Option")).ReturnsAsync([firearms]);
+        _elementsRepositoryMock.Setup(x => x.GetElementRequirementsAsync()).ReturnsAsync(new Dictionary<Guid, string>
+        {
+            [pistol] = firearms.Id.Value.ToString(),
+            [wildShape] = $"!{replacement}",
+            [kensei] = $"!{replacement},{firearms.Id.Value}",
+        });
+
+        var result = await _queries.GetElementRequirements();
+
+        result.Should().BeEquivalentTo(new Dictionary<Guid, string> { [wildShape] = $"!{replacement}" });
+    }
+
+    // each element in it costs a pass over the whole character when picked
+    [TestMethod]
+    public async Task GetElementsReferencedByRequirements_CountsOwnRequirements_OfWhatARuleGrants()
+    {
+        var (background, replacement, cantrip, wildShape, invocation) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        _elementsRepositoryMock.Setup(x => x.GetElementsByTypeAsync("Option")).ReturnsAsync([]);
+        _elementsRepositoryMock.Setup(x => x.GetRuleRequirementsAsync()).ReturnsAsync([$"!{background},[str:13]"]);
+        _elementsRepositoryMock.Setup(x => x.GetIncludedElementsAsync()).ReturnsAsync([wildShape]);
+        _elementsRepositoryMock.Setup(x => x.GetElementRequirementsAsync()).ReturnsAsync(new Dictionary<Guid, string>
+        {
+            [wildShape] = $"!{replacement}",
+            // picked, never granted: gaining the cantrip changes nothing the character has
+            [invocation] = $"([level:warlock:2],{cantrip})||[dm:The patron's favor]",
+        });
+
+        (await _queries.GetElementsReferencedByRequirements()).Should().BeEquivalentTo([background, replacement]);
+    }
+
     [TestMethod]
     public async Task GetCharacterCreationElements_ReturnsEmpty_WhenNoElements()
     {

@@ -79,9 +79,150 @@ public sealed record CharacterCombat
     /// </summary>
     public int Received { get; init; }
 
-    /// <summary>Healing up to the maximum; any healing ends the death saves (the simulator's heal).</summary>
-    public CharacterCombat Healed(int amount) =>
-        amount <= 0 ? this : this with { Damage = Math.Max(0, Damage - amount), DeathSaveSuccesses = 0, DeathSaveFailures = 0 };
+    /// <summary>
+    /// How many times this state was written, by anyone (the player's own saves in any tab, a party member's potion,
+    /// the DM). Kept by the server alone. A save that names the revision it was made from is refused with 409 when
+    /// the state changed since (another tab, a second save still on its way), and the app makes its change again on
+    /// top of what is there. A save without one (an API client that does not know revisions) is checked against
+    /// <see cref="Received"/> only, as before. Null in states written before revisions existed: 0.
+    /// </summary>
+    public int? Revision { get; init; }
+
+    /// <summary>
+    /// The request ids of the latest changes made from outside (a potion given, the DM's damage), newest last, so
+    /// a request sent twice (a retry, a double tap) changes the state once. Kept by the server alone.
+    /// </summary>
+    public List<string>? Applied { get; init; }
+
+    /// <summary>
+    /// Concentration saves still to make, oldest first: each hit while concentrating asks for one (the DM's damage,
+    /// the player's own). The player makes them in the Battle view or the play sheet. Null in a save from an app that
+    /// does not know them: the stored ones are kept.
+    /// </summary>
+    public List<PendingSave>? PendingSaves { get; init; }
+
+    /// <summary>The conditions that leave a creature incapacitated (Player's Handbook): they end concentration.</summary>
+    public static readonly IReadOnlyList<string> Incapacitating = ["Incapacitated", "Paralyzed", "Petrified", "Stunned", "Unconscious"];
+
+    /// <summary>Concentration ends: the spell, what it does, and the saves still asked for it.</summary>
+    public CharacterCombat ConcentrationEnded() =>
+        Concentration is null
+            ? PendingSaves is { Count: > 0 } ? this with { PendingSaves = [] } : this
+            : this with
+            {
+                Concentration = null,
+                Effects = [.. Effects.Where(e => !string.Equals(e.Split('@')[0], Concentration, StringComparison.OrdinalIgnoreCase))],
+                PendingSaves = [],
+            };
+
+    /// <summary>
+    /// A condition put on or taken off; an incapacitating one ends concentration (the web app's withCondition, the
+    /// cases in lib/rules/fixtures/damage-cases.json).
+    /// </summary>
+    public CharacterCombat WithCondition(string name, bool on)
+    {
+        var has = Conditions.Contains(name, StringComparer.OrdinalIgnoreCase);
+        if (on == has)
+        {
+            return this;
+        }
+        var next = this with { Conditions = on ? [.. Conditions, name] : [.. Conditions.Where(c => !string.Equals(c, name, StringComparison.OrdinalIgnoreCase))] };
+        return on && Incapacitating.Contains(name, StringComparer.OrdinalIgnoreCase) ? next.ConcentrationEnded() : next;
+    }
+
+    /// <summary>How many request ids <see cref="Applied"/> remembers.</summary>
+    public const int AppliedKept = 50;
+
+    /// <summary>Whether a change with this request id was made already.</summary>
+    public bool HasApplied(string? requestId) => requestId is not null && Applied?.Contains(requestId, StringComparer.Ordinal) == true;
+
+    /// <summary>
+    /// This state after a change from outside: counted as received and as a write, with its request id remembered.
+    /// </summary>
+    public CharacterCombat ChangedFromOutside(string? requestId) => this with
+    {
+        Received = Received + 1,
+        Revision = (Revision ?? 0) + 1,
+        Applied = requestId is null ? Applied : [.. (Applied ?? []).Append(requestId).TakeLast(AppliedKept)],
+    };
+
+    /// <summary>
+    /// Healing up to the maximum; any healing ends the death saves, and healing at 0 hit points wakes the character
+    /// (Unconscious goes) when the maximum is known (the web app's heal, lib/rules/battle.ts).
+    /// </summary>
+    public CharacterCombat Healed(int amount, int? maxHitPoints = null) =>
+        amount <= 0
+            ? this
+            : this with
+            {
+                Damage = Math.Max(0, Damage - amount),
+                DeathSaveSuccesses = 0,
+                DeathSaveFailures = 0,
+                Conditions = maxHitPoints is int max && Damage >= max ? [.. Conditions.Where(c => c != "Unconscious")] : Conditions,
+            };
+
+    /// <summary>The concentration save a hit asks for: DC 10 or half the damage, whichever is higher, at most 30.</summary>
+    public static int ConcentrationDc(int damage) => Math.Min(30, Math.Max(10, damage / 2));
+
+    /// <summary>
+    /// Damage (Player's Handbook, both editions), the same rule as the web app's takeDamageWithOutcome
+    /// (lib/rules/battle.ts; the cases in lib/rules/fixtures/damage-cases.json are checked on both sides): temporary hit
+    /// points take it first. Dropping to 0 hit points makes the character unconscious, starts the death saves afresh
+    /// and ends concentration (and what the spell does); damage left over of at least the maximum kills outright.
+    /// Damage at 0 hit points is a failed death save (two for a critical hit), or death when it is at least the maximum.
+    /// </summary>
+    public (CharacterCombat State, DamageOutcome Outcome) Damaged(int amount, int maxHitPoints, bool critical = false)
+    {
+        if (amount <= 0)
+        {
+            return (this, new DamageOutcome(0, false, 0, false, null, null));
+        }
+        var absorbed = Math.Min(TemporaryHitPoints, amount);
+        var rest = amount - absorbed;
+        var hp = Math.Max(0, maxHitPoints - Damage);
+        var next = this with { TemporaryHitPoints = TemporaryHitPoints - absorbed };
+        bool dropped = false, died = false;
+        var failures = 0;
+        string? ended = null;
+        if (rest > 0 && hp == 0)
+        {
+            // already down: a failed death save, or two for a critical hit; death when the damage is at least the maximum
+            var total = rest >= maxHitPoints ? 3 : Math.Min(3, DeathSaveFailures + (critical ? 2 : 1));
+            failures = total - DeathSaveFailures;
+            died = total >= 3;
+            next = next with { DeathSaveFailures = total };
+        }
+        else if (rest > 0)
+        {
+            var damage = Math.Min(maxHitPoints, Damage + rest);
+            next = next with { Damage = damage };
+            if (damage >= maxHitPoints)
+            {
+                dropped = true;
+                died = rest - hp >= maxHitPoints;
+                ended = Concentration;
+                next = next with
+                {
+                    DeathSaveSuccesses = 0,
+                    DeathSaveFailures = died ? 3 : 0,
+                    Concentration = null,
+                    Effects = Concentration is null
+                        ? Effects
+                        : [.. Effects.Where(e => !string.Equals(e.Split('@')[0], Concentration, StringComparison.OrdinalIgnoreCase))],
+                    Conditions = Conditions.Contains("Unconscious") ? Conditions : [.. Conditions, "Unconscious"],
+                    PendingSaves = [],
+                };
+            }
+        }
+        int? dc = null;
+        if (next.Concentration is { } spell)
+        {
+            // the save is asked for; the player makes it
+            dc = ConcentrationDc(amount);
+            next = next with { PendingSaves = [.. next.PendingSaves ?? [], new PendingSave(dc.Value, spell)] };
+        }
+        return (next, new DamageOutcome(absorbed, dropped, failures, died, ended, dc));
+    }
 
     /// <summary>Temporary hit points do not add up: the new amount replaces the old if it is higher.</summary>
     public CharacterCombat WithTemporaryHitPoints(int amount) => this with { TemporaryHitPoints = Math.Max(TemporaryHitPoints, Math.Max(0, amount)) };
@@ -90,7 +231,7 @@ public sealed record CharacterCombat
     public string? Validate()
     {
         if (Damage is < 0 or > 100_000 || TemporaryHitPoints is < 0 or > 100_000 || HitDiceSpent is < 0 or > 100 || MaxHitPoints is < 0 or > 100_000
-            || ArmorClass is < 0 or > 100 || PassivePerception is < 0 or > 100 || Received < 0)
+            || ArmorClass is < 0 or > 100 || PassivePerception is < 0 or > 100 || Received < 0 || Revision < 0)
         {
             return "Damage, temporary hit points and hit dice spent must be zero or more (and not absurdly large).";
         }
@@ -127,6 +268,10 @@ public sealed record CharacterCombat
         {
             return rolls.Select(r => r?.Validate()).FirstOrDefault(p => p is not null) ?? "At most 40 favorite rolls, each with an id of its own.";
         }
+        if (PendingSaves is { } pending && (pending.Count > 20 || pending.Any(p => p is null || p.Dc is < 0 or > 100 || p.Spell is not { Length: > 0 and <= 200 })))
+        {
+            return "At most 20 concentration saves waiting, each with a DC and its spell.";
+        }
         if (Exhaustion is < 0 or > 10 || DeathSaveSuccesses is < 0 or > 3 || DeathSaveFailures is < 0 or > 3)
         {
             return "Exhaustion is 0 to 10; death saves 0 to 3 each.";
@@ -134,6 +279,16 @@ public sealed record CharacterCombat
         return null;
     }
 }
+
+/// <summary>
+/// What a hit did beyond the numbers (see <see cref="CharacterCombat.Damaged"/>): temporary hit points it took, whether
+/// it brought the character to 0, death save failures it added, death, the concentration it ended, and the DC of the
+/// concentration save when the character still concentrates.
+/// </summary>
+public sealed record DamageOutcome(int Absorbed, bool Dropped, int Failures, bool Died, string? ConcentrationEnded, int? ConcentrationDc);
+
+/// <summary>A concentration save a hit asked for, still to be made: its DC and the spell concentrated on then.</summary>
+public sealed record PendingSave(int Dc, string Spell);
 
 /// <summary>A familiar, companion or summoned creature: a creature from the Compendium of Lore (or one named by hand).</summary>
 public sealed record CharacterCompanion

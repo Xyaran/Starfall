@@ -4196,6 +4196,26 @@
         }
       }
     },
+    "/api/campaigns/{campaignId}/entries/{entryId}/duplicate": {
+      "post": {
+        "tags": [
+          "Campaigns"
+        ],
+        "operationId": "StarlightsModulesCharactersEndpointsCampaignsDuplicateEncounterEndpoint",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignEntryModel"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/campaigns/{campaignId}/item-effect": {
       "post": {
         "tags": [
@@ -4293,6 +4313,86 @@
         "responses": {
           "204": {
             "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/campaigns/{campaignId}/party-effect": {
+      "post": {
+        "tags": [
+          "Campaigns"
+        ],
+        "operationId": "StarlightsModulesCharactersEndpointsCampaignsPartyEffectEndpoint",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartyEffectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartyEffectResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/campaigns/{campaignId}/party-effect/undo": {
+      "post": {
+        "tags": [
+          "Campaigns"
+        ],
+        "operationId": "StarlightsModulesCharactersEndpointsCampaignsPartyUndoEndpoint",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartyUndoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartyEffectResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/campaigns/{campaignId}/party-defenses": {
+      "get": {
+        "tags": [
+          "Campaigns"
+        ],
+        "operationId": "StarlightsModulesCharactersEndpointsCampaignsPartyDefensesEndpoint",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartyDefensesResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -4425,6 +4525,26 @@
         }
       }
     },
+    "/api/admin/content-health": {
+      "get": {
+        "tags": [
+          "Starlights.Application"
+        ],
+        "operationId": "StarlightsApplicationContentContentHealthEndpoint",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentHealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/status": {
       "get": {
         "tags": [
@@ -4543,6 +4663,10 @@
           "elementId": {
             "type": "string",
             "format": "uuid"
+          },
+          "dmAgreed": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -4867,6 +4991,31 @@
               "null",
               "string"
             ]
+          },
+          "warning": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "askDm": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "allowed": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "allowedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -5487,6 +5636,24 @@
           }
         }
       },
+      "CharacterChange": {
+        "required": [
+          "character",
+          "changes"
+        ],
+        "type": "object",
+        "properties": {
+          "character": {
+            "type": "string"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "CharacterClassDataModel": {
         "type": "object",
         "properties": {
@@ -5669,6 +5836,33 @@
               "string"
             ],
             "format": "int32"
+          },
+          "revision": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "applied": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "pendingSaves": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PendingSave"
+            }
           }
         }
       },
@@ -6568,6 +6762,9 @@
               "string"
             ]
           },
+          "rules": {
+            "type": "string"
+          },
           "auroraId": {
             "type": [
               "null",
@@ -6877,6 +7074,36 @@
           }
         }
       },
+      "ContentCharacterReport": {
+        "required": [
+          "updated",
+          "failed",
+          "changed"
+        ],
+        "type": "object",
+        "properties": {
+          "updated": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "failed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "changed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CharacterChange"
+            }
+          }
+        }
+      },
       "ContentCheckResponse": {
         "required": [
           "checkedAt",
@@ -6896,6 +7123,96 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ContentSourceCheck"
+            }
+          }
+        }
+      },
+      "ContentHealthEntry": {
+        "required": [
+          "auroraId",
+          "name",
+          "type",
+          "source",
+          "effects"
+        ],
+        "type": "object",
+        "properties": {
+          "auroraId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "source": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "effects": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ContentHealthResponse": {
+        "required": [
+          "contentVersion",
+          "counts",
+          "byType",
+          "recognised",
+          "conflicts"
+        ],
+        "type": "object",
+        "properties": {
+          "contentVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "counts": {
+            "type": "object",
+            "additionalProperties": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          "byType": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "pattern": "^-?(?:0|[1-9]\\d*)$",
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "format": "int32"
+              }
+            }
+          },
+          "recognised": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContentHealthEntry"
+            }
+          },
+          "conflicts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContentHealthEntry"
             }
           }
         }
@@ -6954,6 +7271,16 @@
           },
           "entries": {
             "$ref": "#/components/schemas/ImportEntryCounts"
+          },
+          "characters": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ContentCharacterReport"
+              }
+            ]
           }
         }
       },
@@ -8104,6 +8431,81 @@
               "null",
               "string"
             ]
+          },
+          "bonuses": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/CustomItemBonus"
+            }
+          }
+        }
+      },
+      "CustomItemBonus": {
+        "type": "object",
+        "properties": {
+          "stat": {
+            "type": "string"
+          },
+          "value": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "DamageOutcome": {
+        "required": [
+          "absorbed",
+          "dropped",
+          "failures",
+          "died",
+          "concentrationEnded",
+          "concentrationDc"
+        ],
+        "type": "object",
+        "properties": {
+          "absorbed": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "dropped": {
+            "type": "boolean"
+          },
+          "failures": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "died": {
+            "type": "boolean"
+          },
+          "concentrationEnded": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "concentrationDc": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -9934,6 +10336,15 @@
             ],
             "format": "int32"
           },
+          "enhancement": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
           "description": {
             "type": "string"
           }
@@ -10264,8 +10675,11 @@
           "duplicate-id",
           "element-incomplete",
           "requirement-unsupported",
+          "rule-unsupported",
           "text-only",
-          "entries-skipped"
+          "entries-skipped",
+          "mechanic-recognised",
+          "mechanic-conflict"
         ]
       },
       "ImportDiagnosticImporter": {
@@ -10447,6 +10861,12 @@
             ],
             "format": "int32"
           },
+          "ability": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "imageUrl": {
             "type": [
               "null",
@@ -10524,6 +10944,12 @@
               "string"
             ],
             "format": "int32"
+          },
+          "requestId": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -10903,6 +11329,10 @@
           },
           "on": {
             "type": "boolean"
+          },
+          "whileConcentrating": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -10977,6 +11407,12 @@
           },
           "eligible": {
             "type": "boolean"
+          },
+          "askDm": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -11018,6 +11454,31 @@
           },
           "name": {
             "type": "string"
+          },
+          "warning": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "askDm": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "allowed": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "allowedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -11062,6 +11523,42 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "NightlyHold": {
+        "required": [
+          "since",
+          "content",
+          "differences",
+          "promoteCommand"
+        ],
+        "type": "object",
+        "properties": {
+          "since": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "content": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "differences": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "promoteCommand": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -11118,6 +11615,16 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "held": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NightlyHold"
+              }
+            ]
           }
         }
       },
@@ -11143,6 +11650,212 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "PartyDefenses": {
+        "required": [
+          "characterId",
+          "resistances",
+          "immunities",
+          "vulnerabilities"
+        ],
+        "type": "object",
+        "properties": {
+          "characterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "resistances": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "immunities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "vulnerabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "PartyDefensesResponse": {
+        "required": [
+          "party"
+        ],
+        "type": "object",
+        "properties": {
+          "party": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartyDefenses"
+            }
+          }
+        }
+      },
+      "PartyEffectRequest": {
+        "required": [
+          "requestId",
+          "targets"
+        ],
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "targets": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PartyEffectTarget"
+            }
+          }
+        }
+      },
+      "PartyEffectResponse": {
+        "required": [
+          "results"
+        ],
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartyEffectResult"
+            }
+          }
+        }
+      },
+      "PartyEffectResult": {
+        "required": [
+          "characterId",
+          "name",
+          "hitPoints",
+          "maxHitPoints",
+          "temporaryHitPoints",
+          "damage",
+          "repeated"
+        ],
+        "type": "object",
+        "properties": {
+          "characterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "hitPoints": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "maxHitPoints": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "temporaryHitPoints": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "damage": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DamageOutcome"
+              }
+            ]
+          },
+          "repeated": {
+            "type": "boolean"
+          },
+          "before": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PartySnapshot"
+              }
+            ]
+          },
+          "revision": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "PartyEffectTarget": {
+        "required": [
+          "characterId",
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "characterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
+          },
+          "critical": {
+            "type": "boolean",
+            "default": false
+          },
+          "condition": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "on": {
+            "type": "boolean",
+            "default": true
           }
         }
       },
@@ -11198,6 +11911,139 @@
           },
           "missing": {
             "type": "boolean"
+          }
+        }
+      },
+      "PartySnapshot": {
+        "required": [
+          "damage",
+          "temporaryHitPoints",
+          "deathSaveSuccesses",
+          "deathSaveFailures",
+          "conditions",
+          "concentration",
+          "effects",
+          "pendingSaves"
+        ],
+        "type": "object",
+        "properties": {
+          "damage": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "temporaryHitPoints": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "deathSaveSuccesses": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "deathSaveFailures": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "conditions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "concentration": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "effects": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pendingSaves": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PendingSave"
+            }
+          }
+        }
+      },
+      "PartyUndoRequest": {
+        "required": [
+          "requestId",
+          "characterId",
+          "revision",
+          "before"
+        ],
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "characterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "before": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PartySnapshot"
+              }
+            ]
+          }
+        }
+      },
+      "PendingSave": {
+        "required": [
+          "dc",
+          "spell"
+        ],
+        "type": "object",
+        "properties": {
+          "dc": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "spell": {
+            "type": "string"
           }
         }
       },
@@ -11301,6 +12147,12 @@
           "elementId": {
             "type": "string",
             "format": "uuid"
+          },
+          "dmAgreed": {
+            "type": "boolean"
+          },
+          "allowIneligible": {
+            "type": "boolean"
           }
         }
       },
@@ -11864,6 +12716,12 @@
           "eligible": {
             "type": "boolean"
           },
+          "askDm": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "spell": {
             "oneOf": [
               {
@@ -11964,7 +12822,8 @@
           "databaseProblem",
           "migrations",
           "counts",
-          "content"
+          "content",
+          "release"
         ],
         "type": "object",
         "properties": {
@@ -12009,6 +12868,9 @@
           },
           "content": {
             "$ref": "#/components/schemas/ContentStatus"
+          },
+          "release": {
+            "$ref": "#/components/schemas/SoftwareRelease"
           }
         }
       },
@@ -12164,11 +13026,98 @@
           }
         }
       },
+      "SoftwareRelease": {
+        "required": [
+          "status",
+          "repository",
+          "installedCommit",
+          "latestTag",
+          "latestName",
+          "publishedAt",
+          "notesUrl",
+          "commitsBehind",
+          "commitsAhead",
+          "checkedAt",
+          "problem"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "repository": {
+            "type": "string"
+          },
+          "installedCommit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "latestTag": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "latestName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "publishedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "notesUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "commitsBehind": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "commitsAhead": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "checkedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "problem": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "SourceModel": {
         "required": [
           "name",
           "group",
-          "elements"
+          "elements",
+          "rules"
         ],
         "type": "object",
         "properties": {
@@ -12185,6 +13134,9 @@
               "string"
             ],
             "format": "int32"
+          },
+          "rules": {
+            "type": "string"
           }
         }
       },

@@ -1,45 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  effectFor,
-  effectiveArmorClass,
-  effectiveSpeed,
-  hitChanceWithDie,
-  itemHealing,
-  itemRiders,
-  average,
-  averageGreatWeapon,
-  castingAction,
-  critical,
-  EMPTY_COMBAT,
-  expectedDamage,
-  findPool,
-  formatRoll,
-  heal,
-  hitChance,
-  longRest,
-  newRage,
-  newTurn,
-  parseRoll,
-  parseUsage,
-  poolFromText,
-  regainsOneOnShortRest,
-  shortRest,
-  spellEffect,
-  spellMechanicsOf,
-  spellTraceKey,
-  takeDamage,
-  comesBackOn,
-  customKey,
-  newDay,
-  removeResource,
-  resourceMax,
-  resourceTraceKey,
-  saveResource,
-  usesKeyOf,
-  RESOURCE_DAMAGE,
-  type CustomResource,
-  type ResourceFacts,
-} from "./battle";
+import { effectFor, effectiveArmorClass, effectiveSpeed, hitChanceWithDie, itemHealing, itemRiders, average, averageGreatWeapon, castingAction, critical, EMPTY_COMBAT, expectedDamage, findPool, formatRoll, heal, hitChance, longRest, newRage, newTurn, parseRoll, parseUsage, poolFromText, regainsOneOnShortRest, restOfRegain, shortRest, spellEffect, spellMechanicsOf, spellTraceKey, takeDamage, comesBackOn, customKey, newDay, removeResource, resourceMax, resourceTraceKey, saveResource, usesKeyOf, RESOURCE_DAMAGE, type CustomResource, type ResourceFacts, concentrationAdvantage, rollSave } from "./battle";
 import { TraceRecorder } from "./trace";
 
 // spell texts below are written for these tests in the shape of the books' wording, not copied from them
@@ -467,3 +427,42 @@ describe("active effects", () => {
   });
 });
 
+describe("pools whose sheet text names no rest (Phase 1, G3)", () => {
+  it("reads the rest from the feature's full description", () => {
+    expect(restOfRegain("When you expend a Focus Point, it is unavailable until you finish a Short or Long Rest, at the end of which you regain all your expended points.")).toBe("short");
+    expect(restOfRegain("When you spend a ki point, it is unavailable until you finish a short or long rest, at the end of which you draw all of your expended ki back into yourself.")).toBe("short");
+    expect(restOfRegain("You regain all of your expended superiority dice when you finish a short or long rest.")).toBe("short");
+    expect(restOfRegain("You regain all spent sorcery points when you finish a long rest. Any spell slot you create with this feature vanishes when you finish a long rest.")).toBe("long");
+    expect(restOfRegain("You regain one expended use when you finish a Short Rest, and you regain all expended uses when you finish a Long Rest.")).toBe("long");
+    expect(restOfRegain("You learn maneuvers that are fueled by special dice.")).toBeUndefined();
+  });
+
+  it("a Focus Point or superiority die pool comes back on a short rest though its sheet text says nothing", () => {
+    expect(poolFromText([{ text: "You have 5 Focus Points.", regain: "short" }], "Focus Point")).toEqual({ max: 5, recharge: "short" });
+    expect(poolFromText([{ text: "You have 4 superiority dice which are d8s.", regain: "short" }], "Superiority Die")).toEqual({ max: 4, recharge: "short" });
+    // Sorcery Points stay a long rest's
+    expect(poolFromText([{ text: "You have 6 Sorcery Points.", regain: "long" }], "Sorcery Point")).toEqual({ max: 6, recharge: "long" });
+    // without a description the short text decides, as before
+    expect(poolFromText([{ text: "You have 5 Focus Points." }], "Focus Point")).toEqual({ max: 5, recharge: "long" });
+  });
+
+  it("a short rest brings the pool back in the Battle view", () => {
+    const focus = [{ title: "Focus Points", usage: "5/Short Rest" }];
+    expect(shortRest({ ...EMPTY_COMBAT, uses: { "Focus Points": 3 } }, focus, 0, 0).uses).toEqual({});
+  });
+});
+
+
+describe("concentration saves rolled here", () => {
+  const seq = (...rolls: number[]) => () => (rolls.shift()! - 1) / 20;
+  it("rolls one d20, or two and keeps the better or the worse", () => {
+    expect(rollSave(3, "normal", seq(9, 20))).toEqual({ dice: [9], d20: 9, total: 12 });
+    expect(rollSave(3, "advantage", seq(4, 15))).toEqual({ dice: [4, 15], d20: 15, total: 18 });
+    expect(rollSave(-1, "disadvantage", seq(4, 15))).toEqual({ dice: [4, 15], d20: 4, total: 3 });
+  });
+  it("War Caster and Eldritch Mind give advantage; a feature that only mentions them doesn't", () => {
+    expect(concentrationAdvantage([{ title: "Alert" }, { title: "War Caster" }])).toBe("War Caster");
+    expect(concentrationAdvantage([{ title: "Eldritch Mind" }])).toBe("Eldritch Mind");
+    expect(concentrationAdvantage([{ title: "War Caster's Focus" }, { title: "Resilient (Constitution)" }])).toBeNull();
+  });
+});

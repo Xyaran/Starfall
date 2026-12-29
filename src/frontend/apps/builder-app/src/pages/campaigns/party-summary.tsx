@@ -8,7 +8,7 @@ import { useSheetData, type SheetData } from "@/lib/api/sheet";
 import { formatCoins } from "@/lib/rules/ledger";
 import { cn } from "@/lib/utils";
 
-import { useGameTerms } from "@/i18n/game-terms";
+import { useDefenseWords, useGameTerms } from "@/i18n/game-terms";
 import { useContentNames } from "@/i18n/content-names";
 import { useUnits } from "@/components/units-provider";
 const signed = (n: number) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);
@@ -81,19 +81,16 @@ function Details({ s }: { s: SheetData }) {
   const u = useUnits();
   const { t } = useTranslation();
   const terms = useGameTerms();
+  const defenseWords = useDefenseWords();
   const speeds = [u.distance(s.speeds.walk), s.speeds.fly && t("vitals.fly", { n: u.distanceNumber(s.speeds.fly) }), s.speeds.swim && t("vitals.swim", { n: u.distanceNumber(s.speeds.swim) }), s.speeds.climb && t("vitals.climb", { n: u.distanceNumber(s.speeds.climb) })].filter(Boolean).join(", ");
-  const defenses = [
-    s.defenses.resistances.length && t("battle.header.resists", { list: s.defenses.resistances.join(", ") }),
-    s.defenses.immunities.length && t("battle.header.immune", { list: s.defenses.immunities.join(", ") }),
-    s.defenses.vulnerabilities.length && t("battle.header.vulnerable", { list: s.defenses.vulnerabilities.join(", ") }),
-  ].filter(Boolean);
+  const defenses = defenseWords(s.defenses);
   const magic = s.equipment.magicGear;
   return (
     <div className="space-y-3 text-sm">
       <dl className="grid grid-cols-3 gap-2">
         <Stat label={t("vitals.ac")} value={s.armorClass} />
         <Stat label={t("campaign.party.maxHp")} value={s.hitPoints ?? "—"} />
-        <Stat label={t("vitals.initiative")} value={signed(s.initiative)} />
+        <Stat label={t("vitals.initiative")} value={signed(s.initiative)} note={s.initiativeAdvantage ? t("vitals.advantage") : undefined} />
       </dl>
       <p className="leading-snug">
         <span className="mr-1.5 text-xs font-medium uppercase text-muted-foreground">{t("campaign.party.passive")}</span>
@@ -143,11 +140,14 @@ function Details({ s }: { s: SheetData }) {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string | number }) {
+function Stat({ label, value, note }: { label: string; value: string | number; note?: string }) {
   return (
     <div className="rounded-md border px-2 py-1 text-center">
       <dt className="truncate text-[11px] uppercase leading-tight text-muted-foreground">{label}</dt>
-      <dd className="text-lg font-semibold leading-tight">{value}</dd>
+      <dd className="text-lg font-semibold leading-tight">
+        {value}
+        {note && <span className="block text-[11px] font-normal text-muted-foreground">{note}</span>}
+      </dd>
     </div>
   );
 }

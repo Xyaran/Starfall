@@ -41,6 +41,8 @@ export interface SheetFigures {
   facts: CharacterFacts & { strength: number };
   proficiencyBonus: number;
   initiative: number;
+  /** Feral Instinct, a Weapon of Warning: initiative is rolled with advantage */
+  initiativeAdvantage: boolean;
   speeds: { walk: number; fly: number; climb: number; swim: number };
   passivePerception: number;
   armorClass: number;
@@ -74,8 +76,9 @@ export function sheetFigures(input: SheetFigureInput, trace?: TraceRecorder): Sh
     facts,
     proficiencyBonus,
     initiative: initiativeOf(mod, stat, trace),
+    initiativeAdvantage: input.has.has("ID_INTERNAL_GRANTS_INITIATIVE_ADVANTAGE"),
     speeds: speedsOf(stat, trace),
-    passivePerception: passivePerceptionOf(input.perception, mod("WIS"), trace),
+    passivePerception: passivePerceptionOf(input.perception, mod("WIS"), trace, stat("perception:passive"), input.statistics.find((s) => s.groupName === "perception:passive")?.values?.[0]),
     armorClass: armor.total,
     armor,
     attacks: sheetAttackLines(input.inventory, input.catalog, facts, trace),
@@ -107,18 +110,31 @@ export function initiativeOf(mod: (abbreviation: Ability) => number, stat: Stat,
   return value;
 }
 
-/** Passive Perception: 10 plus the Perception skill's bonus (the Wisdom modifier until the skills have loaded). */
-export function passivePerceptionOf(perception: number | undefined, wisdom: number, trace?: TraceRecorder): number {
-  const value = 10 + (perception ?? wisdom);
-  trace
+/**
+ * Passive Perception: 10 plus the Perception skill's bonus (the Wisdom modifier until the skills have loaded), plus
+ * Aurora's perception:passive statistic (2014 Observant +5, 2014 Sentinel Shield +5).
+ */
+export function passivePerceptionOf(
+  perception: number | undefined,
+  wisdom: number,
+  trace?: TraceRecorder,
+  bonus?: number,
+  bonusSource?: { source: string; displayName?: string | null },
+): number {
+  const value = 10 + (perception ?? wisdom) + (bonus ?? 0);
+  const t = trace
     ?.begin("passive-perception", "Passive Perception")
     .start(10, "Base", fixed("Passive Perception"))
-    .add(perception ?? wisdom, perception === undefined ? "Wisdom modifier" : "Perception", perception === undefined ? abilityModifier("WIS") : calculated("skill:perception"))
-    .finish(value);
+    .add(perception ?? wisdom, perception === undefined ? "Wisdom modifier" : "Perception", perception === undefined ? abilityModifier("WIS") : calculated("skill:perception"));
+  if (bonus) t?.add(bonus, bonusSource?.displayName ?? bonusSource?.source ?? "Passive Perception bonuses", calculated("perception:passive"));
+  t?.finish(value);
   return value;
 }
 
-/** Attacks in one Attack action: 2 with Extra Attack, more for a high-level fighter. */
+/**
+ * Attacks in one Attack action: 2 with Extra Attack, more for a high-level fighter. The figure is shown for every
+ * weapon, so a warlock's Thirsting Blade and Devouring Blade (the pact weapon only) are left to their own sheet text.
+ */
 export function attacksPerAction(registrationNames: string[]): number {
   return Math.max(
     1,
@@ -129,6 +145,26 @@ export function attacksPerAction(registrationNames: string[]): number {
       return n ? 1 + Number(n) : 1;
     }),
   );
+}
+
+/**
+ * The level a feature's sheet text follows: the level in the class that gives it (a Rogue 8 / Warlock 5 reads Cunning
+ * Strike at Rogue 8), or the character level for a feat, also one taken in a class's place, and for anything outside a
+ * class (species, background). The server counts an option's level the same way (CharacterRequirementValues.LevelFor).
+ * @param chain the feature's registration, then its parents, nearest first
+ */
+export function featureLevel(chain: readonly { registrationId: string; type: string }[], classLevels: ReadonlyMap<string, number>, characterLevel: number): number {
+  for (const r of chain) {
+    if (r.type === "Feat" || r.type === "Feat Feature") return characterLevel;
+    const level = classLevels.get(r.registrationId);
+    if (level !== undefined) return level;
+  }
+  return characterLevel;
+}
+
+/** A feature's sheet text at a level: the description with the highest level at or below it. */
+export function describedAt<T extends { level: number }>(descriptions: readonly T[] | undefined, level: number): T | undefined {
+  return descriptions?.filter((d) => d.level <= level).sort((a, b) => b.level - a.level)[0];
 }
 
 const SPEED_BONUSES: Record<string, string> = { "innate-speed": "Speed bonuses that depend on what is worn", speed: "Other speed bonuses" };
@@ -250,10 +286,19 @@ function recordHitPoints(t: TraceBuilder, classes: { level: number; die: number;
 
 /**
  * A spellcasting's attack bonus and save DC as the server works them out (with item bonuses such as a rod's,
- * "<class>:spellcasting:attack" and "spellcasting:dc"), found by the spellcasting's name; proficiency plus the ability
- * modifier only for a spellcasting the server has not worked out.
+ * "<class>:spellcasting:attack" and "spellcasting:dc"), found by the spellcasting's name; for a spellcasting the
+ * server has not worked out, proficiency plus the ability modifier plus the bonuses every caster gets from items
+ * (the generic spellcasting:attack and spellcasting:dc: Wand of the War Mage, Robe of the Archmagi).
  */
-export function spellcastingFigures(name: string, abilityModifier: number, proficiencyBonus: number, server: readonly Pick<Caster, "name" | "attack" | "dc">[] | undefined): { attackBonus: number; saveDc: number } {
+export function spellcastingFigures(
+  name: string,
+  abilityModifier: number,
+  proficiencyBonus: number,
+  server: readonly Pick<Caster, "name" | "attack" | "dc">[] | undefined,
+  generic: { attack: number; dc: number } = { attack: 0, dc: 0 },
+): { attackBonus: number; saveDc: number } {
   const own = server?.find((c) => c.name.toLowerCase() === name.toLowerCase());
-  return own ? { attackBonus: own.attack, saveDc: own.dc } : { attackBonus: proficiencyBonus + abilityModifier, saveDc: 8 + proficiencyBonus + abilityModifier };
+  return own
+    ? { attackBonus: own.attack, saveDc: own.dc }
+    : { attackBonus: proficiencyBonus + abilityModifier + generic.attack, saveDc: 8 + proficiencyBonus + abilityModifier + generic.dc };
 }

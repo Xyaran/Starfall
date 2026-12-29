@@ -28,7 +28,8 @@ export function PrepareSpells({ casters, magic, onChange }: { casters: Caster[];
               {max !== null ? t("battle.prepare.countMax", { count, max, left: Math.max(0, max - count) }) : t("battle.prepare.count", { count })}
             </p>
             <SpellBrowser
-              label={t("battle.prepare.label", { name: c.name })}
+              label={t("battle.prepare.preparation", { name: c.name })}
+              rules={{ edition: c.edition }}
               entries={ids.flatMap((id) => {
                 const known = c.spells.find((s) => s.elementId === id);
                 const f = index.byId?.get(id);
@@ -44,6 +45,7 @@ export function PrepareSpells({ casters, magic, onChange }: { casters: Caster[];
                     source: f?.source,
                     figures: f,
                     status: automatic ? t("battle.prepare.always") : on ? t("battle.prepare.prepared") : t("battle.prepare.notPrepared"),
+                    picked: automatic || on,
                     requirement: problem,
                     action: (
                       <Button

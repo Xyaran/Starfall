@@ -1,9 +1,11 @@
-﻿using FastEndpoints;
+using FastEndpoints;
+using Microsoft.Extensions.Logging;
 using Starlights.Modules.Characters.Data;
 using Starlights.Modules.Characters.Domain;
 using Starlights.Modules.Characters.Domain.Characters;
 using Starlights.Modules.Characters.Domain.Registrations;
 using Starlights.Modules.Characters.Services.Processing;
+using Starlights.Modules.Characters.Services.Statistics;
 using Starlights.Modules.Elements.Integration;
 using Starlights.Platform.Data;
 
@@ -14,12 +16,16 @@ public class RegisterSelectionRuleEndpoint : Endpoint<RegisterSelectionRuleReque
     private readonly IPersistence _persistence;
     private readonly IElementsModuleQueries _elements;
     private readonly IRegistrationManager _registrationManager;
+    private readonly ISpellIndex _spells;
+    private readonly StatisticsCalculator _statistics;
 
-    public RegisterSelectionRuleEndpoint(IPersistence persistence, IElementsModuleQueries elements, IRegistrationManager registrationManager)
+    public RegisterSelectionRuleEndpoint(IPersistence persistence, IElementsModuleQueries elements, IRegistrationManager registrationManager, ISpellIndex spells, StatisticsCalculator statistics)
     {
         _persistence = persistence;
         _elements = elements;
         _registrationManager = registrationManager;
+        _spells = spells;
+        _statistics = statistics;
     }
 
     public override void Configure()
@@ -70,6 +76,44 @@ public class RegisterSelectionRuleEndpoint : Endpoint<RegisterSelectionRuleReque
             return;
         }
 
+        // the pick must be one the choice offers (its type, its supports, the character's books, no duplicate), and
+        // one the character meets the requirements of (SelectionOptions, as the options list works them out):
+        // the server decides, so a direct request or a page left open on an older build cannot slip one in
+        var characterRegistrations = await registrations.GetRegistrationsAsync(character.Id);
+        var offered = (await new SelectionOptions(_elements, _spells, _statistics).ForAsync(character, characterRegistrations, selectionRule, ct))
+            .FirstOrDefault(o => o.Element.Id == element.Id);
+        if (offered is null)
+        {
+            AddError(r => r.ElementId, $"{element.Name} is not one of the options of {selectionRule.Name}.");
+            await Send.ErrorsAsync(cancellation: ct);
+            return;
+        }
+        if (!offered.Eligible && !req.DmAgreed && !req.AllowIneligible)
+        {
+            AddError(r => r.ElementId, offered.Requirements.Unknown
+                ? $"{element.Name} asks for something Starfall cannot check ({PickNote.InWords(offered.Requirements)}): take it when your DM agrees."
+                : $"{element.Name} needs {PickNote.Needs(element, "a requirement this character does not meet yet")}.");
+            await Send.ErrorsAsync(cancellation: ct);
+            return;
+        }
+        if (!offered.Eligible)
+        {
+            Logger.LogInformation("registering {Element} for {Choice} without its requirements known to be met ({Reason})", element.Name, selectionRule.Name, req.DmAgreed ? "the DM agreed" : "allowIneligible");
+        }
+
+        // the DM agreed to the pick the choice already has: only that is written down, what the pick brought stays
+        if (req.DmAgreed && selectionRule.SelectedOption?.Value == element.Id
+            && characterRegistrations.FirstOrDefault(r => r.Id == selectionRule.SelectionRegistrationId) is { } currentPick)
+        {
+            if (!offered.Eligible)
+            {
+                currentPick.AllowException(DateTimeOffset.UtcNow);
+                await _persistence.SaveChangesAsync();
+            }
+            await Send.OkAsync(new RegisterSelectionRuleResponse { RegistrationId = currentPick.Id }, ct);
+            return;
+        }
+
         // picking another option replaces the current pick, and everything that pick brought with it
         if (selectionRule.HasCurrentSelection())
         {
@@ -86,6 +130,10 @@ public class RegisterSelectionRuleEndpoint : Endpoint<RegisterSelectionRuleReque
         newRegistration.SetParentRegistration(parentRegistration);
         newRegistration.SetProgressionOrigin(parentRegistration);
         newRegistration.SetOriginatingRule(selectionRule.Id);
+        if (!offered.Eligible && req.DmAgreed)
+        {
+            newRegistration.AllowException(DateTimeOffset.UtcNow);
+        }
 
         // register the new registration (this will also trigger any registration behaviors)
         await _registrationManager.Register(newRegistration);

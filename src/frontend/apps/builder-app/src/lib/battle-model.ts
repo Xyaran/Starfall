@@ -25,6 +25,8 @@ import {
   type Usage,
 } from "@/lib/rules/battle";
 import { TraceRecorder } from "@/lib/rules/trace";
+import { unarmedStrike } from "@/lib/rules/unarmed";
+import { freeCastKey, freeCastUsage } from "@/lib/rules/free-casts";
 
 export type Slot = "Action" | "Bonus Action" | "Reaction" | "Attack" | "Other";
 
@@ -32,6 +34,8 @@ export interface WeaponAttack {
   name: string;
   /** the inventory entry, for its magic item's powers */
   entryId?: string;
+  /** the item's own name, for its compendium entry, when `name` says more ("Longbow · Ammunition, +1") */
+  itemName?: string;
   /** how it is used ("Two hands", "Thrown"), when the weapon can be used more than one way */
   mode?: string;
   /** held this way now; an item weapon not equipped must be drawn first */
@@ -92,6 +96,8 @@ export interface BattleModel {
   mod: (abbreviation: string) => number;
   weapons: WeaponAttack[];
   unarmed: WeaponAttack;
+  /** a monk's bonus action unarmed strikes: Martial Arts' one, and how many Flurry of Blows makes (0 without it) */
+  bonusStrikes: { martialArts: boolean; flurry: number };
   offHand: WeaponAttack[];
   /** whether each off-hand attack takes a bonus action, or is part of the Attack action (Nick) */
   offHandAction: Record<string, "Attack" | "Bonus Action">;
@@ -99,6 +105,11 @@ export interface BattleModel {
   features: BattleFeature[];
   standard: StandardAction[];
   spells: BattleSpell[];
+  /**
+   * the free casts of spells (a species', feat's or background's, Mystic Arcanum: lib/rules/free-casts), as uses that
+   * come back with rests like a feature's; not features of their own
+   */
+  spellUses: BattleFeature[];
   /** a magic weapon's extra damage from its text, by inventory entry (Flame Tongue ablaze, Holy Avenger vs fiends) */
   riders: Record<string, ItemRider[]>;
   grapple: string;
@@ -154,9 +165,12 @@ function castingFor(data: SheetData, spell: SheetSpell): { attackBonus: number; 
     return { attackBonus: pick.attackBonus, saveDc: pick.saveDc, modifier: m, castingName: pick.name };
   }
   const ability = ABILITIES.find((a) => spell.ability === a) ?? ABILITIES.find((a) => spell.origin.startsWith(a) || spell.origin.includes(`(${a})`));
+  // a spell cast with no class spellcasting (a feat's, a species'): proficiency, the ability and what items add to
+  // every caster's spells (Wand of the War Mage, Robe of the Archmagi)
+  const item = data.spellBonus ?? { attack: 0, dc: 0 };
   if (ability) {
     const m = mod(ABBREVIATION[ability]);
-    return { attackBonus: data.proficiencyBonus + m, saveDc: 8 + data.proficiencyBonus + m, modifier: m, castingName: ability };
+    return { attackBonus: data.proficiencyBonus + m + item.attack, saveDc: 8 + data.proficiencyBonus + m + item.dc, modifier: m, castingName: ability };
   }
   const first = data.spellcasting[0];
   if (first) {
@@ -164,7 +178,7 @@ function castingFor(data: SheetData, spell: SheetSpell): { attackBonus: number; 
     return { attackBonus: first.attackBonus, saveDc: first.saveDc, modifier: m, castingName: first.name };
   }
   const best = Math.max(mod("INT"), mod("WIS"), mod("CHA"));
-  return { attackBonus: data.proficiencyBonus + best, saveDc: 8 + data.proficiencyBonus + best, modifier: best, castingName: "" };
+  return { attackBonus: data.proficiencyBonus + best + item.attack, saveDc: 8 + data.proficiencyBonus + best + item.dc, modifier: best, castingName: "" };
 }
 
 /** The standard actions every creature has, in the character's edition's words. */
@@ -246,6 +260,7 @@ export function buildBattleModel(data: SheetData, resources?: CustomResource[] |
     if (!roll) return null;
     return {
       name: m.name,
+      itemName: m.itemName,
       entryId: m.entryId,
       mode: (byWeapon.get(m.entryId) ?? 0) > 1 || m.mode === "Thrown" || m.mode === "Off hand" ? m.mode : undefined,
       current: m.current,
@@ -270,21 +285,36 @@ export function buildBattleModel(data: SheetData, resources?: CustomResource[] |
   };
   const weapons = modes.length
     ? [...modes.filter((m) => m.mode !== "Off hand").map(fromMode).filter((w): w is WeaponAttack => w !== null), ...data.attacks.filter((a) => a.custom).flatMap(fromLine)]
-    : data.attacks.flatMap(fromLine);
+    : data.attacks.filter((a) => !a.unarmed).flatMap(fromLine);
 
-  // unarmed strike: 1 + Strength bludgeoning; a monk's Martial Arts die and Dexterity
+  // unarmed strike: 1 + Strength bludgeoning; a monk's Martial Arts die and Dexterity; the Unarmed Fighting style's
+  // die; and what worn items add (Wraps of Unarmed Power, Insignia of Claws, Eldritch Claw Tattoo: lib/rules/unarmed)
   const martialArts = data.features.find((f) => /^Martial Arts\b/i.test(f.title));
-  const martialDie = martialArts?.text.match(/\b1?d(4|6|8|10|12)\b/)?.[1];
-  const unarmedAbility = martialArts ? Math.max(str, dex) : str;
+  const strike = unarmedStrike({
+    str,
+    dex,
+    proficiencyBonus: data.proficiencyBonus,
+    features: data.features,
+    bonus: data.unarmedBonus,
+    unarmedFightingDie: data.unarmedFightingDie,
+    unarmored: data.armor ? !data.armor.armorKind && !data.armor.hasShield : undefined,
+  });
   const unarmed: WeaponAttack = {
     name: "Unarmed Strike",
     range: "5 ft",
-    bonus: unarmedAbility + data.proficiencyBonus,
-    roll: martialDie ? { dice: [{ count: 1, sides: Number(martialDie) }], bonus: unarmedAbility, type: "bludgeoning" } : { dice: [], bonus: 1 + unarmedAbility, type: "bludgeoning" },
-    properties: martialArts ? ["Martial Arts"] : [],
+    bonus: strike.toHit,
+    roll: { dice: strike.die ? [{ count: 1, sides: strike.die }] : [], bonus: strike.damage, type: "bludgeoning" },
+    properties: [...(strike.martialArts ? ["Martial Arts"] : []), ...(strike.dance ? ["Dazzling Footwork"] : [])],
+    notes: strike.notes,
     melee: true,
     kind: "unarmed",
   };
+  // the bonus action strikes of a monk: Martial Arts' one, Flurry of Blows' two (three with 2024 Heightened Focus)
+  const flurry = data.features.some((f) => /^Flurry of Blows\b/i.test(f.title) || /\bFlurry of Blows\b/.test(f.text));
+  const heightened = has(/^Heightened Focus$/i);
+  const bonusStrikes = martialArts
+    ? { martialArts: true, flurry: flurry ? (heightened ? 3 : 2) : 0 }
+    : { martialArts: false, flurry: 0 };
 
   // the extra attack of the Light property, with what the fighting styles and Nick change (lib/rules/items)
   const offHand = modes.filter((m) => m.mode === "Off hand").map(fromMode).filter((w): w is WeaponAttack => w !== null);
@@ -309,7 +339,7 @@ export function buildBattleModel(data: SheetData, resources?: CustomResource[] |
   for (const f of [...features]) {
     const u = f.parsedUsage;
     if (u?.kind !== "pool" || findPool(features, u.pool)) continue;
-    const found = poolFromText(features.map((x) => x.text), u.pool);
+    const found = poolFromText(features.map((x) => ({ text: x.text, regain: x.regain })), u.pool);
     if (!found) continue;
     const title = u.pool.replace(/(?<![sy])$/, "s").replace(/ Dies$/, " Dice");
     features.push({ title, text: `${found.max} ${title}, back on a ${found.recharge} rest.`, usage: `${found.max}/${found.recharge === "short" ? "Short" : "Long"} Rest`, slot: "Other", parsedUsage: { kind: "count", max: found.max, recharge: found.recharge }, regainOnShort: false, cost: 1, dice: null });
@@ -361,12 +391,26 @@ export function buildBattleModel(data: SheetData, resources?: CustomResource[] |
     mod,
     weapons,
     unarmed,
+    bonusStrikes,
     offHand,
     offHandAction,
     opportunity,
     features,
     standard: standardActions(edition, data, data.speeds.walk),
     spells,
+    spellUses: spells
+      .filter((sp, i) => sp.free && !sp.item && spells.findIndex((x) => x.name === sp.name) === i)
+      .map((sp) => ({
+        title: sp.name,
+        text: `${sp.free!.arcanum ? "Mystic Arcanum: cast" : "Cast"} without a spell slot ${sp.free!.uses === 1 ? "once" : `${sp.free!.uses} times`}, back after a ${sp.free!.recharge} rest.`,
+        usage: freeCastUsage(sp.free!),
+        usesKey: freeCastKey(sp.name),
+        slot: "Other" as Slot,
+        parsedUsage: { kind: "count" as const, max: sp.free!.uses, recharge: sp.free!.recharge },
+        regainOnShort: false,
+        cost: 1,
+        dice: null,
+      })),
     riders: Object.fromEntries((data.items ?? []).map((i) => [i.entryId, itemRiders(i.html, i.weaponDamageType ?? "")]).filter(([, r]) => (r as ItemRider[]).length > 0)),
     grapple,
     hasWeaponMastery: has(/^Weapon Mastery$/i),
@@ -384,3 +428,6 @@ function costOf(text: string): number {
 function avgOf(roll: Roll): number {
   return roll.dice.reduce((s, d) => s + (d.count * (d.sides + 1)) / 2, 0) + roll.bonus;
 }
+
+/** Everything rests bring back: the features' uses and the spells' free casts. */
+export const restablesOf = (model: Pick<BattleModel, "features" | "spellUses">): BattleFeature[] => [...model.features, ...model.spellUses];

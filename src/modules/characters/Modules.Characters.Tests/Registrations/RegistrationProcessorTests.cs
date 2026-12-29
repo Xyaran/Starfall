@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Starlights.Modules.Characters.Data;
 using Starlights.Modules.Characters.Domain.Characters;
+using Starlights.Modules.Characters.Domain.Elements;
 using Starlights.Modules.Characters.Domain.Registrations;
 using Starlights.Modules.Characters.Services.Processing;
 using Starlights.Modules.Characters.Services.Statistics;
@@ -107,6 +108,70 @@ public sealed class RegistrationProcessorTests
 
         // Assert
         _persistence.Verify(p => p.SaveChangesAsync(), Times.Once);
+    }
+
+    [TestMethod]
+    public async Task ProcessRegistration_ReplacesAStatisticRuleTheElementNoLongerHas()
+    {
+        // an update import re-created the element with a corrected rule ("speed" read as "innate speed"): the
+        // registration still holds the old rule, which must go, and the new one comes in its place
+        var processor = CreateProcessor();
+        var characterId = CharacterId.New();
+        var elementId = Guid.NewGuid();
+        var registration = Registration.Create(characterId, new(elementId), "Slippers of Spider Climbing", "Magic Item");
+        var old = registration.CreateStatisticRule(new ElementComponentId(Guid.NewGuid()), "speed:climb", "speed");
+        _registrations.Setup(r => r.GetRegistrationAsync(registration.Id)).ReturnsAsync(registration);
+        _characters.Setup(c => c.GetCharacterAsync(characterId.Value)).ReturnsAsync(Character.Create("Test"));
+        var current = new StatisticRuleDataModel(Guid.NewGuid(), "speed:climb", "innate speed", "base", 0);
+        _elements.Setup(m => m.GetElementWithRules(elementId))
+                 .ReturnsAsync(new ElementDataModel { Id = elementId, Name = "Slippers of Spider Climbing", Type = "Magic Item", IncludeRules = [], StatisticRules = [current] });
+
+        _ = await processor.ProcessRegistration(registration.Id);
+
+        registration.StatisticRules.Should().ContainSingle().Which.Should().Match<RegistrationStatisticRule>(r => r.AssociatedStatisticRuleId.Value == current.RuleId && r.Value == "innate speed");
+        registration.StatisticRules.Should().NotContain(old);
+    }
+
+    [TestMethod]
+    public async Task ProcessRegistration_ReplacesAnIncludeRuleTheElementNoLongerHas()
+    {
+        // an update import re-created the element granting another version of a spell: the old grant goes (with what it
+        // brought in), the new one comes in its place, and reprocessing doesn't stop on the missing rule
+        var processor = CreateProcessor();
+        var characterId = CharacterId.New();
+        var elementId = Guid.NewGuid();
+        var registration = Registration.Create(characterId, new(elementId), "Level 3: Subclass Spells", "Archetype Feature");
+        var old = registration.CreateIncludeRule(new(Guid.NewGuid()), new(Guid.NewGuid()), "Old Spell");
+        _registrations.Setup(r => r.GetRegistrationAsync(registration.Id)).ReturnsAsync(registration);
+        _characters.Setup(c => c.GetCharacterAsync(characterId.Value)).ReturnsAsync(Character.Create("Test"));
+        var newRuleId = Guid.NewGuid();
+        var newSpell = Guid.NewGuid();
+        _elements.Setup(m => m.GetElementWithRules(elementId)).ReturnsAsync(CreateBaseElementWithIncludeRule(elementId, newRuleId, newSpell, "Level 3: Subclass Spells", "Archetype Feature"));
+        _elements.Setup(m => m.GetElementWithRules(newSpell)).ReturnsAsync(CreateIncludedElement(newSpell));
+
+        var act = () => processor.ProcessRegistration(registration.Id);
+
+        await act.Should().NotThrowAsync();
+        registration.IncludeRules.Should().NotContain(old);
+        registration.IncludeRules.Should().ContainSingle().Which.AssociatedIncludeRuleId.Value.Should().Be(newRuleId);
+    }
+
+    [TestMethod]
+    public async Task ProcessRegistration_DropsASelectionRuleTheElementNoLongerHas()
+    {
+        var processor = CreateProcessor();
+        var characterId = CharacterId.New();
+        var elementId = Guid.NewGuid();
+        var registration = Registration.Create(characterId, new(elementId), "Feat", "Feat");
+        var old = registration.CreateSelectionRule(new(Guid.NewGuid()), "Feat Feature", "Old Choice");
+        _registrations.Setup(r => r.GetRegistrationAsync(registration.Id)).ReturnsAsync(registration);
+        _characters.Setup(c => c.GetCharacterAsync(characterId.Value)).ReturnsAsync(Character.Create("Test"));
+        _elements.Setup(m => m.GetElementWithRules(elementId)).ReturnsAsync(new ElementDataModel { Id = elementId, Name = "Feat", Type = "Feat", IncludeRules = [] });
+
+        var act = () => processor.ProcessRegistration(registration.Id);
+
+        await act.Should().NotThrowAsync();
+        registration.SelectionRules.Should().NotContain(old);
     }
 
     [TestMethod]
@@ -494,6 +559,141 @@ public sealed class RegistrationProcessorTests
         // Assert
         _elements.Verify(m => m.GetElementWithRules(includedElementId), Times.Never);
         _persistence.Verify(p => p.SaveChangesAsync(), Times.Once);
+    }
+
+    // Aurora replaces a class feature the way the 2024 Circle of the Moon replaces Wild Shape: the subclass grants a
+    // "Feature Replacement" element and the class feature requires its absence (its own <requirements>)
+    [TestMethod]
+    [DataRow(true, false, DisplayName = "replaced: the grant does not apply")]
+    [DataRow(false, true, DisplayName = "not replaced: the grant applies")]
+    public async Task ProcessRegistration_IncludesAnElement_OnlyWhenItsOwnRequirementsAreMet(bool replaced, bool included)
+    {
+        var processor = CreateProcessor();
+        var characterId = CharacterId.New();
+        var classId = Guid.NewGuid();
+        var featureId = Guid.NewGuid();
+        var replacementId = Guid.NewGuid();
+        var registration = Registration.Create(characterId, new(classId), "Class", "Class");
+        _registrations.Setup(r => r.GetRegistrationAsync(registration.Id)).ReturnsAsync(registration);
+        _characters.Setup(c => c.GetCharacterAsync(characterId.Value)).ReturnsAsync(Character.Create("Test"));
+        _registrations.Setup(r => r.GetRegistrationsAsync(It.IsAny<CharacterId>())).ReturnsAsync(
+            replaced ? [registration, Registration.Create(characterId, new(replacementId), "Feature Replacement", "Grants")] : [registration]);
+        _elements.Setup(m => m.GetElementWithRules(classId)).ReturnsAsync(CreateBaseElementWithIncludeRule(classId, Guid.NewGuid(), featureId));
+        _elements.Setup(m => m.GetElementWithRules(featureId)).ReturnsAsync(CreateIncludedElement(featureId, "Wild Shape", "Class Feature"));
+        _elements.Setup(m => m.GetElementRequirements()).ReturnsAsync(new Dictionary<Guid, string> { [featureId] = $"!{replacementId}" });
+
+        _ = await processor.ProcessRegistration(registration.Id);
+
+        _registrations.Verify(r => r.Add(It.Is<Registration>(x => x.AssociatedElementId.Value == featureId)), included ? Times.Once : Times.Never);
+    }
+
+    // Adapted from AutomaticPotato/Starfall d1d797162fc1810e9dce5ef11acb19266f3a7370 (Jeroen Jonker, MIT): a feature the
+    // character already has is withdrawn once a later grant replaces it (Circle of the Moon's Circle Forms replacing
+    // Wild Shape), and what it brought in goes with it.
+    [TestMethod]
+    public async Task ProcessRegistration_RemovesAnIncludedElement_WhenItsOwnRequirementsStopBeingMet()
+    {
+        var processor = CreateProcessor();
+        var character = Character.Create("Test");
+        var characterId = character.Id;
+        var classId = Guid.NewGuid();
+        var includeRuleId = Guid.NewGuid();
+        var featureId = Guid.NewGuid();
+        var replacementId = Guid.NewGuid();
+        var registration = Registration.Create(characterId, new(classId), "Druid", "Class");
+        var includeRule = registration.CreateIncludeRule(new(includeRuleId), new(featureId), "Wild Shape");
+        var feature = Registration.Create(characterId, new(featureId), "Wild Shape", "Class Feature");
+        feature.SetParentRegistration(registration);
+        feature.SetOriginatingRule(includeRule.Id);
+        var replacement = Registration.Create(characterId, new(replacementId), "Wild Shape Feature Replacement", "Grants");
+        List<Registration> all = [registration, feature, replacement];
+
+        _registrations.Setup(r => r.GetRegistrationAsync(registration.Id)).ReturnsAsync(registration);
+        _registrations.Setup(r => r.GetRegistrationsAsync(characterId)).ReturnsAsync(all);
+        _registrations.Setup(r => r.GetRegistrationByOriginatingRuleAsync(includeRule.Id)).ReturnsAsync(feature);
+        _registrations.Setup(r => r.DeleteRegistrationAsync(feature.Id)).ReturnsAsync(true);
+        _characters.Setup(c => c.GetCharacterAsync(characterId.Value)).ReturnsAsync(character);
+        _elements.Setup(e => e.GetElementWithRules(classId)).ReturnsAsync(CreateBaseElementWithIncludeRule(classId, includeRuleId, featureId));
+        _elements.Setup(e => e.GetElementWithRules(featureId)).ReturnsAsync(CreateIncludedElement(featureId, "Wild Shape", "Class Feature"));
+        _elements.Setup(e => e.GetElementRequirements()).ReturnsAsync(new Dictionary<Guid, string> { [featureId] = $"!{replacementId}" });
+
+        _ = await processor.ProcessRegistration(registration.Id);
+
+        registration.IncludeRules.Should().BeEmpty();
+        _registrations.Verify(r => r.DeleteRegistrationAsync(feature.Id), Times.Once);
+    }
+
+    [TestMethod]
+    public async Task ProcessRegistration_KeepsAnIncludedElement_WhileItsOwnRequirementsAreMet()
+    {
+        var processor = CreateProcessor();
+        var character = Character.Create("Test");
+        var characterId = character.Id;
+        var classId = Guid.NewGuid();
+        var includeRuleId = Guid.NewGuid();
+        var featureId = Guid.NewGuid();
+        var registration = Registration.Create(characterId, new(classId), "Druid", "Class");
+        var includeRule = registration.CreateIncludeRule(new(includeRuleId), new(featureId), "Wild Shape");
+        var feature = Registration.Create(characterId, new(featureId), "Wild Shape", "Class Feature");
+        feature.SetParentRegistration(registration);
+        feature.SetOriginatingRule(includeRule.Id);
+
+        _registrations.Setup(r => r.GetRegistrationAsync(registration.Id)).ReturnsAsync(registration);
+        _registrations.Setup(r => r.GetRegistrationsAsync(characterId)).ReturnsAsync([registration, feature]);
+        _characters.Setup(c => c.GetCharacterAsync(characterId.Value)).ReturnsAsync(character);
+        _elements.Setup(e => e.GetElementWithRules(classId)).ReturnsAsync(CreateBaseElementWithIncludeRule(classId, includeRuleId, featureId));
+        _elements.Setup(e => e.GetElementRequirements()).ReturnsAsync(new Dictionary<Guid, string> { [featureId] = $"!{Guid.NewGuid()}" });
+
+        _ = await processor.ProcessRegistration(registration.Id);
+
+        registration.IncludeRules.Should().ContainSingle();
+        _registrations.Verify(r => r.DeleteRegistrationAsync(It.IsAny<RegistrationId>()), Times.Never);
+    }
+
+    [TestMethod]
+    public async Task ProcessRegistration_IncludesAnElement_WhenItsOwnRequirementsNameSomethingNotInTheContent()
+    {
+        // an Aurora id the importer could not resolve stays as it was: Starfall cannot check it, so it takes nothing away
+        var processor = CreateProcessor();
+        var characterId = CharacterId.New();
+        var classId = Guid.NewGuid();
+        var featureId = Guid.NewGuid();
+        var registration = Registration.Create(characterId, new(classId), "Class", "Class");
+        _registrations.Setup(r => r.GetRegistrationAsync(registration.Id)).ReturnsAsync(registration);
+        _characters.Setup(c => c.GetCharacterAsync(characterId.Value)).ReturnsAsync(Character.Create("Test"));
+        _elements.Setup(m => m.GetElementWithRules(classId)).ReturnsAsync(CreateBaseElementWithIncludeRule(classId, Guid.NewGuid(), featureId));
+        _elements.Setup(m => m.GetElementWithRules(featureId)).ReturnsAsync(CreateIncludedElement(featureId));
+        _elements.Setup(m => m.GetElementRequirements()).ReturnsAsync(new Dictionary<Guid, string> { [featureId] = "ID_WOTC_NOT_IMPORTED" });
+
+        _ = await processor.ProcessRegistration(registration.Id);
+
+        _registrations.Verify(r => r.Add(It.Is<Registration>(x => x.AssociatedElementId.Value == featureId)), Times.Once);
+    }
+
+    // a feature replaced by either of two others, one of them from a book that is not installed: it goes when the one
+    // that is there replaces it, and stays while none does
+    [TestMethod]
+    [DataRow(true, false, DisplayName = "replaced by the one that is there")]
+    [DataRow(false, true, DisplayName = "not replaced")]
+    public async Task ProcessRegistration_DecidesAGrant_WhateverAMissingElementWouldSay(bool replaced, bool included)
+    {
+        var processor = CreateProcessor();
+        var characterId = CharacterId.New();
+        var classId = Guid.NewGuid();
+        var featureId = Guid.NewGuid();
+        var replacementId = Guid.NewGuid();
+        var registration = Registration.Create(characterId, new(classId), "Class", "Class");
+        _registrations.Setup(r => r.GetRegistrationAsync(registration.Id)).ReturnsAsync(registration);
+        _characters.Setup(c => c.GetCharacterAsync(characterId.Value)).ReturnsAsync(Character.Create("Test"));
+        _registrations.Setup(r => r.GetRegistrationsAsync(It.IsAny<CharacterId>())).ReturnsAsync(
+            replaced ? [registration, Registration.Create(characterId, new(replacementId), "Improved Feature", "Archetype Feature")] : [registration]);
+        _elements.Setup(m => m.GetElementWithRules(classId)).ReturnsAsync(CreateBaseElementWithIncludeRule(classId, Guid.NewGuid(), featureId));
+        _elements.Setup(m => m.GetElementWithRules(featureId)).ReturnsAsync(CreateIncludedElement(featureId, "Feature", "Archetype Feature"));
+        _elements.Setup(m => m.GetElementRequirements()).ReturnsAsync(new Dictionary<Guid, string> { [featureId] = $"!({replacementId}||ID_WOTC_NOT_IMPORTED)" });
+
+        _ = await processor.ProcessRegistration(registration.Id);
+
+        _registrations.Verify(r => r.Add(It.Is<Registration>(x => x.AssociatedElementId.Value == featureId)), included ? Times.Once : Times.Never);
     }
 
     private static ElementDataModel CreateBaseElementWithIncludeRule(Guid baseElementId, Guid includeRuleId, Guid includedElementId, string name = "Base", string type = "Type", int levelRequirement = 0)

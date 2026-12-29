@@ -2,6 +2,7 @@
 using FastEndpoints;
 using Starlights.Modules.Characters.Data;
 using Starlights.Modules.Characters.Domain.Characters;
+using Starlights.Modules.Characters.Services.Campaigns;
 using Starlights.Modules.Characters.Services.Processing;
 using Starlights.Modules.Elements.Integration;
 using Starlights.Platform.Data;
@@ -103,13 +104,13 @@ public sealed class UpdateCharacterInventoryEndpoint : Endpoint<CharacterInvento
         // mundane weapons and armor are not, the sheet works them out from the catalog
         var catalog = await _catalog.GetAsync(ct);
         var previous = character.Inventory.Items.Where(i => i.RegistrationId is not null).ToDictionary(i => i.Id, i => i.RegistrationId);
-        var wasEquipped = character.Inventory.Items.Where(i => i.Equipped is not null && !i.Stored).Select(i => $"{i.Id}:{i.Equipped}").ToHashSet();
+        var wasEquipped = character.Inventory.Items.Where(i => i.Equipped is not null && !i.Stored).Select(EquippedKey).ToHashSet();
+        var bonusesBefore = CustomItemBonuses.Signature(character.Inventory);
         var items = new List<InventoryItem>(req.Items.Count);
         foreach (var entry in req.Items)
         {
             var info = entry.ElementId is { } elementId ? catalog.Find(elementId) : null;
-            var active = info is { HasRules: true, BuildOption: false } && !entry.Stored
-                && (info.Magic?.Attunement == true ? entry.Attuned : entry.Equipped is not null);
+            var active = AttachedRegistrations.ShouldRegister(entry, info);
             var registration = await _attached.SyncAsync(character.Id, previous.GetValueOrDefault(entry.Id), entry.ElementId, active);
             items.Add(entry with
             {
@@ -126,21 +127,39 @@ public sealed class UpdateCharacterInventoryEndpoint : Endpoint<CharacterInvento
             await _attached.RemoveAsync(character.Id, gone);
         }
 
-        // custom attacks left out (a client that does not know them) stay as they are; an empty list removes them
+        // custom attacks and homebrew item bonuses left out (a client that does not know them) stay as they are; an
+        // empty list removes them
+        var before = character.Inventory;
         character.UpdateInventory((req with { Version = 1, Revision = character.Inventory.Revision + 1, Items = items })
-            .KeepingCustomAttacksOf(character.Inventory));
+            .KeepingCustomAttacksOf(character.Inventory)
+            .KeepingCustomBonusesOf(character.Inventory));
+        // a change made at the table (?play=true: the Battle view) is kept whatever the builder does: an open
+        // builder's snapshot gets it too, so discarding the builder's edits doesn't undo it (as for trades and gifts)
+        if (Query<bool>("play", isRequired: false)
+            && await _persistence.GetRepository<ICharacterSnapshotsRepository>().GetAsync(character.Id.Value) is { } snapshot)
+        {
+            snapshot.Update(BuilderSnapshotInventory.Write(snapshot.Data,
+                PlayInventoryChanges.Apply(before, character.Inventory, BuilderSnapshotInventory.Read(snapshot.Data))));
+        }
         await _persistence.SaveChangesAsync();
         await locked.CommitAsync();
 
         // an item's rules came or went: work the character out again now, so the sheet is right when this returns
         // (the background processing that follows finds nothing left to change)
         var registrationsChanged = !previous.Values.OfType<Guid>().ToHashSet().SetEquals(kept);
-        // rules that depend on what is worn or held (Fast Movement, Bracers of Defense, Dueling) change with it
-        var equipmentChanged = !wasEquipped.SetEquals(items.Where(i => i.Equipped is not null && !i.Stored).Select(i => $"{i.Id}:{i.Equipped}"));
-        if (registrationsChanged || equipmentChanged)
+        // rules that depend on what is worn or held (Fast Movement, Bracers of Defense, Dueling) change with it, and
+        // with what an equipped item is: a magic shield or weapon given another base becomes a shield or not, another weapon
+        var equipmentChanged = !wasEquipped.SetEquals(items.Where(i => i.Equipped is not null && !i.Stored).Select(EquippedKey));
+        // a homebrew item's bonuses that count changed (attuned, put away, a bonus written): skills and saves are kept
+        // worked out on the character, so work them out again
+        var bonusesChanged = bonusesBefore != CustomItemBonuses.Signature(character.Inventory);
+        if (registrationsChanged || equipmentChanged || bonusesChanged)
         {
             await _processor.ReproccessRegistrations(character.Id);
         }
         await Send.OkAsync(new InventorySaved(character.Inventory.Revision), ct);
     }
+
+    /// <summary>An equipped entry as the rules see it: which entry, where, and what it is (its element and base).</summary>
+    private static string EquippedKey(InventoryItem i) => $"{i.Id}:{i.Equipped}:{i.ElementId}:{i.BaseElementId}";
 }

@@ -53,7 +53,7 @@ public class StatisticsCalculator
         }
 
         // split into direct value rules (numeric value) and reference rules (reference to another statistic by name)        
-        var valueRules = characterStatisticRules.Where(r => !r.HasReferenceValue() && !r.HasStackingBonus()).ToList();
+        var valueRules = characterStatisticRules.Where(r => !r.HasReferenceValue() && context.StackingOf(r) is null).ToList();
         var pendingGroups = GetPendingGroups([.. characterStatisticRules.Except(valueRules)]);
 
         // process all value rules that only set direct numeric values
@@ -80,10 +80,20 @@ public class StatisticsCalculator
             });
         }
 
+        // the bonuses written on the character's own (homebrew) items while they are active (equipped, attuned when
+        // they need attunement, not stored away): direct values like an item element's <stat> rules, named after the
+        // item, so totals, skills, saves and the sheet's "Why?" treat them the same way
+        var itemBonuses = CustomItemBonuses.Active(character.Inventory).ToList();
+        foreach (var (source, stat, value) in itemBonuses)
+        {
+            context.Statistics.WithGroup(stat, group => group.WithValue(value, source));
+            context.Trace?.Value(stat, new RecordedValue(value, source, TraceSourceKind.UserSupplied));
+        }
+
         // groups made only of direct values are complete once all their values are in, which helps with dependency
         // resolution later. (Completing per rule never happened for a group with several value rules, e.g. two
         // ability score increases to the same ability, so their total never reached the ability score.)
-        foreach (var name in valueRules.Select(r => r.Name).Distinct())
+        foreach (var name in valueRules.Select(r => r.Name).Concat(itemBonuses.Select(b => b.Stat)).Distinct())
         {
             if (!pendingGroups.ContainsKey(name) && context.Statistics.TryGetGroup(name, out var group) && !group.IsCompleted)
             {
@@ -272,7 +282,7 @@ public class StatisticsCalculator
         // process rules without stacking bonus first
         var pendingRules = new List<RegistrationStatisticRule>(group.Rules);
 
-        var rulesWithoutBonus = pendingRules.Where(r => !r.HasStackingBonus()).ToList();
+        var rulesWithoutBonus = pendingRules.Where(r => context.StackingOf(r) is null).ToList();
         var rulesWithBonus = pendingRules.Except(rulesWithoutBonus).ToList();
 
         // process rules without stacking bonus
@@ -302,7 +312,7 @@ public class StatisticsCalculator
         }
 
         // process rules with stacking bonus
-        var bonusGroups = rulesWithBonus.GroupBy(r => r.StackingBonus);
+        var bonusGroups = rulesWithBonus.GroupBy(r => context.StackingOf(r));
 
         foreach (var bonusGroup in bonusGroups)
         {

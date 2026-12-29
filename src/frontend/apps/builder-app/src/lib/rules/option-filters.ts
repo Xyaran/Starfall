@@ -1,8 +1,42 @@
 import type { SpellOptionDataModel } from "@starlights/api-client";
 import { ordinal } from "./magic";
+import i18n from "@/i18n";
 
 /** An option a choice list can filter: what it is called, a line under it, whether it can be taken, its filter values. */
 export type FilterableOption = { name: string; hint?: string | null; disabled?: boolean; facets?: Record<string, string[]> };
+
+/** What the server says about an option's own requirements. */
+export type OptionRequirements = { prerequisite?: string | null; eligible?: boolean; askDm?: string | null };
+
+/**
+ * An option the character does not meet the requirements of: a list hides it until the player asks for all of them.
+ * One Starfall cannot tell about (a campaign, an optional rule) is not hidden: it is listed, marked, for the DM to allow.
+ */
+export const notMet = (o: OptionRequirements) => o.eligible === false && !o.askDm;
+
+/** An option's requirements for the line under its name. */
+export function requirementHint(o: OptionRequirements): string | null {
+  if (o.askDm) return i18n.t("options.askDm", { what: o.askDm });
+  if (o.eligible === false) return i18n.t("options.needs", { what: o.prerequisite || i18n.t("options.notYet") });
+  return o.prerequisite || null;
+}
+
+/** Something the player takes, or has, on their DM's word. */
+export interface DmException {
+  elementId: string;
+  name: string;
+  /** Why the DM is asked, as a sentence. */
+  why: string;
+  /** What is asked: "anyway" of what the character does not meet, "allow" of what Starfall cannot tell, "held" of what the character already has. */
+  ask: "anyway" | "allow" | "held";
+}
+
+/** What the DM is asked about an option of a list: nothing (null) when the character may simply take it. */
+export function exceptionFor({ elementId, name, prerequisite, eligible, askDm }: { elementId: string; name: string } & OptionRequirements): DmException | null {
+  if (askDm) return { elementId, name, ask: "allow", why: i18n.t("options.whyAsk", { name, what: askDm }) };
+  if (eligible === false) return { elementId, name, ask: "anyway", why: i18n.t("options.whyNeeds", { name, what: prerequisite || i18n.t("options.notYetLong") }) };
+  return null;
+}
 
 /** A filter group of a choice list ("Level", "School"), with the order its chips come in when it has one. */
 export type Facet = { key: string; label: string; order?: readonly string[] };
@@ -24,6 +58,28 @@ export function filterOptions<T extends FilterableOption>(options: readonly T[],
       (!onlyAvailable || !o.disabled) &&
       groups.every(([key, values]) => o.facets?.[key]?.some((v) => values.includes(v))),
   );
+}
+
+/**
+ * What a choice's picker lists: by default only what the character can take now (the rest is disabled and the server
+ * refuses it); with "Show all options" every option, the unavailable ones still disabled. The current pick stays
+ * listed even when it is no longer available, so an older pick that the builder marks can be seen and replaced.
+ */
+export function pickerOptions<T extends FilterableOption & { id: string }>(
+  options: readonly T[],
+  query: string,
+  selection: FacetSelection,
+  showAll: boolean,
+  value?: string | null,
+): T[] {
+  const list = filterOptions(options, query, selection, !showAll);
+  const picked = options.find((o) => o.id === value);
+  return picked && !list.includes(picked) && filterOptions([picked], query, selection).length ? [picked, ...list] : list;
+}
+
+/** How many options "Show all options" would add: the unavailable ones, not counting the current pick. */
+export function unavailableCount(options: readonly (FilterableOption & { id: string })[], value?: string | null): number {
+  return options.filter((o) => o.disabled && o.id !== value).length;
 }
 
 /**
@@ -115,3 +171,28 @@ export function spellDetails(spell: SpellOptionDataModel): { label: string; valu
 export function classLists(spell: SpellOptionDataModel): string[] {
   return [...new Set((spell.lists ?? []).filter((l) => !/\bspells?\b/i.test(l) && !/^UA\b/.test(l)))].sort((a, b) => a.localeCompare(b));
 }
+
+/**
+ * The filter groups of any choice list: the rules (2014 or 2024) and the book. A group shows only when it tells the
+ * options apart (facetValues), so a list from one book has none.
+ */
+export const SOURCE_FACETS: Facet[] = [
+  { key: "rules", get label() { return i18n.t("options.rules"); }, order: ["2024", "2014"] },
+  { key: "source", get label() { return i18n.t("options.book"); } },
+];
+
+/**
+ * Which rules a book follows, from its name as the content gives it: the 2024 books carry "(2024)" (or a later year)
+ * in their name, the Unearthed Arcana written for them "(2024 rules)" ("Unearthed Arcana 2026: Villainous Options
+ * (2024 rules)"); everything else is 2014. A year outside parentheses ("Unearthed Arcana 2026: …") says when the book
+ * came out, not its rules.
+ */
+export function rulesOf(source: string | null | undefined): "2014" | "2024" {
+  return source && /\((?:202[4-9]|20[3-9]\d)(?: rules)?\)/i.test(source) ? "2024" : "2014";
+}
+
+/** An option's rules (as the server knows them, else from the book's name) and book, as filter values (no book: no values). */
+export function sourceFacets(source: string | null | undefined, rules: "2014" | "2024" = rulesOf(source)): Record<string, string[]> {
+  return source ? { rules: [rules], source: [source] } : {};
+}
+

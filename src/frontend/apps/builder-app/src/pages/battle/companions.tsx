@@ -16,6 +16,10 @@ import { useLoreEntry, useLoreMeta } from "@/lib/lore/data";
 import { useLoreLookup } from "@/lib/lore/lookup";
 import { familiarForms, hurtCompanion, type Companion, type CombatState } from "@/lib/rules/battle";
 import { cn } from "@/lib/utils";
+import { CompanionStatBlock } from "@/components/companion-stat-block";
+import { companionSummary, type SheetCompanion } from "@/lib/rules/companions";
+import { newId } from "@/lib/id";
+import i18n from "@/i18n";
 
 /** Companions some features and spells bring, by the name the bestiary gives them. */
 const COMPANION_SOURCES: [RegExp, string[]][] = [
@@ -48,12 +52,15 @@ export function Companions({
   state,
   featureTitles,
   spellNames,
+  own = [],
   update,
 }: {
   edition: "2014" | "2024";
   state: CombatState;
   featureTitles: string[];
   spellNames: string[];
+  /** Aurora companions chosen in the build, with the server's figures (added with their hit points and a summary) */
+  own?: SheetCompanion[];
   update: (change: (c: CombatState) => CombatState) => void;
 }) {
   const { t } = useTranslation();
@@ -68,8 +75,8 @@ export function Companions({
     ...Object.entries(SPELL_COMPANIONS).filter(([spell]) => spellNames.includes(spell)).flatMap(([, names]) => names),
   ];
 
-  const add = (name: string, key: string | null) =>
-    update((c) => ({ ...c, companions: [...(c.companions ?? []), { id: crypto.randomUUID().slice(0, 12), name, key, maxHitPoints: 0, damage: 0, temporaryHitPoints: 0, notes: null }] }));
+  const add = (name: string, key: string | null, maxHitPoints = 0, notes: string | null = null) =>
+    update((c) => ({ ...c, companions: [...(c.companions ?? []), { id: newId().slice(0, 12), name, key, maxHitPoints, damage: 0, temporaryHitPoints: 0, notes }] }));
   const change = (id: string, fn: (c: Companion) => Companion) => update((c) => ({ ...c, companions: (c.companions ?? []).map((x) => (x.id === id ? fn(x) : x)) }));
   const remove = (id: string) => update((c) => ({ ...c, companions: (c.companions ?? []).filter((x) => x.id !== id) }));
   const quick = (name: string) => {
@@ -94,6 +101,29 @@ export function Companions({
               {t("battle.colon", { a: chain ? t("battle.companions.findFamiliarChain") : t("battle.companions.findFamiliar"), b: edition === "2024" ? t("battle.companions.forms2024") : t("battle.companions.forms2014") })}
             </p>
             <div className="flex flex-wrap gap-1.5">{familiarForms(edition, chain).map(quick)}</div>
+          </div>
+        )}
+        {own.length > 0 && (
+          <div className="mb-3">
+            <p className="mb-1.5 text-sm text-muted-foreground">{i18n.t("battle.companions.fromBuild")}</p>
+            <div className="flex flex-wrap gap-1.5">
+              {own.map((c) => (
+                <button
+                  key={c.elementId}
+                  type="button"
+                  onClick={() => add(c.name.slice(0, 100), null, typeof c.hitPoints === "number" ? c.hitPoints : 0, companionSummary(c).slice(0, 500) || null)}
+                  className="rounded-full border border-border px-2.5 py-1 text-sm text-muted-foreground hover:border-amber-300/60 hover:bg-muted"
+                  title={companionSummary(c)}
+                >
+                  {c.name}
+                </button>
+              ))}
+            </div>
+            <div className="mt-2 grid gap-2 lg:grid-cols-2">
+              {own.map((c) => (
+                <CompanionStatBlock key={c.elementId} companion={c} />
+              ))}
+            </div>
           </div>
         )}
         {suggested.length > 0 && (

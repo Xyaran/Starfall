@@ -52,9 +52,10 @@ const CASTING = [
   { value: "None", key: "none" },
   { value: "Full", key: "full" },
   { value: "Half", key: "half" },
+  { value: "Third", key: "third" },
   { value: "Pact", key: "pact" },
 ] as const;
-const CASTER_KEYS = { Full: "full", Half: "half", Pact: "pact" } as const;
+const CASTER_KEYS = { Full: "full", Half: "half", Third: "third", Pact: "pact" } as const;
 // the options keep their English values (the data's); these show them in the interface language
 const OPTION_KEYS = {
   Light: "armor.light", Medium: "armor.medium", Heavy: "armor.heavy", Shields: "armor.shields", Simple: "weapons.simple", Martial: "weapons.martial",
@@ -598,7 +599,7 @@ function ClassDialog({ cls, busy, onClose, onSave }: { cls: HomebrewClass; busy:
             </select>
           </Field>
           <Field label={t("hb.ws.classes.spellcasting")} wide>
-            <select className={select} value={f.casting} onChange={(e) => set({ casting: e.target.value, castingAbility: f.castingAbility ?? "Intelligence", cantrips: e.target.value === "Pact" ? 2 : 3 })}>
+            <select className={select} value={f.casting} onChange={(e) => set({ casting: e.target.value, castingAbility: f.castingAbility ?? "Intelligence", cantrips: e.target.value === "Pact" || e.target.value === "Third" ? 2 : 3 })}>
               {CASTING.map((c) => (
                 <option key={c.value} value={c.value}>
                   {t(`hb.ws.casting.${c.key}`)}
@@ -618,7 +619,7 @@ function ClassDialog({ cls, busy, onClose, onSave }: { cls: HomebrewClass; busy:
                 </select>
               </Field>
               {f.casting !== "Half" ? (
-                <Field label={t("hb.ws.classes.cantrips")} hint={t("hb.ws.classes.cantripsHint")}>
+                <Field label={f.casting === "Third" ? t("hb.ws.classes.cantripsThird") : t("hb.ws.classes.cantrips")} hint={f.casting === "Third" ? t("hb.ws.classes.cantripsThirdHint") : t("hb.ws.classes.cantripsHint")}>
                   <Input inputMode="numeric" value={f.cantrips} onChange={(e) => set({ cantrips: Math.min(6, Math.max(0, Number(e.target.value.replace(/\D/g, "")) || 0)) })} />
                 </Field>
               ) : (

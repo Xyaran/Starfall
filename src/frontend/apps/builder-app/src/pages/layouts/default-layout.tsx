@@ -3,7 +3,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
-import { BookOpenIcon, CrownIcon, DatabaseIcon, DownloadIcon, FlaskConicalIcon, LibraryBigIcon, MenuIcon, ScrollTextIcon, SwordsIcon, UserIcon } from "lucide-react";
+import { BookOpenIcon, CalculatorIcon, CrownIcon, DatabaseIcon, DownloadIcon, FlaskConicalIcon, LibraryBigIcon, MenuIcon, ScrollTextIcon, SwordsIcon, UserIcon } from "lucide-react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { ModeToggle } from "@/components/mode-toggle";
 import { GitHubIconButton } from "@/components/navigation/github-icon-button";
@@ -110,7 +110,7 @@ export function MainNavigation() {
   const { t } = useTranslation();
   return (
     <>
-      <nav className="flex items-center justify-between h-16 ">
+      <nav aria-label="Starfall" className="flex items-center justify-between h-16 ">
         <div className="flex min-w-0 items-center justify-start gap-2 ">
           {/* the home button never gives up its room: the links shrink to icons first */}
           <Link to="/" aria-label={t("nav.home")} className="flex shrink-0 items-center gap-2.5 font-heading relative">
@@ -128,6 +128,12 @@ export function MainNavigation() {
           <AppLanguageMenu />
           <AdminButton />
           <div className="flex items-center justify-end gap-2">
+            {/* the Encounter calculator: a small tool, so an icon here rather than a place of its own */}
+            <Button variant="ghost" size="icon" asChild className="hidden lg:inline-flex">
+              <Link to="/encounters" aria-label={t("terms.encounterCalculator")} title={t("nav.encounterCalculatorTitle")}>
+                <CalculatorIcon />
+              </Link>
+            </Button>
             <ModeToggle />
             {/* room for the menu icons on a phone */}
             <span className="hidden sm:contents">
@@ -171,9 +177,11 @@ function MobileNavigation() {
   return (
     <div className="lg:hidden">
       <DropdownMenu>
-        <DropdownMenuTrigger asChild><Button variant="outline" aria-label={t("nav.openNavigation")}><MenuIcon /><span className="hidden min-[390px]:inline">{t("nav.menu")}</span></Button></DropdownMenuTrigger>
+        <DropdownMenuTrigger asChild><Button variant="outline" aria-label={t("nav.menu")}><MenuIcon /><span className="hidden min-[390px]:inline">{t("nav.menu")}</span></Button></DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           {links.map(({ to, label, icon: Icon }) => <DropdownMenuItem key={to} asChild><Link to={to} className="min-h-11"><Icon />{t(label)}</Link></DropdownMenuItem>)}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem asChild><Link to="/encounters" className="min-h-11"><CalculatorIcon />{t("terms.encounterCalculator")}</Link></DropdownMenuItem>
           {/* the language choice too, where a phone has room to read it */}
           <DropdownMenuSeparator />
           <AppLanguageMenuItems itemClassName="min-h-11" />

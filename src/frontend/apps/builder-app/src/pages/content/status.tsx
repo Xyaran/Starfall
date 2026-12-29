@@ -7,7 +7,7 @@
  */
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AlertTriangleIcon, CheckCircle2Icon, CopyIcon, GitCommitHorizontalIcon, RefreshCwIcon, SearchIcon, ServerIcon } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -33,6 +33,8 @@ export interface NightlyStatus {
   changes: string[];
   failures: string[];
   lastSuccessAt?: string | null;
+  /** an update tried on the test copy and held back from the live database: it would change characters' figures */
+  held?: { since?: string | null; content: string[]; differences: string[]; promoteCommand?: string | null } | null;
 }
 
 export interface ContentStatus {
@@ -73,6 +75,65 @@ interface ServerStatus {
   databaseProblem?: string | null;
   migrations: { module: string; applied: number; known: number; latest?: string | null; pending: string[] }[];
   counts?: { characters: number; players: number; campaigns: number; campaignEntries: number; elements: number; homebrewFiles: number; homebrewItems: number; homebrewMonsters: number } | null;
+  /** the newest official release against this build (ReleaseCheck on the server; at most one GitHub check a day) */
+  release?: SoftwareRelease | null;
+}
+
+interface SoftwareRelease {
+  status: string;
+  repository: string;
+  installedCommit?: string | null;
+  latestTag?: string | null;
+  latestName?: string | null;
+  publishedAt?: string | null;
+  notesUrl?: string | null;
+  commitsBehind?: number | null;
+  commitsAhead?: number | null;
+  checkedAt?: string | null;
+  problem?: string | null;
+}
+
+/** One line about the newest official release; nothing to the players (this page is the admin's). */
+function ReleaseLine({ release }: { release: SoftwareRelease }) {
+  const tag = release.latestTag;
+  const notes = release.notesUrl ? (
+    <a className="underline" href={release.notesUrl} target="_blank" rel="noreferrer">
+      release notes
+    </a>
+  ) : null;
+  const command = "deploy/maintenance/update.sh --check";
+  const copy = () =>
+    navigator.clipboard?.writeText(command).then(
+      () => toast.success("Update command copied"),
+      () => toast.error("Could not copy"),
+    );
+  const text: Record<string, ReactNode> = {
+    disabled: <span className="text-muted-foreground">Release check off (Updates:CheckForReleases).</span>,
+    "unknown-version": <>Newest release {tag} ({notes}); this build's version is unknown (built without STARLIGHTS_COMMIT).</>,
+    "up-to-date": <><CheckCircle2Icon className="mr-1 inline size-3.5 text-[var(--success)]" />Up to date with release {tag}.</>,
+    "update-available": (
+      <span className="text-[var(--warning)]">
+        <AlertTriangleIcon className="mr-1 inline size-3.5" />A newer release is available: {tag}
+        {release.commitsBehind ? ` (${count(release.commitsBehind, "commit")} ahead of this build)` : ""} · {notes} ·{" "}
+        <button type="button" className="underline" onClick={copy}>
+          copy <code>{command}</code>
+        </button>
+      </span>
+    ),
+    "development-ahead": <>A development build, {release.commitsAhead ? count(release.commitsAhead, "commit") : "some commits"} past release {tag} ({notes}).</>,
+    diverged: <>Built from the official history beside release {tag} ({notes}): compare before updating.</>,
+    "not-on-official-history": (
+      <>Release {tag} is out ({notes}), but this build is not on {release.repository}'s history (a fork or a local change): merge it into your own copy rather than updating over it.</>
+    ),
+    "no-release": <span className="text-muted-foreground">{release.repository} has no published release yet.</span>,
+    "check-failed": <span className="text-muted-foreground">Could not check for a new release: {release.problem}</span>,
+  };
+  return (
+    <>
+      {text[release.status] ?? release.status}
+      {release.checkedAt && <span className="text-muted-foreground"> · checked {when(release.checkedAt)}</span>}
+    </>
+  );
 }
 
 const count = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
@@ -106,12 +167,20 @@ export function ServerSection() {
               · built {when(data.builtAt)} · running since {when(data.startedAt)}
             </span>
           </dd>
+          {data.release && (
+            <>
+              <dt className="text-muted-foreground">Official release</dt>
+              <dd>
+                <ReleaseLine release={data.release} />
+              </dd>
+            </>
+          )}
           <dt className="text-muted-foreground">Database</dt>
           <dd className="space-y-1">
             {data.databaseReachable ? (
               data.migrations.map((m) => (
-                <div key={m.module} className={cn(m.pending.length > 0 && "text-amber-700 dark:text-amber-400")}>
-                  {m.pending.length > 0 ? <AlertTriangleIcon className="mr-1 inline size-3.5" /> : <CheckCircle2Icon className="mr-1 inline size-3.5 text-emerald-600" />}
+                <div key={m.module} className={cn(m.pending.length > 0 && "text-[var(--warning)]")}>
+                  {m.pending.length > 0 ? <AlertTriangleIcon className="mr-1 inline size-3.5" /> : <CheckCircle2Icon className="mr-1 inline size-3.5 text-[var(--success)]" />}
                   {m.module}: {m.applied} of {m.known} changes applied, the newest {migrationName(m.latest)}
                   {m.pending.length > 0 && <> · not applied yet: {m.pending.map(migrationName).join(", ")} (the migration containers apply them when the stack starts)</>}
                 </div>
@@ -168,7 +237,7 @@ export function ContentStatusSection({ status, step, onUpdate, updating }: { sta
           available ? (
             <Badge className="bg-amber-500 text-black hover:bg-amber-500">Update available</Badge>
           ) : check.data.sources.every((s) => s.updateAvailable === false) ? (
-            <Badge variant="outline" className="border-emerald-600/50 text-emerald-700 dark:text-emerald-400">
+            <Badge variant="outline" className="border-emerald-600/50 text-[var(--success)]">
               Up to date
             </Badge>
           ) : null
@@ -186,7 +255,7 @@ export function ContentStatusSection({ status, step, onUpdate, updating }: { sta
             <dt className="text-muted-foreground">Nightly job</dt>
             <dd className="space-y-1">
               {nightly.running ? (
-                <div className={cn(stuck && "text-amber-700 dark:text-amber-400")}>
+                <div className={cn(stuck && "text-[var(--warning)]")}>
                   Running since {when(nightly.startedAt)}
                   {stuck ? " (for over two hours: it may have stopped; see its log)" : ""}
                 </div>
@@ -194,6 +263,30 @@ export function ContentStatusSection({ status, step, onUpdate, updating }: { sta
                 <div className={cn(nightly.ok === false && "text-destructive")}>
                   {nightly.ok === false ? `Last run ${when(nightly.finishedAt)}: ${nightly.failures.length} step(s) failed` : `Last run ${when(nightly.finishedAt)}: fine`}
                   {nightly.changes.length === 0 && nightly.ok !== false ? ", nothing new" : ""}
+                </div>
+              )}
+              {nightly.held && (
+                <div className="space-y-1 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-amber-800 dark:text-amber-300">
+                  <div>
+                    <AlertTriangleIcon className="mr-1 inline size-3.5" />
+                    Update held since {when(nightly.held.since)}: tried on the test copy first, it would change{" "}
+                    {nightly.held.differences.length === 1 ? "one figure" : `${nightly.held.differences.length} figures`} of existing characters, so the live content was left as
+                    it was.
+                  </div>
+                  {nightly.held.content.length > 0 && <div className="text-xs">Held: {nightly.held.content.join(", ")}</div>}
+                  <details className="text-xs">
+                    <summary className="cursor-pointer">What would change</summary>
+                    <ul className="mt-1 list-disc pl-5">
+                      {nightly.held.differences.map((d) => (
+                        <li key={d}>{d}</li>
+                      ))}
+                    </ul>
+                  </details>
+                  {nightly.held.promoteCommand && (
+                    <div className="text-xs">
+                      If these changes are right (an upstream correction), apply them on the server: <code className="rounded bg-muted px-1.5 py-0.5">{nightly.held.promoteCommand}</code>
+                    </div>
+                  )}
                 </div>
               )}
               {[...nightly.failures.map((f) => `failed: ${f}`), ...nightly.changes].map((line) => (
@@ -281,7 +374,7 @@ function SourceCheck({ source }: { source: ContentSourceCheck }) {
         {source.updateAvailable === true ? (
           <Badge className="bg-amber-500 text-black hover:bg-amber-500">Update available</Badge>
         ) : source.updateAvailable === false ? (
-          <Badge variant="outline" className="border-emerald-600/50 text-emerald-700 dark:text-emerald-400">
+          <Badge variant="outline" className="border-emerald-600/50 text-[var(--success)]">
             Up to date
           </Badge>
         ) : (
@@ -291,7 +384,7 @@ function SourceCheck({ source }: { source: ContentSourceCheck }) {
           {short(source.current) ?? "nothing"} here → {short(source.latest) ?? "?"} on GitHub{source.latestDate ? ` (${new Date(source.latestDate).toLocaleDateString()})` : ""}
         </span>
       </div>
-      {source.problem && <p className="text-xs text-amber-700 dark:text-amber-400">{source.problem}</p>}
+      {source.problem && <p className="text-xs text-[var(--warning)]">{source.problem}</p>}
       {source.updateAvailable && (
         <>
           {source.commitsBehind ? (

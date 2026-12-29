@@ -1,5 +1,7 @@
 import { useTranslation } from "react-i18next";
+import i18n from "@/i18n";
 import { COIN_KINDS, formatCoins, type CoinKind, type Coins } from "@/lib/rules/ledger";
+import type { Defenses } from "@/lib/rules/defenses";
 
 const ABILITY_KEYS = ["STR", "DEX", "CON", "INT", "WIS", "CHA"] as const;
 type AbilityKey = (typeof ABILITY_KEYS)[number];
@@ -75,4 +77,20 @@ export function useCoinFormat() {
   const { t, i18n } = useTranslation();
   const abbr = Object.fromEntries(COIN_KINDS.map((k) => [k, t(`coinAbbr.${k}`)])) as Record<CoinKind, string>;
   return { format: (c: Coins, signed = false) => formatCoins(c, signed, abbr, i18n.language), abbr: (k: CoinKind) => abbr[k] };
+}
+
+/** A creature's defenses in words, as a sheet lists them (lib/rules/defenses), in the interface language. */
+export function useDefenseWords() {
+  const { t } = useTranslation();
+  return ({ resistances, immunities, vulnerabilities }: Defenses) => [
+    ...(resistances.length ? [t("battle.header.resists", { list: resistances.join(", ") })] : []),
+    ...(immunities.length ? [t("battle.header.immune", { list: immunities.join(", ") })] : []),
+    ...(vulnerabilities.length ? [t("battle.header.vulnerable", { list: vulnerabilities.join(", ") })] : []),
+  ];
+}
+
+/** A condition's name in the interface language, outside a component (messages and the fight's history). */
+export function conditionName(name: string): string {
+  const key = conditionKeyOf(name);
+  return key ? i18n.t(`conditions.${key}.name`) : name;
 }

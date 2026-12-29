@@ -11,7 +11,8 @@
     "lore": "Lore",
     "compendium": "Compendium",
     "homebrew": "$t(terms.homebrew)",
-    "content": "Content"
+    "content": "Content",
+    "encounterCalculatorTitle": "$t(terms.encounterCalculator): how hard a fight is"
   },
   "player": {
     "playingAs": "Playing as {{player}}: change player",
@@ -234,7 +235,10 @@
     "cancel": "Cancel",
     "confirmDelete": "Confirm delete",
     "deleted": "Character deleted",
-    "deleteFailed": "Failed to delete character"
+    "deleteFailed": "Failed to delete character",
+    "cardMore": "{{name}}: more",
+    "exportNamed": "Export {{name}}",
+    "deleteNamed": "Delete {{name}}"
   },
   "landing": {
     "eyebrow": "Your table's companion",
@@ -260,10 +264,6 @@
       "homebrew": {
         "title": "$t(terms.homebrew)",
         "description": "Make monsters, magic items, classes, subclasses and spells for your table."
-      },
-      "encounters": {
-        "title": "$t(terms.encounterCalculator)",
-        "description": "How hard a fight is, a monster's challenge rating and what the party's magic items add, straight into your campaign's encounters."
       }
     },
     "support": {
@@ -414,7 +414,14 @@
       "printing": "Book printing",
       "unspecifiedSource": "Unspecified source",
       "requirementsNotMet": " — requirements not met",
-      "printings": "One spell, {{count}} printings. Changing this preview does not change a learned spell."
+      "printings": "One spell, {{count}} printings. Changing this preview does not change a learned spell.",
+      "fromBooksVersions": "Choices and requirements come from your enabled books. Verified identical reprints count as one; a spell with several versions (2014 and 2024 rules, homebrew) shares one card with a menu of them.",
+      "showAll": "Show all spells ({{count}} not available yet)",
+      "askDm": "Ask your DM: Starfall cannot check what it needs ({{what}}).",
+      "learnAnyway": "Learn anyway…",
+      "learnAsk": "Learn…",
+      "requirementsNotMetShort": " — requirements not met",
+      "askDmShort": " — ask your DM"
     },
     "start": {
       "pickFirst": "Pick a class and a background first (the earlier steps): they decide what you start with.",
@@ -617,7 +624,11 @@
       "nowPrepared": "{{spell}} prepared",
       "unprepare": "Unprepare",
       "prepare": "Prepare",
-      "alwaysShort": "Always prepared"
+      "alwaysShort": "Always prepared",
+      "staleSpells_one": "A prepared spell no longer fits (a lower level or a book switched off). Unprepare it to free the place.",
+      "staleSpells_other": "{{count}} prepared spells no longer fit (a lower level or a book switched off). Unprepare them to free the place.",
+      "alwaysNoLimit": "Always prepared · does not count toward your limit",
+      "cantripNoSlot": "Cantrip · no slot needed"
     },
     "equipment": {
       "saveFailed": "Could not save the equipment",
@@ -690,7 +701,19 @@
       "whichWeapon": "Which weapon is it?",
       "coins": "$t(terms.coins)",
       "worth": "worth {{gp}} gp",
-      "giveCoins": "Give coins…"
+      "giveCoins": "Give coins…",
+      "abilityRules": "{{rules}} (the rules)",
+      "attacksWith": "Attacks with",
+      "abilityFor": "Ability for {{name}}",
+      "either": "{{a}} or {{b}}",
+      "onSheet": "On the sheet {{when}}:",
+      "whenAttuned": "while worn and attuned",
+      "whenWorn": "while equipped or worn",
+      "bonuses": "Bonuses…",
+      "bonusesOf": "Bonuses of {{name}}",
+      "bonusesHint": "For what its text promises (“+1 to all saving throws while worn”), so the sheet counts it.",
+      "cancel": "Cancel",
+      "save": "Save"
     },
     "page": {
       "locked": "This character belongs to a player who locked their characters with a password. Pick that player (and enter the password) to open it.",
@@ -798,7 +821,11 @@
         "item": "item",
         "weapon": "weapon",
         "armor": "armor"
-      }
+      },
+      "needDm": "ask your DM",
+      "noteFailed": "Could not note it",
+      "showAllClasses": "Show all classes ({{count}} not available yet)",
+      "noClass": "No class is available yet: each one asks for ability scores this character does not have, and so may the classes it has."
     }
   },
   "coins": {
@@ -871,7 +898,10 @@
     "noMatch": "No spells match these filters. Try another search or clear the filters.",
     "pages": "{{label}} pages",
     "previous": "Previous",
-    "next": "Next"
+    "next": "Next",
+    "versions": "{{count}} versions",
+    "versionOf": "Version of {{name}}",
+    "rules": "{{rules}} rules"
   },
   "skills": {
     "acrobatics": "Acrobatics",
@@ -922,7 +952,8 @@
       "spellcasting": "Spellcasting",
       "inventory": "Inventory",
       "features": "Features & traits",
-      "resources": "Resources & rests"
+      "resources": "Resources & rests",
+      "companions": "Companions"
     },
     "saving": "Saving changes…",
     "saveError": "A change could not be saved. Check your connection and try again.",
@@ -989,7 +1020,8 @@
     },
     "maxUses": "{{name}} maximum uses",
     "favoriteRolls": "Favorite rolls",
-    "useInBattle": "Use features and resources in battle"
+    "useInBattle": "Use features and resources in battle",
+    "withAdvantage": "with advantage"
   },
   "pdfSheet": {
     "locked": "$t(battle.page.locked)",
@@ -1027,7 +1059,8 @@
     "saves": "Saves",
     "proficient": "proficient",
     "fewer": "Fewer",
-    "more": "More: passive Perception, spell DC, hit dice, saves"
+    "more": "More: passive Perception, spell DC, hit dice, saves",
+    "advantage": "$t(terms.advantage, lower)"
   },
   "status": {
     "title": "Condition",
@@ -1227,7 +1260,19 @@
       "castSlot": "{{name}} cast with a {{level}}-level slot",
       "cast": "{{name}} cast",
       "onMeToo": "It's on me too",
-      "concentrationSave": "Concentration on {{name}}: Constitution save DC {{dc}} (your save {{bonus}})"
+      "concentrationSave": "Concentration on {{name}}: Constitution save DC {{dc}} (your save {{bonus}})",
+      "castPool_one": "{{name}} cast with {{count}} {{pool}}",
+      "castPool_other": "{{name}} cast with {{count}} {{pool}}s",
+      "castFree": "{{name}} cast without a spell slot",
+      "killed": "Killed outright: the damage left over at 0 hit points is at least your hit point maximum.",
+      "dropped": "Down to 0 hit points: unconscious, death saving throws from your next turn{{ends}}.",
+      "droppedEnds": "; {{name}} ends",
+      "deathFailures_one": "Damage at 0 hit points: {{count}} failed death save.",
+      "deathFailures_other": "Damage at 0 hit points: {{count}} failed death saves.",
+      "noSuchPool": "No {{pool}} pool on the sheet",
+      "notEnough": "Not enough {{name}} left",
+      "noFreeCasts": "No free casts of {{name}} left",
+      "packWeapons": "Weapons in your pack ({{count}}): drawing one is your free object interaction"
     },
     "header": {
       "all": "All characters",
@@ -1346,7 +1391,11 @@
       "dash": "The Dash action adds your speed again (+{{d}}).",
       "free": "Free on your turn",
       "object": "One object interaction: draw or stow a weapon, open a door, pick up an item.",
-      "speak": "Speak a few words, gesture."
+      "speak": "Speak a few words, gesture.",
+      "unarmed": "Unarmed strikes",
+      "martialArts": "Martial Arts: after the Attack action, one Unarmed Strike as a bonus action",
+      "flurry": ". Flurry of Blows: {{count}} Unarmed Strikes instead, for its cost (see the feature below)",
+      "sameFigures": ". Same to hit and damage as your Unarmed Strike, item bonuses included."
     },
     "whatItDoes": "{{name}}: what it does",
     "use": "Use",
@@ -1364,7 +1413,9 @@
       "perAction_one": "{{count}} attack: about {{n}} damage per Attack action",
       "perAction_other": "{{count}} attacks: about {{n}} damage per Attack action",
       "critChance": "critical {{p}}",
-      "masteryOf": "Mastery: {{name}}."
+      "masteryOf": "Mastery: {{name}}.",
+      "perFlurry_one": "{{count}} attack: about {{n}} damage per Flurry of Blows",
+      "perFlurry_other": "{{count}} attacks: about {{n}} damage per Flurry of Blows"
     },
     "recharge": {
       "turn": "per turn",
@@ -1415,7 +1466,10 @@
       "healingDice": "{{name}} healing dice",
       "upcast_one": "upcast +{{count}} level",
       "upcast_other": "upcast +{{count}} levels",
-      "higherSlot": "Higher slot: {{note}}"
+      "higherSlot": "Higher slot: {{note}}",
+      "freeArcanum": "Arcanum ({{left}}/{{uses}} left)",
+      "freeCast": "Free ({{left}}/{{uses}} left)",
+      "poolOption": "{{cost}} {{pool}} ({{left}} left)"
     },
     "marks": {
       "dexSave": "If it failed its Dexterity save.",
@@ -1490,7 +1544,8 @@
       "overHint": "Unprepare another spell after the fight.",
       "unprepare": "Unprepare",
       "override": "DM override…",
-      "prepare": "Prepare"
+      "prepare": "Prepare",
+      "preparation": "{{name}} preparation"
     },
     "items": {
       "none": "No magic items or potions carried. Add them in the builder's Equipment tab.",
@@ -1559,7 +1614,8 @@
       "amountFor": "Amount for {{name}}",
       "notes": "Notes (shape, orders, conditions…)",
       "notesOn": "Notes on {{name}}",
-      "statBlock": "Stat block"
+      "statBlock": "Stat block",
+      "fromBuild": "From your build (figures worked out for you):"
     },
     "resources": {
       "add": "Add a resource",
@@ -1888,7 +1944,10 @@
       "hidden": "hidden from players",
       "edit": "Edit {{name}}",
       "showLess": "Show less",
-      "readMore": "Read more"
+      "readMore": "Read more",
+      "duplicated": "{{title}} added, hidden from players",
+      "duplicate": "Duplicate {{name}}",
+      "duplicateHint": "Duplicate: a copy to run again, hidden, with the fight reset"
     },
     "tabs": {
       "party": "Party",
@@ -1946,7 +2005,8 @@
       "date": "Date",
       "what": "What",
       "fundAfter": "Fund after",
-      "approxGp": "≈ gp"
+      "approxGp": "≈ gp",
+      "editColumn": "Edit"
     },
     "maps": {
       "add": "Add a map",
@@ -2087,7 +2147,56 @@
       "applied_other": "Damage applied to {{count}} creatures",
       "apply": "Apply the damage",
       "noStatsFor": "No stat block found for {{names}}.",
-      "putFailed": "Could not put them in the fight"
+      "putFailed": "Could not put them in the fight",
+      "offLog": "{{condition}} off {{name}}",
+      "hpNotYet": "HP shows once they open their Battle view or play sheet",
+      "type": "Type",
+      "damageType": "Damage type",
+      "anyType": "any",
+      "cantUndo": "Can't undo: {{names}} changed since.",
+      "cantUndoParty": "Can't undo for one of them: they changed since (their own simulator, or another change).",
+      "offLog2": "{{condition}} off {{name}}",
+      "saveEnds": "A saving throw at the end of its turn ends it.",
+      "itSaved": "It saved",
+      "turnLog": "Round {{round}}: {{name}}'s turn",
+      "onLog": "{{condition}} on {{name}}",
+      "duplicateHint": "A copy to run again: hidden from players, the fight as it was set up",
+      "duplicated": "{{title}}: hidden from players until you reveal it",
+      "duplicate": "Duplicate",
+      "areaLog": "Area damage: {{list}}",
+      "takesLog": "{{name}} takes {{amount}}",
+      "takesCritLog": "{{name}} takes {{amount}} (critical)",
+      "healsLog": "{{name}} heals {{amount}}",
+      "tempLog": "{{name}} gets {{amount}} temporary HP",
+      "saveNow": "Save at the end of this turn:",
+      "saved_it": "{{condition}}: it saved",
+      "hpShort": "HP",
+      "tempShort": "temporary HP",
+      "history": "History ({{count}})",
+      "by": "by {{name}}",
+      "undo": "Undo",
+      "undoRest": "Undo the rest",
+      "drops": "{{name}} drops: concentration ends.",
+      "concentrationRoll": "{{name}}'s concentration: Constitution save DC {{dc}}, rolled {{roll}}",
+      "keptSuffix": "{{message}}: kept",
+      "lostSuffix": "{{message}}: lost",
+      "alreadyApplied": "Already applied.",
+      "doneFor": "{{name}}: done",
+      "doneForMany_one": "Done for {{count}} character",
+      "doneForMany_other": "Done for {{count}} characters",
+      "damageOrHealing": "Damage or healing for {{name}}",
+      "damageTypeFor": "Damage type for {{name}}",
+      "typeChoose": "type…",
+      "howApplies": "How {{type}} damage applies to {{name}}",
+      "howAppliesAll": "How the damage applies to {{name}}",
+      "fromSheet2": "From their sheet",
+      "critHint": "At 0 hit points a critical hit is two failed death saves",
+      "crit": "crit",
+      "afterImmunity": "{{final}} after immunity",
+      "afterResistance": "{{final}} after resistance",
+      "afterVulnerability": "{{final}} after vulnerability",
+      "temp2": "Temp",
+      "saveOf": "{{name}}'s save"
     },
     "monster": {
       "noActions": "No actions to run: this creature has no stat block in the Compendium or the Homebrew page.",
@@ -2202,6 +2311,18 @@
       "counted_one": "{{count}} character: {{list}}",
       "counted_other": "{{count}} characters: {{list}}",
       "each": " each, {{total}} XP"
+    },
+    "headings": {
+      "party": "Party",
+      "sessions": "Sessions",
+      "npcs": "NPCs",
+      "encounters": "Encounters",
+      "codex": "Codex",
+      "quests": "Quests",
+      "maps": "Maps",
+      "items": "$t(terms.magicItems)",
+      "ledger": "Gold",
+      "notes": "Notes"
     }
   },
   "rarities": {
@@ -2427,7 +2548,14 @@
       "chargesField": "Charges (optional)",
       "weight": "Weight in {{unit}} (optional)",
       "whatItDoes": "What it does",
-      "whatItDoesHint": "Plain text. Leave a blank line between paragraphs."
+      "whatItDoesHint": "Plain text. Leave a blank line between paragraphs.",
+      "magicBonus": "Magic bonus (+N to attack and damage, or to AC)",
+      "bonusWeapon": "Added to attack and damage rolls with it",
+      "bonusArmor": "Added to AC while it is worn or held",
+      "needsWeapon": "Needs the weapon it is made from",
+      "needsArmor": "Needs the armor it is made from",
+      "noBonus": "None",
+      "damageLine": "{{damage}} damage"
     },
     "monsters": {
       "intro": "Monsters made here can be added to a campaign's encounters (when the campaign uses homebrew), with their HP, AC and initiative filled in.",
@@ -2511,7 +2639,8 @@
         "caster": {
           "full": "full caster ({{ability}})",
           "half": "half caster ({{ability}})",
-          "pact": "pact magic ({{ability}})"
+          "pact": "pact magic ({{ability}})",
+          "third": "third caster ({{ability}})"
         },
         "subclassAt": "subclass at level {{level}}",
         "warn": "Characters with levels in it lose them, and its subclasses lose their class.",
@@ -2538,7 +2667,9 @@
         "cantripsHint": "One more at levels 4 and 10.",
         "alsoLists": "Also casts from these lists",
         "ownListHint": "Its own list ({{list}}) starts empty: tick a book's list, or add homebrew spells to it on the Spells tab.",
-        "className": "the class's name"
+        "className": "the class's name",
+        "cantripsThird": "Cantrips at level 3",
+        "cantripsThirdHint": "One more at level 10."
       },
       "comp": {
         "verbal": "Verbal",
@@ -2551,7 +2682,8 @@
         "none": "No spellcasting",
         "full": "Full caster: prepares spells, like the 2024 Cleric",
         "half": "Half caster: learns spells, like the 2024 Paladin",
-        "pact": "Pact magic: like the 2024 Warlock"
+        "pact": "Pact magic: like the 2024 Warlock, with Mystic Arcanum from level 11",
+        "third": "Third caster: learns spells from level 3, like the 2024 Eldritch Knight"
       },
       "rolls": {
         "fromText": "Not said: read from the text",
@@ -2609,6 +2741,166 @@
     "search": "Search…",
     "nothingMatches": "Nothing matches; change the filters or the search.",
     "noOptions": "No options",
-    "details": "Details of {{name}}"
+    "details": "Details of {{name}}",
+    "showVersions": "Show the {{count}} versions of {{name}}",
+    "hideVersions": "Hide the {{count}} versions of {{name}}",
+    "showAll": "Show all options ({{count}} not available yet)",
+    "takeAnyway": "Take it anyway (your DM agreed)…",
+    "takeAgreed": "Take it (your DM agreed)…",
+    "clearFilters": "Clear filters"
+  },
+  "damageTypes": {
+    "Acid": "Acid",
+    "Bludgeoning": "Bludgeoning",
+    "Cold": "Cold",
+    "Fire": "Fire",
+    "Force": "Force",
+    "Lightning": "Lightning",
+    "Necrotic": "Necrotic",
+    "Piercing": "Piercing",
+    "Poison": "Poison",
+    "Psychic": "Psychic",
+    "Radiant": "Radiant",
+    "Slashing": "Slashing",
+    "Thunder": "Thunder"
+  },
+  "companion": {
+    "ac": "$t(terms.ac)",
+    "hp": "$t(terms.hitPoints)",
+    "speed": "$t(terms.speed)",
+    "proficiency": "$t(terms.proficiencyBonus)",
+    "resistances": "Resistances",
+    "immunities": "Immunities",
+    "conditionImmunities": "Condition Immunities",
+    "senses": "Senses",
+    "languages": "$t(terms.languages)",
+    "traits": "Traits",
+    "actions": "Actions"
+  },
+  "concentration": {
+    "prompt": "Concentration on {{name}}: Constitution save DC {{dc}}",
+    "pending": " ({{count}} to make)",
+    "yourSave": "your save {{bonus}}",
+    "kept": "kept",
+    "lost": "lost",
+    "keptIt": "Kept it",
+    "lostIt": "Lost it",
+    "how": "How the concentration save is rolled",
+    "from": "Advantage from {{from}}",
+    "normal": "one d20",
+    "advantage": "$t(terms.advantage, lower)",
+    "disadvantage": "disadvantage",
+    "roll": "Roll"
+  },
+  "bonuses": {
+    "title": "Bonuses",
+    "introAttuned": "What it adds to the sheet while worn and attuned, the same way an item from the books does. Ability checks without a skill (a plain Strength check) are not on the sheet: \"all ability checks\" covers every skill and initiative.",
+    "introWorn": "What it adds to the sheet while equipped or worn, the same way an item from the books does. Ability checks without a skill (a plain Strength check) are not on the sheet: \"all ability checks\" covers every skill and initiative.",
+    "valueOf": "Value of {{bonus}}",
+    "remove": "Remove {{bonus}}",
+    "to": "Bonus to",
+    "addTo": "Add a bonus to…",
+    "shortcuts": "Shortcuts",
+    "bonus": "Bonus",
+    "add": "Add",
+    "stats": {
+      "ac_misc": "$t(terms.armorClass, title)",
+      "initiative": "$t(terms.initiative)",
+      "speed_misc": "ft. walking speed",
+      "hp": "hit point maximum",
+      "spellcasting_attack": "spell attack rolls",
+      "spellcasting_dc": "spell save DC",
+      "unarmed_attack": "unarmed strike attack rolls",
+      "unarmed_damage": "unarmed strike damage",
+      "save": "{{ability}} saving throws",
+      "skill": "{{skill}} ({{ability}})",
+      "walking": "{{name}} (feet)"
+    },
+    "toAll": "{{value}} to {{what}}",
+    "groups": {
+      "general": "General",
+      "saves": "$t(terms.savingThrows)",
+      "skills": "$t(terms.skills)",
+      "spellcasting": "Spellcasting",
+      "unarmed": "Unarmed strikes"
+    },
+    "presets": {
+      "saves": "All saving throws",
+      "checks": "All ability checks"
+    },
+    "optional": "Bonuses (optional)",
+    "giveHint": "Go with the item when you give it: the sheet counts them while it is worn, or attuned when it needs attunement. Items given before keep theirs; the player sets those under the item's menu, Bonuses…."
+  },
+  "exception": {
+    "held": "Did your DM allow {{name}}?",
+    "allow": "Does your DM allow {{name}}?",
+    "anyway": "Take {{name}} anyway?",
+    "noteHeld": "Say yes only when your DM agreed to it: this character keeps a note of the exception, so anyone can see it.",
+    "noteTake": "Take it only when your DM agreed to it: this character keeps a note of the exception, so anyone can see it.",
+    "cancel": "Cancel",
+    "agreed": "Yes, the DM agreed",
+    "take": "Take it (the DM agreed)",
+    "noted": " Noted on {{date}}.",
+    "mine": "My DM agreed…"
+  },
+  "errorPage": {
+    "reloading": "Loading the page again…",
+    "missingTitle": "There is no page here",
+    "missingText": "The address may have a typing mistake in it, or what it led to is gone.",
+    "unloadedTitle": "This page could not be loaded",
+    "unloadedText": "Check your connection, then try again. What you saved is safe.",
+    "brokenTitle": "Something went wrong on this page",
+    "brokenText": "What you saved is safe. Loading the page again usually helps.",
+    "retry": "Try again",
+    "home": "Home",
+    "details": "Details for a report"
+  },
+  "duration": {
+    "howLong": "How long a condition on {{name}} lasts",
+    "untilTaken": "until taken off",
+    "rounds": "a number of rounds",
+    "start": "until the start of the next turn",
+    "end": "until the end of the next turn",
+    "roundsOf": "Rounds a condition on {{name}} lasts",
+    "whose": "Whose turns count for a condition on {{name}}",
+    "own": "its own turns",
+    "save": "save ends it",
+    "saveHint": "Reminds you of the save at the end of each of its turns",
+    "while": "while {{name}} concentrates",
+    "minute": "1 minute is 10 rounds",
+    "turnsOf": "{{name}}'s turns",
+    "saveNote": " (a save at the end of its turns ends it)",
+    "whileLong": "while {{name}} concentrates{{save}}",
+    "untilSave": "until a save at the end of its turns",
+    "nextStart": "until the start of {{who}} next turn{{save}}",
+    "nextEnd": "until the end of {{who}} next turn{{save}}",
+    "countStart": "{{count}} rounds (at the start of {{who}} turn){{save}}",
+    "countEnd": "{{count}} rounds (at the end of {{who}} turn){{save}}",
+    "whoNamed": "{{name}}'s",
+    "whoIts": "its"
+  },
+  "defenseModes": {
+    "full": "Full",
+    "half": "Half (resistant)",
+    "double": "Double (vulnerable)",
+    "none": "None (immune)"
+  },
+  "partyEffects": {
+    "died": "{{name}} is killed outright.",
+    "dropped": "{{name}} drops to 0 hit points: unconscious, making death saves{{ends}}.",
+    "ends": "; {{name}} ends",
+    "failures_one": "{{name}} takes damage at 0 hit points: {{count}} failed death save.",
+    "failures_other": "{{name}} takes damage at 0 hit points: {{count}} failed death saves.",
+    "concentrating": "{{name}} is concentrating: Constitution save DC {{dc}}."
+  },
+  "options": {
+    "askDm": "Ask your DM: {{what}}",
+    "needs": "Needs {{what}}",
+    "notYet": "something you don't have yet",
+    "whyAsk": "{{name}} asks for something Starfall cannot check: {{what}}.",
+    "whyNeeds": "{{name}} needs {{what}}.",
+    "notYetLong": "something this character doesn't have yet",
+    "rules": "Rules",
+    "book": "Book"
   }
 }

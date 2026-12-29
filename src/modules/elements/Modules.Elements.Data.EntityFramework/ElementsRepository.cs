@@ -121,6 +121,31 @@ internal class ElementsRepository : RepositoryBase<Element>, IElementsRepository
         return [.. includes, .. stats, .. selects];
     }
 
+    public string? CacheScope
+    {
+        get
+        {
+            if (!Context.Database.IsRelational())
+            {
+                return null;
+            }
+            var connection = Context.Database.GetDbConnection();
+            return $"{connection.DataSource}/{connection.Database}";
+        }
+    }
+
+    public async Task<Dictionary<Guid, string>> GetElementRequirementsAsync()
+    {
+        var rows = await Context.Set<PrerequisitesComponent>().AsNoTracking()
+            .Where(c => c.Requirements != "")
+            .Select(c => new { c.OwningElement, c.Requirements })
+            .ToListAsync();
+        return rows.GroupBy(r => r.OwningElement.Value).ToDictionary(g => g.Key, g => g.First().Requirements);
+    }
+
+    public async Task<HashSet<Guid>> GetIncludedElementsAsync() =>
+        (await Context.Set<IncludeRuleComponent>().AsNoTracking().Select(r => r.IncludeElement).Distinct().ToListAsync()).Select(id => id.Value).ToHashSet();
+
     public async Task<Dictionary<string, Guid>> GetElementIdsByAuroraIdsAsync(IReadOnlyCollection<string> auroraIds)
     {
         var ids = auroraIds.Distinct().ToList();
@@ -140,6 +165,12 @@ internal class ElementsRepository : RepositoryBase<Element>, IElementsRepository
 
         return rows.ConvertAll(r => (r.Source, r.File));
     }
+
+    public Task<List<string>> GetAuroraSourceElementsXmlAsync() =>
+        Context.Set<AuroraSourceComponent>().AsNoTracking()
+            .Where(c => c.AuroraType == "Source")
+            .Select(c => c.RawXml)
+            .ToListAsync();
 
     public async Task<List<Guid>> GetElementIdsByAuroraPathAsync(string pathPrefix)
     {

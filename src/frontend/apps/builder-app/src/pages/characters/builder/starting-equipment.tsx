@@ -13,9 +13,8 @@ import type { IndexRow } from "@/lib/lore/types";
 import type { InventoryEntry, ItemInfo } from "@/lib/rules/items";
 import { coinsOf, goldAlternative, itemsOfKind, matchItem, startingGroups, type StartGroup, type StartItem } from "@/lib/rules/starting-equipment";
 import { cn } from "@/lib/utils";
-
-const newId = () => crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-const revisedSource = (source: string | null | undefined) => /\((2024|2025)\)/.test(source ?? "");
+import { rulesOfBook, useSources } from "@/lib/api/sources";
+import { newId } from "@/lib/id";
 
 /**
  * The equipment the books allow a new character: the class's and the background's packages (or gold instead).
@@ -26,7 +25,8 @@ export function StartingEquipment({ characterId, choices }: { characterId: strin
   const { t } = useTranslation();
   const cls = choices.find((c) => c.section === "Class" && c.depth === 0 && c.selected)?.selected ?? null;
   const background = choices.find((c) => c.section === "Background" && c.depth === 0 && c.selected)?.selected ?? null;
-  const revised = revisedSource(cls?.source ?? background?.source);
+  const books = useSources();
+  const revised = rulesOfBook(cls?.source ?? background?.source, books.data?.sources) === "2024";
   const meta = useLoreMeta();
   const { data: catalog } = useItemCatalog();
   // loaded here too: a save changes the inventory as loaded (the Equipment tab may never have been opened)
@@ -40,7 +40,7 @@ export function StartingEquipment({ characterId, choices }: { characterId: strin
 
   if (!cls && !background) return <p className="text-sm text-muted-foreground">{t("builder.start.pickFirst")}</p>;
   if (meta.isError) return <p className="text-sm text-muted-foreground">{t("builder.start.noCompendium")}</p>;
-  if (meta.isLoading || !catalog || classEntry.loading || backgroundEntry.loading) return <Spinner className="mx-auto my-6 size-5" />;
+  if (meta.isLoading || books.isLoading || !catalog || classEntry.loading || backgroundEntry.loading) return <Spinner className="mx-auto my-6 size-5" />;
 
   const sources = [
     { key: "class", title: cls?.name ?? t("builder.start.class"), se: classEntry.entry?.startingEquipment },

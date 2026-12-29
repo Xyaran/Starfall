@@ -1,8 +1,10 @@
 import { apiClient } from "@/lib/api-client";
 import type { BuilderChoice } from "@/lib/api/builder";
 import { shrinkImage } from "@/lib/image";
-import { arrangeDiagnostics, missingPickDiagnostic, unmatchedPickDiagnostic, type ImportDiagnostic } from "@/lib/import-diagnostics";
+import { ApiError } from "@starlights/api-client";
+import { arrangeDiagnostics, missingPickDiagnostic, refusedPickDiagnostic, unmatchedPickDiagnostic, type ImportDiagnostic } from "@/lib/import-diagnostics";
 import { auroraAttackList, type AuroraAttack, type CustomAttack } from "@/lib/rules/items";
+import { newId } from "@/lib/id";
 
 /**
  * Imports a character saved by the Aurora desktop builder (.dnd5e). Aurora stores every choice as
@@ -20,6 +22,8 @@ export interface AuroraImportReport {
   missing: string[];
   /** picks whose choice did not come up in the Starfall build */
   unmatched: string[];
+  /** picks the server did not accept for their choice (not one of its options here), with its reason */
+  refused: string[];
   /** the same, and equipment not in the imported content, in the import diagnostics' shape */
   diagnostics: ImportDiagnostic[];
 }
@@ -85,9 +89,10 @@ function collectPicks(elements: Element): Pick[] {
   return picks;
 }
 
+/** The choices once the server is done with the last change (two minutes at most, for a slow server). */
 async function settledChoices(characterId: string): Promise<BuilderChoice[]> {
   await sleep(400);
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 300; i++) {
     const { choices, pending } = await apiClient.get<{ choices: BuilderChoice[]; pending: boolean }>(`/api/characters/${characterId}/builder/choices`);
     if (!pending) return choices;
     await sleep(400);
@@ -147,8 +152,9 @@ export async function importAuroraCharacter(
   const picks = collectPicks(elements);
   const ids = await lookupIds(picks, doc);
 
-  const report: AuroraImportReport = { characterId, name, playerInFile: text(build, ":scope > input > player-name"), picked: 0, missing: [], unmatched: [], diagnostics: [] };
+  const report: AuroraImportReport = { characterId, name, playerInFile: text(build, ":scope > input > player-name"), picked: 0, missing: [], unmatched: [], refused: [], diagnostics: [] };
   const missingPicks: Pick[] = [];
+  const refused: Refused[] = [];
   const open = picks.filter((p) => {
     if (!ids[p.registered]) {
       report.missing.push(`${p.name}: ${p.registered}`);
@@ -158,12 +164,8 @@ export async function importAuroraCharacter(
     return p.parent !== null || p.type in TOP_LEVEL;
   });
 
-  async function register(choice: BuilderChoice, elementId: string) {
-    await apiClient.post(`/api/characters/${characterId}/builder/selection-rules/${choice.ruleId}/register`, {
-      parentRegistration: choice.registrationId,
-      elementId,
-    });
-    report.picked++;
+  async function register(choice: BuilderChoice, pick: Pick) {
+    if (await registerPick(characterId, choice, ids[pick.registered], pick, refused)) report.picked++;
   }
 
   // class first (its level gates the rest), then the other top-level picks, then everything they unlock
@@ -173,7 +175,7 @@ export async function importAuroraCharacter(
     const slot = choices.find((c) => c.depth === 0 && c.section === TOP_LEVEL[type]);
     if (pick && slot) {
       onProgress?.(`${name}: ${TOP_LEVEL[type]}…`);
-      await register(slot, ids[pick.registered]);
+      await register(slot, pick);
       open.splice(open.indexOf(pick), 1);
     }
   }
@@ -187,12 +189,13 @@ export async function importAuroraCharacter(
     await apiClient.post(`/api/characters/${characterId}/classes/${primary.characterClassId}/level`, { newLevel: level });
   }
 
-  await fillDeity(characterId, open, ids);
+  await fillDeity(characterId, open, ids, refused);
   const proxies = await addFeatProxies(characterId, doc, ids);
   open.push(...proxies);
-  report.picked += await fillChoices(characterId, open, ids, { onlyEmpty: false, label: name, onProgress });
+  report.picked += await fillChoices(characterId, open, ids, { onlyEmpty: false, label: name, onProgress, refused });
   const unmatched = await unmatchedPicks(characterId, open, ids);
   report.unmatched = unmatched.map(unmatchedLabel);
+  report.refused = refused.map((r) => `${r.pick.name}: ${r.reason}`);
 
   // backstory, personality and appearance, under the Story tab's field names
   const story: Record<string, string> = {};
@@ -260,7 +263,7 @@ export async function importAuroraCharacter(
 
   onProgress?.(`${name}: equipment…`);
   const equipment = await importAuroraEquipment(characterId, doc);
-  report.diagnostics = arrangeDiagnostics([...missingPicks.map(missingPickDiagnostic), ...equipment.diagnostics, ...unmatched.map(unmatchedPickDiagnostic)]);
+  report.diagnostics = arrangeDiagnostics([...missingPicks.map(missingPickDiagnostic), ...equipment.diagnostics, ...unmatched.map(unmatchedPickDiagnostic), ...refused.map((r) => refusedPickDiagnostic(r.pick, r.reason))]);
 
   return report;
 }
@@ -324,11 +327,41 @@ async function lookupIds(picks: Pick[], doc: Document): Promise<Record<string, s
   return ids;
 }
 
-async function registerPick(characterId: string, choice: BuilderChoice, elementId: string) {
-  await apiClient.post(`/api/characters/${characterId}/builder/selection-rules/${choice.ruleId}/register`, {
-    parentRegistration: choice.registrationId,
-    elementId,
-  });
+interface Refused {
+  pick: Pick;
+  reason: string;
+}
+
+/**
+ * Registers a replayed Aurora pick. One whose requirements Starfall can't confirm at this point of the replay is
+ * still taken (allowIneligible: made in Aurora, the builder marks it if it stays not legal); one the choice does not
+ * offer here at all is refused by the server, and noted in `refused` so the rest of the import goes on.
+ */
+async function registerPick(characterId: string, choice: BuilderChoice, elementId: string, pick: Pick, refused: Refused[]): Promise<boolean> {
+  try {
+    await apiClient.post(`/api/characters/${characterId}/builder/selection-rules/${choice.ruleId}/register`, {
+      parentRegistration: choice.registrationId,
+      elementId,
+      allowIneligible: true,
+    });
+    return true;
+  } catch (e) {
+    if (!(e instanceof ApiError) || e.status !== 400) throw e;
+    refused.push({ pick, reason: refusalReason(e.body) });
+    return false;
+  }
+}
+
+/** The server's reason for a refused pick: the first validation message of its error body. */
+export function refusalReason(body: string): string {
+  try {
+    const errors = (JSON.parse(body) as { errors?: Record<string, string[]> }).errors;
+    const first = errors && Object.values(errors).flat()[0];
+    if (first) return first;
+  } catch {
+    // not JSON: the plain text below
+  }
+  return body.trim() || "not one of its options";
 }
 
 /**
@@ -340,7 +373,7 @@ async function fillChoices(
   characterId: string,
   open: Pick[],
   ids: Record<string, string>,
-  options: { onlyEmpty: boolean; label: string; onProgress?: (message: string) => void },
+  options: { onlyEmpty: boolean; label: string; onProgress?: (message: string) => void; refused: Refused[] },
 ): Promise<number> {
   let picked = 0;
   for (let pass = 0; pass < 30 && open.length > 0; pass++) {
@@ -363,8 +396,7 @@ async function fillChoices(
       const differs = choice.selected?.elementId !== ids[pick.registered];
       if (options.onlyEmpty ? !choice.selected : differs) {
         options.onProgress?.(`${options.label}: ${pick.name}…`);
-        await registerPick(characterId, choice, ids[pick.registered]);
-        picked++;
+        if (await registerPick(characterId, choice, ids[pick.registered], pick, options.refused)) picked++;
         progress = true;
       }
     }
@@ -500,7 +532,7 @@ export async function importAuroraEquipment(characterId: string, doc: Document):
     const identifier = node.getAttribute("identifier") ?? "";
     return [
       {
-        id: identifier.length > 0 && identifier.length <= 64 ? identifier : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`,
+        id: identifier.length > 0 && identifier.length <= 64 ? identifier : newId(),
         elementId: magic ?? own,
         baseElementId: magic ? own : null,
         name: text(node, ":scope > details > name") || null,
@@ -535,6 +567,8 @@ export interface AuroraUpdateReport {
   prepared: number;
   missing: string[];
   unmatched: string[];
+  /** picks the server did not accept for their choice, with its reason */
+  refused: string[];
   diagnostics: ImportDiagnostic[];
 }
 
@@ -554,9 +588,10 @@ export async function updateFromAurora(characterId: string, xmlText: string, onP
   const missingPicks = picks.filter((p) => !ids[p.registered]);
   const missing = missingPicks.map((p) => `${p.name}: ${p.registered}`);
   const open = picks.filter((p) => ids[p.registered] && p.parent !== null);
+  const refused: Refused[] = [];
 
   onProgress?.("Deity and hit points…");
-  await fillDeity(characterId, [...picks.filter((p) => p.type === "Deity" && ids[p.registered])], ids);
+  await fillDeity(characterId, [...picks.filter((p) => p.type === "Deity" && ids[p.registered])], ids, refused);
   const rolls = hitPointRolls(doc);
   if (rolls) {
     const { fields } = await apiClient.get<{ fields: Record<string, string> }>(`/api/characters/${characterId}/story`);
@@ -565,7 +600,7 @@ export async function updateFromAurora(characterId: string, xmlText: string, onP
   onProgress?.("Feats…");
   open.push(...(await addFeatProxies(characterId, doc, ids)));
   onProgress?.("Choices…");
-  const picked = await fillChoices(characterId, open, ids, { onlyEmpty: true, label: "Choices", onProgress });
+  const picked = await fillChoices(characterId, open, ids, { onlyEmpty: true, label: "Choices", onProgress, refused });
   onProgress?.("Equipment…");
   const equipment = await importAuroraEquipment(characterId, doc);
   onProgress?.("Prepared spells…");
@@ -578,7 +613,13 @@ export async function updateFromAurora(characterId: string, xmlText: string, onP
     prepared,
     missing: [...missing, ...equipment.missing],
     unmatched: unmatched.map(unmatchedLabel),
-    diagnostics: arrangeDiagnostics([...missingPicks.map(missingPickDiagnostic), ...equipment.diagnostics, ...unmatched.map(unmatchedPickDiagnostic)]),
+    refused: refused.map((r) => `${r.pick.name}: ${r.reason}`),
+    diagnostics: arrangeDiagnostics([
+      ...missingPicks.map(missingPickDiagnostic),
+      ...equipment.diagnostics,
+      ...unmatched.map(unmatchedPickDiagnostic),
+      ...refused.map((r) => refusedPickDiagnostic(r.pick, r.reason)),
+    ]),
   };
 }
 
@@ -595,13 +636,13 @@ function hitPointRolls(doc: Document): string | null {
  * The deity: Aurora files keep it as a "Deity" pick that may sit under another element (a cleric's domain), while
  * Starfall has one Deity choice of its own; it is filled when still empty.
  */
-async function fillDeity(characterId: string, picks: Pick[], ids: Record<string, string>) {
+async function fillDeity(characterId: string, picks: Pick[], ids: Record<string, string>, refused: Refused[]) {
   const pick = picks.find((p) => p.type === "Deity" && ids[p.registered]);
   if (!pick) return;
   const choices = await settledChoices(characterId);
   const slot = choices.find((c) => c.depth === 0 && c.section === "Deity");
   if (slot && !slot.selected) {
-    await registerPick(characterId, slot, ids[pick.registered]);
+    await registerPick(characterId, slot, ids[pick.registered], pick, refused);
     picks.splice(picks.indexOf(pick), 1);
   }
 }

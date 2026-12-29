@@ -3,9 +3,9 @@
 **Your table's companion for Dungeons & Dragons 5e**: characters, campaigns, battles, rules lookup and homebrew, in the
 browser, on a computer you own. Free and open source (MIT), with no accounts, subscriptions or tracking, and no AI.
 
-Latest release: **v0.11.1** ([release](https://github.com/CHassapis/Starfall/releases/tag/v0.11.1) ·
-[release notes](docs/releases/v0.11.1.md); earlier: [v0.11.0](docs/releases/v0.11.0.md),
-[v0.10.0 public beta](docs/releases/v0.10.0.md)).
+Latest release: **v1.0.0** ([release](https://github.com/CHassapis/Starfall/releases/tag/v1.0.0) ·
+[release notes](docs/releases/v1.0.0.md); earlier: [v0.11.1](docs/releases/v0.11.1.md), [v0.11.0](docs/releases/v0.11.0.md),
+[v0.10.0 public beta](docs/releases/v0.10.0.md)). Starfall is complete and maintained: fixes, new books and security updates.
 
 **Contents:** [What it is](#what-starfall-is) · [Screenshots](#screenshots) · [Requirements](#requirements) ·
 [Quick install](#quick-install) · [First run](#first-run) · [iPhone and iPad](#install-on-iphone-and-ipad) ·
@@ -23,7 +23,8 @@ rules content from [Aurora Legacy](https://github.com/AuroraLegacy/elements) and
 [5etools](https://github.com/5etools-mirror-3/5etools-src): no book content is part of this repository.
 
 - **Character builder**: 2014 and 2024 rules (or both), multiclassing, a step-by-step wizard for new players, every
-  Aurora Legacy book; each option says what it needs. Bring in players' Aurora `.dnd5e` characters.
+  Aurora Legacy book. A choice lists what the character can take; the rest is there with its reason, and what only a
+  person can judge is left to the DM. Bring in players' Aurora `.dnd5e` characters.
 - **Character sheets like Aurora's**, on screen and as PDF, built in; an interactive play sheet shares hit points,
   conditions, rests, equipment and spells with Battle. Custom attacks, portraits, and character files you can move
   between Starfall servers ([character portability](docs/character-portability.md)).
@@ -31,7 +32,7 @@ rules content from [Aurora Legacy](https://github.com/AuroraLegacy/elements) and
   slots, magic items with charges, familiars, conditions.
 - **Campaigns** with a locked DM side: sessions, NPCs, places, quests, maps, handouts, a party fund and stash, magic
   items handed out, and **encounters run as fights** (initiative, hidden monster hit points, the party's live state,
-  2014 and 2024 difficulty). Players see only what the DM reveals.
+  damage and conditions given by the DM, undo, 2014 and 2024 difficulty). Players see only what the DM reveals.
 - **Compendium of Lore**: books, spells, items and creatures, searchable and linkable from campaigns.
 - **Homebrew**: magic items, monsters, spells, subclasses and classes from forms, or Aurora element files; off until a
   player or DM switches it on.
@@ -192,11 +193,11 @@ back: `maintenance/rollback.sh <old version>` (program only) or, when the update
 the backup it made. Details: [docs/maintenance.md](docs/maintenance.md#updating-to-a-new-version). Don't update with a
 bare `git pull` + `docker compose build`: that has no backup and no way back once the database has changed.
 
-Release notes say when content must be imported again. Coming from a version before October 2026, do it once, while
-nobody is using the site: `./admin.sh import AuroraLegacy.index --replace`, then `./admin.sh import homebrew --replace`
-if you have homebrew, then `./admin.sh import 5etools --replace`, `./admin.sh import starlights --replace` and
-`./admin.sh reprocess`. Characters keep their picks. New content (not code): the Content page's **Save and update
-now**, or `./admin.sh update` ([more](docs/using-starfall.md#content-from-the-command-line)).
+Release notes say when content must be imported again. **Coming from a version before v1.0.0**, do it once, while nobody
+is using the site: `./admin.sh update --force`. It downloads the books again, imports them and your homebrew the new way,
+builds the Compendium anew and brings it all to every character. Characters keep their picks, and the Content page lists
+what changed for whom. New content (not code): the Content page's **Save and update now**, or `./admin.sh update`
+([more](docs/using-starfall.md#content-from-the-command-line)).
 
 **From Project Starlights' names.** Starfall is the same project under a new name: existing installs need no database
 migration or folder rename. Keep the `STARLIGHTS_*` settings, Docker project and volume names, storage keys and
@@ -256,7 +257,7 @@ Starfall is a .NET modular monolith (API, EF Core, SQL Server) with a React + Vi
 - **Architecture and working notes**: [docs/ai/ARCHITECTURE.md](docs/ai/ARCHITECTURE.md),
   [FRONTEND_GUIDE.md](docs/ai/FRONTEND_GUIDE.md) (themes, ornament, units, PWA, large screens),
   [DECISIONS.md](docs/ai/DECISIONS.md), [CI.md](docs/ai/CI.md) and the
-  [project status](docs/ai/PROJECT_STATUS.md).
+  [handover](docs/ai/FINAL_HANDOFF.md), which says what to read for what.
 - **HTTP API** for other programs: [docs/api/README.md](docs/api/README.md) (players and `X-Player-Token`,
   characters, attacks, inventory, magic and combat), the OpenAPI 3.1 description [docs/api/openapi.json](docs/api/openapi.json)
   (checked against the endpoints by a test), viewable with [docs/api/index.html](docs/api/index.html), and
@@ -271,19 +272,21 @@ Needs the .NET 10 SDK, Node.js 22.19+ (or a supported Node.js 24) and Docker. Th
 `Starlights.slnx` in Visual Studio with `Starlights.AppHost` as the startup project (`https` profile) and press F5, or
 run `aspire run` ([aspire.dev](https://aspire.dev)) in the repository root. It starts SQL Server in a container, applies
 the migrations, and runs the API, the web app and the Aspire dashboard; run the API's **Initialize Database** action
-in the dashboard once.
+in the dashboard once. On Windows with an installed SQL Server and the real content, see
+[docs/dev-local-setup.md](docs/dev-local-setup.md).
 
 ### Tests
 
 ```bash
 dotnet test                                                # backend, from the repository root
 python3 -m unittest discover -s deploy/installer-tests -v  # installer contract tests
-cd src/frontend && npm ci && npm run build && npm run test -w apps/builder-app && npm run lint
+cd src/frontend && npm ci && npm run build && npm run test -w apps/builder-app
+npm run lint                                               # 38 known findings in older code; a change should add none
 ```
 
 Set `LORE_SRC` to a complete local 5etools source checkout to include the real-content tests. The browser checks in
 `tools/frontend/` (`smoke`, `accessibility`, `homepage-branding`, `ornaments`, `units`, `pwa`, …) run with Playwright
-against a local build started with `VITE_API_BASE=''` and answer every API request from a synthetic fixture; see
+against the built app (`vite build`, then `vite preview`) and answer every API request from a synthetic fixture; see
 [FRONTEND_GUIDE.md](docs/ai/FRONTEND_GUIDE.md). Keep test databases, content and browser fixtures away from a real
 install, and never run deployment scripts as tests.
 
@@ -291,22 +294,25 @@ install, and never run deployment scripts as tests.
 
 - Windows/WSL2 installs and exhaustive class, content and accessibility coverage are not certified. Installing as an
   app was checked with browser emulation of iPhone and Android, not on physical devices.
-- Homebrew saving needs a completed initial content import. Custom classes do not implement Mystic Arcanum,
-  third-casters or custom resource pools. Simultaneous builder/Battle edits can leave charge displays stale.
+- Homebrew saving needs a completed initial content import. Custom classes can be third-casters or pact casters with
+  Mystic Arcanum; they cannot define resource pools of their own.
+- Situational effects (for a duration, on activation, against some creatures) are shown, not applied. What is
+  automatic and what is manual: [content-compatibility.md](docs/content-compatibility.md).
 - Custom attack figures stay as written; they are not recalculated on level-up. The API exposes the ingredients for
   weapon attacks, not finished attack totals.
 - Campaign exports are readable archives; campaign import is not implemented. Character imports require matching
   books and homebrew. Units convert numbers and short rule labels, not rules prose or free text.
 - There is no offline mode: the installed app needs the server.
-- `npm audit` lists advisories in development tooling and react-router's server mode, which the released static web
-  app does not run; the server's NuGet audit lists a transitive `System.Security.Cryptography.Pkcs` to update.
-  The v0.10.0 [verification report](docs/ai/V0_10_0_VERIFICATION.md) has the full evidence.
+- Open dependency advisories, if any, are listed with their reasons in the
+  [Phase 3 report](docs/ai/PHASE_3_COMPLETION_REPORT.md).
 
 ## Licence and attribution
 
 - **Software**: MIT licence, [LICENSE](./LICENSE) (© 2025 Bas Driessen). [Project Starlights](https://github.com/swdriessen/starlights)
   and [Aurora Builder](https://www.aurorabuilder.com) by **Bas Driessen**: the app, its rules engine and the Aurora way
   of building characters. This fork (Docker packaging, and the features above) by C Hassapis.
+- **Community contributions**: code from Jeroen Jonker (@AutomaticPotato) and Giacomo Macrini (@giacomo-macrini), and
+  the projects consulted, are listed with their source commits in [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
 - **Content**: [Aurora Legacy](https://github.com/AuroraLegacy/elements) (the community's content files) and
   [5etools](https://github.com/5etools-mirror-3/5etools-src) (the data behind the Compendium of Lore), downloaded by
   your own server for your own table's use. **No book content is in this repository.**

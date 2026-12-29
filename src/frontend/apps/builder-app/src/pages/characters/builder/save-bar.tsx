@@ -94,7 +94,7 @@ export function SaveBar({ characterId, name }: { characterId: string; name: stri
           <p className="min-w-0 flex-1 text-sm">
             {changed ? (
               <>
-                <span className="font-medium text-amber-600 dark:text-amber-400">{t("builder.save.unsaved")}</span>
+                <span className="font-medium text-[var(--warning)]">{t("builder.save.unsaved")}</span>
                 <span className="text-muted-foreground">{t("builder.save.unsavedSince", { time: since })}</span>
               </>
             ) : (

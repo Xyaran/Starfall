@@ -105,32 +105,7 @@ public class FiveEToolsContentTests
         var auroraIds = aurora.Select(a => a.Id).ToHashSet(StringComparer.Ordinal);
         ids.Where(auroraIds.Contains).Should().BeEmpty();
 
-        // every grant names an element that exists, and every choice has something to choose
-        var all = aurora.Concat(generated.Select(e => new AuroraCatalogElement((string)e.Attribute("id")!, (string)e.Attribute("name")!, (string)e.Attribute("type")!,
-            (string?)e.Attribute("source"), ((string?)e.Element("supports"))?.Split(',', StringSplitOptions.TrimEntries).ToList() ?? [], e))).ToList();
-        var known = all.Select(e => e.Id).ToHashSet(StringComparer.Ordinal);
-        var byType = all.GroupBy(e => e.Type).ToDictionary(g => g.Key, g => g.ToList());
-        var problems = new List<string>();
-        foreach (var element in generated)
-        {
-            foreach (var rule in element.Descendants("rules").Elements())
-            {
-                if (rule.Name == "grant" && !known.Contains((string)rule.Attribute("id")!))
-                {
-                    problems.Add($"{element.Attribute("name")}: grants unknown {rule.Attribute("id")}");
-                }
-                if (rule.Name == "select" && (string?)rule.Attribute("supports") is { } supports && !supports.Contains("$(", StringComparison.Ordinal)
-                    && (string?)rule.Attribute("type") is not "Spell")
-                {
-                    var matches = SupportsExpression.Compile(supports);
-                    if (!byType.GetValueOrDefault((string)rule.Attribute("type")!, []).Any(e => matches(e.Supports, e.Id)))
-                    {
-                        problems.Add($"{element.Attribute("name")}: no options for {rule.Attribute("name")} ({supports})");
-                    }
-                }
-            }
-        }
-        problems.Should().BeEmpty();
+        Problems(first, aurora).Should().BeEmpty();
     }
 
     /// <summary>Everything 5etools has, as if Aurora had none of it (only its proficiencies, languages and such): what a new book goes through.</summary>
@@ -154,10 +129,13 @@ public class FiveEToolsContentTests
         problems.Should().BeEmpty();
     }
 
+    /// <summary>Every grant names an element that exists, and every choice has something to choose.</summary>
     private static List<string> Problems(XDocument document, List<AuroraCatalogElement> aurora)
     {
         var generated = document.Root!.Elements().ToList();
-        var all = aurora.Concat(generated.Select(e => new AuroraCatalogElement((string)e.Attribute("id")!, (string)e.Attribute("name")!, (string)e.Attribute("type")!,
+        // Starfall's built-in damage conditions (resistance, immunity, vulnerability for every damage type) count too: items and species give them
+        var all = aurora.Concat(generated.Concat(Services.BuiltIn.BuiltInContent.ConditionsDocument().Descendants("element")).Select(e => new AuroraCatalogElement(
+            (string)e.Attribute("id")!, (string)e.Attribute("name")!, (string)e.Attribute("type")!,
             (string?)e.Attribute("source"), ((string?)e.Element("supports"))?.Split(',', StringSplitOptions.TrimEntries).ToList() ?? [], e))).ToList();
         var known = all.Select(e => e.Id).ToHashSet(StringComparer.Ordinal);
         var byType = all.GroupBy(e => e.Type).ToDictionary(g => g.Key, g => g.ToList());
@@ -215,6 +193,178 @@ public class FiveEToolsContentTests
         // the subclass choice at level 3 offers Aurora's Wizard subclasses, and ASIs are feats
         features.SelectMany(f => f.Descendants("select")).Should().Contain(s => (string)s.Attribute("type")! == "Archetype");
         features.SelectMany(f => f.Descendants("select")).Should().Contain(s => (string)s.Attribute("type")! == "Feat" && ((string)s.Attribute("name")!).Contains("Wizard 4", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    public void APlaytestVersion_DoesNotHideThePublishedOne()
+    {
+        var data = Directory.CreateTempSubdirectory("fivetools-playtest").FullName;
+        File.WriteAllText(Path.Combine(data, "items.json"), """
+            {"item": [{"name": "Test Band", "source": "XDMG", "rarity": "rare", "type": "RG|XDMG", "entries": ["A band."]}]}
+            """);
+        var books = new Dictionary<string, (string Name, DateTime? Published)>(StringComparer.OrdinalIgnoreCase) { ["XDMG"] = ("Dungeon Master's Guide (2024)", new DateTime(2024, 11, 12)) };
+        int Made(string source) => new FiveEToolsContent(new FiveEToolsJson(data),
+            new FiveEToolsAuroraIndex([new("ID_TEST_BAND", "Test Band", "Magic Item", source, [], XElement.Parse("<element />"))]), books, NullLogger.Instance)
+            .Generate().Root!.Elements().Count(e => (string)e.Attribute("type")! == "Magic Item");
+
+        Made("Unearthed Arcana 2025: Test (2024 rules)").Should().Be(1, "the playtest text is not the published item");
+        Made("Some Published Book").Should().Be(0, "Aurora has it");
+    }
+
+    [TestMethod]
+    public void Deities_MatchAurorasNames_WhateverTheAccentOrApostrophe()
+    {
+        var data = Directory.CreateTempSubdirectory("fivetools-deities").FullName;
+        File.WriteAllText(Path.Combine(data, "deities.json"), """
+            {"deity": [{"name": "Tést", "source": "XDMG", "pantheon": "P"}, {"name": "Te'sta", "source": "XDMG", "pantheon": "P"}, {"name": "Other", "source": "XDMG", "pantheon": "P"}]}
+            """);
+        var lore = new FiveEToolsData(new FiveEToolsOptions(data), NullLogger<FiveEToolsData>.Instance);
+
+        var made = lore.DeitiesAsAurora(new HashSet<string> { "Test", "Te’sta" }, [])!;
+
+        made.Root!.Elements().Select(e => (string)e.Attribute("name")!).Should().Equal("Other");
+    }
+
+    [TestMethod]
+    public void ACopyThatRewordsASentence_ByPattern_ShowsTheNewWords()
+    {
+        // 5etools' "_copy" with "replaceArr" and a regex: the stronger ring rewords the first sentence of the weaker one
+        var data = Directory.CreateTempSubdirectory("fivetools-copy").FullName;
+        File.WriteAllText(Path.Combine(data, "items.json"), """
+            {"item": [
+              {"name": "Test Band", "source": "XDMG", "rarity": "rare", "type": "RG|XDMG", "reqAttune": true, "bonusSpellAttack": "+1",
+               "entries": ["While wearing this ring, you gain a +1 bonus to spell attack rolls.", "It hums."]},
+              {"name": "Test Greater Band", "source": "XDMG", "rarity": "legendary", "bonusSpellAttack": "+3",
+               "_copy": {"name": "Test Band", "source": "XDMG", "_mod": {"entries": {"mode": "replaceArr", "replace": {"regex": "^While wearing this ring,"},
+                 "items": "While wearing this ring, you gain a +3 bonus to spell attack rolls."}}}}
+            ]}
+            """);
+        var books = new Dictionary<string, (string Name, DateTime? Published)>(StringComparer.OrdinalIgnoreCase) { ["XDMG"] = ("Dungeon Master's Guide (2024)", new DateTime(2024, 11, 12)) };
+        var content = new FiveEToolsContent(new FiveEToolsJson(data), new FiveEToolsAuroraIndex([]), books, NullLogger.Instance);
+
+        var greater = content.Generate().Root!.Elements().Single(e => (string)e.Attribute("name")! == "Test Greater Band");
+
+        var text = greater.Element("description")!.Value;
+        text.Should().Contain("+3 bonus to spell attack rolls").And.Contain("It hums.").And.NotContain("+1 bonus");
+        greater.Descendants().Should().NotContain(x => (string?)x.Attribute("starfall") == "recognised", "the text now agrees with the structured +3");
+    }
+
+    [TestMethod]
+    public void ABookOnly5etoolsHas_GetsASourceElementWithItsRelease()
+    {
+        var data = Directory.CreateTempSubdirectory("fivetools-books").FullName;
+        File.WriteAllText(Path.Combine(data, "items.json"), """
+            {"item": [
+              {"name": "Test Ring", "source": "NEW", "rarity": "rare", "type": "RG|XDMG", "entries": ["A ring."]},
+              {"name": "Test Rod", "source": "HAD", "rarity": "rare", "type": "RD|XDMG", "entries": ["A rod."]},
+              {"name": "Test Wand", "source": "UND", "rarity": "rare", "type": "WD|XDMG", "entries": ["A wand."]}
+            ]}
+            """);
+        var books = new Dictionary<string, (string Name, DateTime? Published)>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["NEW"] = ("New Book", new DateTime(2026, 11, 17)), ["HAD"] = ("Known Book", new DateTime(2025, 12, 9)), ["UND"] = ("Undated Book", null), ["OLD"] = ("Unused Book", new DateTime(2020, 1, 1)),
+        };
+        var aurora = new List<AuroraCatalogElement> { new("ID_TEST_SOURCE", "Known Book", "Source", "Core", [], XElement.Parse("<element />")) };
+
+        var sources = new FiveEToolsContent(new FiveEToolsJson(data), new FiveEToolsAuroraIndex(aurora), books, NullLogger.Instance)
+            .Generate().Root!.Elements().Where(e => (string)e.Attribute("type")! == "Source").ToList();
+
+        sources.Should().ContainSingle("only a book something was made from, that Aurora has no element for, with a date");
+        Modules.Elements.Data.RevisedBooks.BookOf(sources[0].ToString()).Should().Be("New Book", "it is one of the books of the 2024 rules");
+    }
+
+    [TestMethod]
+    public void ABookTheDatasListsLack_GetsItsNameAndRelease()
+    {
+        var data = Directory.CreateTempSubdirectory("fivetools-unlisted").FullName;
+        File.WriteAllText(Path.Combine(data, "deities.json"), """{"deity": []}""");
+        File.WriteAllText(Path.Combine(data, "books.json"), """{"book": []}""");
+        File.WriteAllText(Path.Combine(data, "adventures.json"), """{"adventure": [{"name": "Tales from the Yawning Portal: A Part", "id": "TftYP-APT", "parentSource": "TftYP", "published": "2017-03-24"}]}""");
+        File.WriteAllText(Path.Combine(data, "items.json"), """{"item": [{"name": "Test Lantern", "source": "TftYP", "rarity": "rare", "wondrous": true, "entries": ["A lantern."]}]}""");
+
+        var made = new FiveEToolsData(new FiveEToolsOptions(data), NullLogger<FiveEToolsData>.Instance).ContentAsAurora([])!.Root!.Elements().ToList();
+
+        made.Single(e => (string)e.Attribute("type")! == "Magic Item").Attribute("source")!.Value.Should().Be("Tales from the Yawning Portal");
+        made.Single(e => (string)e.Attribute("type")! == "Source").ToString().Should().Contain("20170404");
+    }
+
+    [TestMethod]
+    public void AnItemAuroraHasAsEquipmentOfTheSameBook_IsNotMadeAgain()
+    {
+        var data = Directory.CreateTempSubdirectory("fivetools-gear").FullName;
+        File.WriteAllText(Path.Combine(data, "items.json"), """
+            {"item": [
+              {"name": "Test Barking Box", "source": "TST", "rarity": "common", "wondrous": true, "entries": ["A box."]},
+              {"name": "Test Whistle", "source": "TST", "rarity": "common", "wondrous": true, "entries": ["A whistle."]}
+            ]}
+            """);
+        var books = new Dictionary<string, (string Name, DateTime? Published)>(StringComparer.OrdinalIgnoreCase) { ["TST"] = ("The Test Book", new DateTime(2020, 1, 1)) };
+        var aurora = new List<AuroraCatalogElement>
+        {
+            new("ID_TEST_BOX", "Test Barking Box", "Item", "The Test Book", [], XElement.Parse("<element />")),
+            new("ID_TEST_WHISTLE", "Test Whistle", "Item", "Another Book", [], XElement.Parse("<element />")),
+        };
+
+        var items = new FiveEToolsContent(new FiveEToolsJson(data), new FiveEToolsAuroraIndex(aurora), books, NullLogger.Instance)
+            .Generate().Root!.Elements().Where(e => (string)e.Attribute("type")! == "Magic Item").Select(e => (string)e.Attribute("name")!);
+
+        items.Should().Equal(["Test Whistle"], "the box is there already; the other whistle is another book's");
+    }
+
+    [TestMethod]
+    public void MagicItemsAuroraLacks_TranslateTheirStructuredFields_AndNothingTwice()
+    {
+        // synthetic entries in 5etools' format (no book text): what Aurora has, mundane gear and the rest
+        var data = Directory.CreateTempSubdirectory("fivetools-items").FullName;
+        File.WriteAllText(Path.Combine(data, "items.json"), """
+            {"item": [
+              {"name": "Test Ring of Warding", "source": "XDMG", "rarity": "rare", "type": "RG|XDMG", "reqAttune": true, "bonusAc": "+1", "bonusSavingThrow": "+1",
+               "entries": ["You gain a +1 bonus to AC and saving throws while wearing this ring."]},
+              {"name": "Test Blade", "source": "XDMG", "rarity": "very rare", "type": "M|XPHB", "baseItem": "longsword|XPHB", "bonusWeapon": "+2", "reqAttune": "by a Paladin",
+               "entries": ["You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon."]},
+              {"name": "Test Amulet", "source": "XDMG", "rarity": "rare", "wondrous": true, "reqAttune": true, "ability": {"static": {"con": 19}}, "charges": 3,
+               "entries": ["Your Constitution score is 19 while you wear this amulet."]},
+              {"name": "Test Mantle", "source": "XDMG", "rarity": "uncommon", "wondrous": true,
+               "entries": ["While wearing this mantle, you have resistance to cold damage. As a bonus action, you can gain a +2 bonus to AC for 1 minute."]},
+              {"name": "Bag of Holding", "source": "XDMG", "rarity": "uncommon", "wondrous": true, "entries": ["A bag."]},
+              {"name": "Test Rope", "source": "XPHB", "rarity": "none", "type": "G|XPHB", "entries": ["A rope."]}
+            ]}
+            """);
+        var aurora = new List<AuroraCatalogElement> { new("ID_TEST_BAG", "Bag of Holding", "Magic Item", "Dungeon Master’s Guide (2024)", [], XElement.Parse("<element />")) };
+        var books = new Dictionary<string, (string Name, DateTime? Published)>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["XDMG"] = ("Dungeon Master's Guide (2024)", new DateTime(2024, 11, 12)),
+            ["XPHB"] = ("Player's Handbook (2024)", new DateTime(2024, 9, 17)),
+        };
+        var content = new FiveEToolsContent(new FiveEToolsJson(data), new FiveEToolsAuroraIndex(aurora), books, NullLogger.Instance);
+
+        var items = content.Generate().Root!.Elements().Where(e => (string)e.Attribute("type")! == "Magic Item").ToDictionary(e => (string)e.Attribute("name")!);
+
+        items.Keys.Should().BeEquivalentTo(["Test Ring of Warding", "Test Blade", "Test Amulet", "Test Mantle"], "Aurora has the bag; the rope is not magic");
+        string? Set(XElement item, string name) => item.Element("setters")!.Elements("set").FirstOrDefault(s => (string)s.Attribute("name")! == name)?.Value;
+        List<(string, string)> Stats(XElement item) => [.. item.Descendants("stat").Select(s => ((string)s.Attribute("name")!, (string)s.Attribute("value")!))];
+
+        var ring = items["Test Ring of Warding"];
+        (Set(ring, "type"), Set(ring, "rarity"), Set(ring, "attunement")).Should().Be(("Ring", "Rare", "true"));
+        Stats(ring).Should().Contain(("ac:misc", "1")).And.Contain(("wisdom:save:misc", "1")).And.HaveCount(7);
+
+        var blade = items["Test Blade"];
+        (Set(blade, "type"), Set(blade, "weapon"), Set(blade, "enhancement")).Should().Be(("Weapon", "Longsword", "2"));
+        blade.Element("setters")!.Elements("set").Single(s => (string)s.Attribute("name")! == "attunement").Attribute("addition")!.Value.Should().Be("by a Paladin");
+
+        var amulet = items["Test Amulet"];
+        Stats(amulet).Should().Equal(("constitution:score:set", "19"));
+        Set(amulet, "charges").Should().Be("3");
+
+        // the text says again what the structured fields say: nothing is added twice
+        foreach (var structured in new[] { ring, blade, amulet })
+        {
+            structured.Descendants().Should().NotContain(x => (string?)x.Attribute("starfall") == "recognised");
+        }
+        // the mantle has no structured field: its always-on resistance comes from the text; the activated AC does not
+        var mantle = items["Test Mantle"];
+        mantle.Descendants("grant").Select(g => ((string)g.Attribute("id")!, (string?)g.Attribute("starfall"))).Should().Equal(("ID_INTERNAL_CONDITION_DAMAGE_RESISTANCE_COLD", "recognised"));
+        Stats(mantle).Should().BeEmpty();
     }
 
     [TestMethod]

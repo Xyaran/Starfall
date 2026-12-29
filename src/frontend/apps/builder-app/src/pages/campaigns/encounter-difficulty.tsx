@@ -31,6 +31,7 @@ import { cn } from "@/lib/utils";
 import type { FightAddition } from "./fight-adders";
 import { ItemEstimateList, ItemWeights } from "./item-estimate";
 import { useItemEstimate } from "./use-item-estimate";
+import { randomToken } from "@/lib/id";
 
 const CompendiumPicker = lazy(() => import("@/components/lore/compendium-picker").then((m) => ({ default: m.CompendiumPicker })));
 
@@ -51,7 +52,7 @@ interface Guest {
   characterId?: string;
 }
 
-const newKey = () => Math.random().toString(36).slice(2);
+const newKey = () => randomToken(11);
 /**
  * The challenge rating of each linked creature that has one (in the fight or tried): from its Compendium entry, or
  * its homebrew stat block. Keyed by the item's id.
@@ -126,8 +127,8 @@ function CrSelect({ value, onChange, label, placeholder }: { value: string; onCh
 
 const TONE: Record<string, string> = {
   Trivial: "bg-muted text-muted-foreground",
-  Easy: "bg-emerald-600/15 text-emerald-700 dark:text-emerald-300",
-  Low: "bg-emerald-600/15 text-emerald-700 dark:text-emerald-300",
+  Easy: "bg-emerald-600/15 text-emerald-800 dark:text-emerald-200",
+  Low: "bg-emerald-600/15 text-emerald-800 dark:text-emerald-200",
   Medium: "bg-amber-500/20 text-amber-800 dark:text-amber-300",
   Moderate: "bg-amber-500/20 text-amber-800 dark:text-amber-300",
   Hard: "bg-orange-600/20 text-orange-800 dark:text-orange-300",
@@ -260,9 +261,9 @@ export function EncounterDifficulty({
 
   return (
     <section aria-labelledby="difficulty-heading" className="space-y-3 rounded-lg border p-3">
-      <h3 id="difficulty-heading" className="flex items-center gap-2 text-sm font-semibold">
+      <h2 id="difficulty-heading" className="flex items-center gap-2 text-sm font-semibold">
         <ScaleIcon className="size-4 text-muted-foreground" /> {t("campaign.difficulty.title")}
-      </h3>
+      </h2>
 
       <div className="space-y-1.5">
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t("campaign.difficulty.characters")}</p>

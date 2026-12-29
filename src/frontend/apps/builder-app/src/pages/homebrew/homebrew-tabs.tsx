@@ -85,7 +85,8 @@ export function HomebrewItems({ startNew }: { startNew?: boolean } = {}) {
                     <span className="text-xs text-muted-foreground">
                       {kindName(i.kind)}
                       {i.base ? ` (${i.base})` : ""}
-                      {i.damage ? ` · ${t("crCalc.damage", { n: i.damage })}` : ""}
+                      {i.enhancement ? ` · +${i.enhancement}` : ""}
+                      {i.damage ? ` · ${t("hb.items.damageLine", { damage: i.damage })}` : ""}
                       {i.attunement ? ` · ${t("builder.equipment.requiresAttunement")}${i.attunementBy ? ` ${i.attunementBy}` : ""}` : ""}
                       {i.charges ? ` · ${t("hb.items.charges", { count: i.charges })}` : ""}
                     </span>
@@ -185,6 +186,21 @@ function ItemDialog({ item, busy, onClose, onSave }: { item: HomebrewItem; busy:
               <Input value={f.damage ?? ""} onChange={(e) => set({ damage: e.target.value.replace(/[^\dd]/gi, "").toLowerCase() || null })} maxLength={6} placeholder={t("hb.items.asWeapon")} />
             </Field>
           )}
+          {(f.kind === "Weapon" || f.kind === "Armor") && (
+            <Field
+              label={t("hb.items.magicBonus")}
+              hint={f.base?.trim() ? t(f.kind === "Weapon" ? "hb.items.bonusWeapon" : "hb.items.bonusArmor") : t(f.kind === "Weapon" ? "hb.items.needsWeapon" : "hb.items.needsArmor")}
+            >
+              <select className={select} value={f.enhancement ?? 0} onChange={(e) => set({ enhancement: Number(e.target.value) || null })}>
+                <option value={0}>{t("hb.items.noBonus")}</option>
+                {[1, 2, 3].map((n) => (
+                  <option key={n} value={n}>
+                    +{n}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
           <Field label={t("campaign.dialog.attunement")}>
             <select className={select} value={f.attunement ? "yes" : "no"} onChange={(e) => set({ attunement: e.target.value === "yes" })}>
               <option value="no">{t("hb.items.notNeeded")}</option>
@@ -265,7 +281,7 @@ export function HomebrewMonsters({ startNew }: { startNew?: boolean } = {}) {
                 </Button>
               </div>
             )}
-            <HomebrewStatBlock monster={m} />
+            <HomebrewStatBlock monster={m} level={2} />
           </article>
         ))}
       </div>

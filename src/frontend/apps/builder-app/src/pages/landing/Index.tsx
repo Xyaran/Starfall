@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { BookOpenIcon, ChevronRightIcon, SwordsIcon, UsersIcon } from "lucide-react";
 import { HourlyBackdrop } from "@/components/hourly-backdrop";
-import { BATTLE_BACKGROUND, ENCOUNTER_ART, HOMEBREW_TILE, LORE_BACKGROUND } from "@/lib/art";
+import { BATTLE_BACKGROUND, HOMEBREW_TILE, LORE_BACKGROUND } from "@/lib/art";
 import { CelestialDivider, OrnamentalCorner } from "@/components/ornaments";
 
 function LandingTile({
@@ -66,12 +66,12 @@ function LandingTile({
         >
           {isLarge ? (
             <>
-              <h3 className="text-lg! sm:text-2xl! lg:text-[1.7rem]! uppercase tracking-wide text-white mb-0">{title}</h3>
+              <h2 className="text-lg! sm:text-2xl! lg:text-[1.7rem]! font-semibold uppercase tracking-wide text-white mb-0">{title}</h2>
               <p className="text-sm sm:text-base text-white/85 mb-0 max-w-xl pe-8">{description}</p>
             </>
           ) : (
             <>
-              <h3 className="text-sm sm:text-base! lg:text-lg! uppercase tracking-wide text-white mb-0 mt-1 leading-tight">{title}</h3>
+              <h2 className="text-sm sm:text-base! lg:text-lg! font-semibold uppercase tracking-wide text-white mb-0 mt-1 leading-tight">{title}</h2>
               <p className="text-xs sm:text-sm text-white/85 mb-0 pe-6">{description}</p>
             </>
           )}
@@ -122,14 +122,6 @@ const tiles = [
     image: HOMEBREW_TILE,
     imagePosition: "object-top" as const,
   },
-  {
-    id: "encounters",
-    url: "/encounters",
-    image: ENCOUNTER_ART,
-    fallbackImage: BATTLE_BACKGROUND,
-    // a wide strip: keep the creature's face and hands in view
-    imagePosition: "object-[50%_28%]" as const,
-  },
 ] as const;
 
 // landing.support.<id>.title / .text
@@ -176,9 +168,6 @@ export function LandingPage2() {
         <div className="h-44 lg:h-auto">
           <LandingTile {...tile(3)} size="sm" />
         </div>
-      </div>
-      <div className="mt-4 h-44 sm:h-52 lg:h-56">
-        <LandingTile {...tile(5)} />
       </div>
 
       <CelestialDivider className="my-2.5" />

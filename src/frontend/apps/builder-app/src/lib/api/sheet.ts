@@ -1,15 +1,20 @@
+import { companionsOf, type SheetCompanion } from "@/lib/rules/companions";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api-client";
 import type { BuilderChoice } from "@/lib/api/builder";
 import { useItemCatalog } from "@/lib/api/items";
+import { unarmedBonus, unarmedStrike, unarmedStrikeLeads, unarmedStrikeRow, type UnarmedBonus } from "@/lib/rules/unarmed";
 import { useSpellIndex, type SpellFigures } from "@/lib/api/magic";
+import { describeBonuses } from "@/lib/rules/custom-bonuses";
 import { generatedNameOf, isActive, isCarried, resolve, type AttackMode, type Inventory, type Resolved } from "@/lib/rules/items";
-import { spellMechanicsOf, type SpellMechanics } from "@/lib/rules/battle";
+import { restOfRegain, spellMechanicsOf, type SpellMechanics } from "@/lib/rules/battle";
 import { itemSpells, type ItemSpellRef } from "@/lib/rules/item-spells";
+import { rulesOf } from "@/lib/rules/option-filters";
 import { EMPTY_MAGIC, type KnownSpell, type MagicState, type Spellcasting } from "@/lib/rules/magic";
 import { proficiencyLevel, summarizeProficiencies, type Proficiencies, type ProficiencyRegistration } from "@/lib/rules/proficiencies";
 import type { CalculationTrace } from "@/lib/contracts/calculation-trace";
-import { sheetFigures, spellcastingFigures, traceSheetFigure, type SheetFigureInput } from "@/lib/sheet-figures";
+import { ARCANUM, freeCastFrom, freeCastUsage, poolCastFrom, type FreeCast, type PoolCast } from "@/lib/rules/free-casts";
+import { describedAt, featureLevel, sheetFigures, spellcastingFigures, traceSheetFigure, type SheetFigureInput } from "@/lib/sheet-figures";
 import {
   sheetEquipment,
   sheetItemCards,
@@ -58,6 +63,8 @@ interface BatchEntry {
   name: string;
   type: string;
   source: string | null;
+  /** which rules its book follows (the server's BookRules) */
+  rules?: "2014" | "2024";
   description: string;
   setters: Record<string, string>;
   spellcasting: { name: string; ability: string } | null;
@@ -77,6 +84,8 @@ export interface SheetFeature {
   action?: string | null;
   usage?: string | null;
   text: string;
+  /** the rest that brings back all its spent points or dice, from its full description (lib/rules/battle restOfRegain) */
+  regain?: "short" | "long";
 }
 
 export interface SheetSpell {
@@ -96,6 +105,10 @@ export interface SheetSpell {
   ability?: string;
   /** what a homebrew spell states it rolls (the Homebrew page's mechanics); read instead of its text */
   mechanics?: SpellMechanics | null;
+  /** casts without a spell slot it has per rest: a species', feat's or background's spell, Mystic Arcanum (lib/rules/free-casts) */
+  free?: FreeCast | null;
+  /** points of a pool it is cast with instead of a slot (Shadow Arts' Darkness: 1 Focus Point) */
+  poolCast?: PoolCast | null;
 }
 
 export interface SheetSpellcasting {
@@ -127,6 +140,7 @@ export interface SheetData {
   skills: (Bonus & { proficiency: Proficiency })[];
   passivePerception: number;
   initiative: number;
+  initiativeAdvantage: boolean;
   speeds: { walk: number; fly: number; climb: number; swim: number };
   vision: string[];
   armorClass: number;
@@ -138,6 +152,15 @@ export interface SheetData {
   items: SheetItem[];
   /** the barbarian's Rage damage bonus (Aurora's "barbarian rage:damage"), 0 without Rage */
   rageDamage: number;
+  /** Aurora companions chosen in the build (Beast Master's beast, a vestige), with the server's figures */
+  companions?: SheetCompanion[];
+  /** what items add to every caster's spell attacks and save DCs (spellcasting:attack, spellcasting:dc), for spells
+   * cast with no class spellcasting (a feat's, a species') */
+  spellBonus?: { attack: number; dc: number };
+  /** what worn items and features add to Unarmed Strikes (lib/rules/unarmed) */
+  unarmedBonus?: UnarmedBonus;
+  /** the Unarmed Fighting style's damage die (6, or 8 with no weapon or shield in hand), when the character has it */
+  unarmedFightingDie?: number;
   equipment: SheetEquipment;
   itemCards: SheetItemCard[];
   spellPages: SheetSpellPage[];
@@ -240,7 +263,8 @@ function sheetItems(inventory: Inventory, catalog: Parameters<typeof resolve>[1]
       quantity: r.entry.quantity,
       consumable: CONSUMABLE.test(`${r.categories.join(" ")} ${r.item?.name ?? ""}`) && !r.weapon && !r.armor,
       weaponDamageType: r.weapon?.damageType ?? null,
-      bonuses: r.item?.effects ?? [],
+      // a homebrew item's own bonuses (custom.bonuses), which the server applies like an item's rules
+      bonuses: r.entry.elementId ? (r.item?.effects ?? []) : describeBonuses(r.entry.custom?.bonuses),
       html: r.entry.custom?.description ?? texts.get(r.item?.id ?? "")?.description ?? "",
     }));
 }
@@ -388,7 +412,15 @@ export function useSheetData(characterId: string): {
   const top = (section: string) => choices.data?.choices.find((c) => c.section === section && c.depth === 0)?.selected?.name ?? "";
   const level = details.data.character.level || 1;
   const byRegistration = new Map(all.map((r) => [r.registrationId, r]));
+  const ancestors = (r: Registration) => {
+    const list: Registration[] = [];
+    for (let a = r.parentRegistrationId ? byRegistration.get(r.parentRegistrationId) : undefined; a; a = a.parentRegistrationId ? byRegistration.get(a.parentRegistrationId) : undefined) list.push(a);
+    return list;
+  };
+  const classLevels = new Map((classes.data?.classes ?? []).map((c) => [c.registrationId, c.level]));
 
+  // what every caster's spells get from items (Wand of the War Mage, Robe of the Archmagi): Aurora's generic statistics
+  const spellBonus = { attack: stat("spellcasting:attack") ?? 0, dc: stat("spellcasting:dc") ?? 0 };
   // spellcasting: every registered element that carries Aurora's <spellcasting> (a class's or subclass's feature)
   const casters = all
     .map((r) => ({ registration: r, entry: entries.get(r.associatedElementId) }))
@@ -398,7 +430,7 @@ export function useSheetData(characterId: string): {
       const slug = statisticName(name);
       const castingMod = mod(entry!.spellcasting!.ability.slice(0, 3).toUpperCase());
       // the server's figures: they include item bonuses ("<class>:spellcasting:attack", "spellcasting:dc")
-      const figures = spellcastingFigures(name, castingMod, proficiencyBonus, casting.data.casters);
+      const figures = spellcastingFigures(name, castingMod, proficiencyBonus, casting.data.casters, spellBonus);
       const slots: Record<number, number> = {};
       for (let l = 1; l <= 9; l++) {
         const n = stat(`${slug}:spellcasting:slots:${l}`);
@@ -435,13 +467,14 @@ export function useSheetData(characterId: string): {
   function feature(r: Registration): SheetFeature | null {
     const entry = entries.get(r.associatedElementId);
     if (entry?.sheet && !entry.sheet.display) return null;
-    const described = entry?.sheet?.descriptions.filter((d) => d.level <= level).sort((a, b) => b.level - a.level)[0];
+    const described = describedAt(entry?.sheet?.descriptions, featureLevel([r, ...ancestors(r)], classLevels, level));
     const text = described?.text ?? plainText(entry?.description ?? "").slice(0, 600);
     return {
       title: entry?.sheet?.alt ?? r.name.replace(/^Level \d+: /, ""),
       action: entry?.sheet?.action,
       usage: described?.usage ? fill(described.usage) : entry?.sheet?.usage ? fill(entry.sheet.usage) : null,
       text: fill(text),
+      regain: restOfRegain(plainText(entry?.description ?? "")),
     };
   }
 
@@ -494,6 +527,22 @@ export function useSheetData(characterId: string): {
       const named = (x?: Registration) => (x ? ABILITY_NAMES.find((a) => x.name.replace(/^Level \d+:\s*/, "") === a) : undefined);
       s.ability = named(parent) ?? named(all.find((x) => x.parentRegistrationId === parent?.registrationId && x.type !== "Spell" && named(x))) ?? named(grandparent);
     }
+    // casts without a slot: Mystic Arcanum's (a spell picked under it), or what the feature granting a species',
+    // feat's or background's spell says (its text, then the features above it)
+    if (s.level > 0) {
+      const above: Registration[] = [];
+      for (let a = parent; a && above.length < 4; a = a.parentRegistrationId ? byRegistration.get(a.parentRegistrationId) : undefined) above.push(a);
+      if (above.some((a) => /Mystic Arcanum/i.test(a.name))) s.free = ARCANUM;
+      else {
+        const texts = above.map((a) => {
+          const e = entries.get(a.associatedElementId);
+          return [plainText(e?.description ?? ""), ...(e?.sheet?.descriptions ?? []).map((d) => d.text)].join(" ");
+        });
+        if (!owner && !above.some((a) => a.type === "Class" || a.type === "SubClass" || a.type === "Magic Item" || a.type === "Item")) s.free = freeCastFrom(texts, proficiencyBonus);
+        // a spell a feature casts with points of a pool (Shadow Arts, the Four Elements' disciplines)
+        if (!owner && !s.free) s.poolCast = poolCastFrom(texts, s.name);
+      }
+    }
     (owner ? owner.casting.spells : otherSpells).push(s);
   }
   function isUnder(registrationId: string, ancestorId: string): boolean {
@@ -537,11 +586,6 @@ export function useSheetData(characterId: string): {
 
   const levelless = (name: string) => name.replace(/^Level \d+:\s*/, "");
   const slug = (name: string) => levelless(name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  const ancestors = (r: Registration) => {
-    const list: Registration[] = [];
-    for (let a = r.parentRegistrationId ? byRegistration.get(r.parentRegistrationId) : undefined; a; a = a.parentRegistrationId ? byRegistration.get(a.parentRegistrationId) : undefined) list.push(a);
-    return list;
-  };
   // "ac:draconic-resilience" -> "Draconic Resilience (Sorcerer)": the feature and its class, as Aurora names it
   const featureOf = (statistic: string) => {
     const feature = all.find((r) => slug(r.name) === statistic.replace(/^ac:/, ""));
@@ -585,7 +629,10 @@ export function useSheetData(characterId: string): {
     while (node && node.type === "Species Feature" && ABILITY_NAMES.includes(node.name) && node.parentRegistrationId) node = byRegistration.get(node.parentRegistrationId);
     if (!node) return "";
     const up = node.parentRegistrationId ? byRegistration.get(node.parentRegistrationId) : undefined;
-    return node.type === "Species Feature" && up && (up.type === "Species" || up.type === "Race") ? up.name : levelless(node.name);
+    const from = node.type === "Species Feature" && up && (up.type === "Species" || up.type === "Race") ? up.name : levelless(node.name);
+    // its casts without a slot, on the printed line too: "Faerie Fire (Drow, 1/Long Rest)"
+    const free = otherSpells.find((x) => x.name === s.name && x.free)?.free;
+    return free ? `${from}, ${freeCastUsage(free)}` : from;
   };
   const spellName = (id: string) => {
     const f = spellIndex.byId?.get(id);
@@ -597,7 +644,11 @@ export function useSheetData(characterId: string): {
   const cardSpells: SheetSpell[] = [];
   const carded = new Set<string>();
   for (const sp of [...casters.flatMap((c) => c.casting.spells), ...otherSpells]) {
-    if (carded.has(`${sp.name}|${sp.level}`)) continue;
+    if (carded.has(`${sp.name}|${sp.level}`)) {
+      const kept = cardSpells.find((x) => x.name === sp.name && x.level === sp.level);
+      if (kept && sp.free && !kept.free) kept.free = sp.free;
+      continue;
+    }
     carded.add(`${sp.name}|${sp.level}`);
     cardSpells.push(sp);
   }
@@ -613,69 +664,104 @@ export function useSheetData(characterId: string): {
   }
   cardSpells.sort((x, y) => x.level - y.level || x.name.localeCompare(y.name));
 
+  const sheet: SheetData = {
+    name: details.data.character.name,
+    player: details.data.character.playerName ?? "",
+    portraitUrl: details.data.character.portraitUrl,
+    level,
+    classLine: `Level ${level} ${top("Species")} ${multiclass ? classDice.map((c) => `${c.name} ${c.level}`).join(" / ") : (primary?.name ?? "")}${subclass ? `, ${subclass}` : ""}`.replace(/\s+/g, " ").trim(),
+    background: top("Background"),
+    alignment: top("Alignment"),
+    deity: top("Deity"),
+    subclass: subclass ?? "",
+    proficiencyBonus,
+    abilities: abilities.data.abilityScores,
+    saves: marked.saves,
+    skills: skillList,
+    passivePerception: figures.passivePerception,
+    initiative: figures.initiative,
+    initiativeAdvantage: figures.initiativeAdvantage,
+    speeds: figures.speeds,
+    vision: unique(all.filter((r) => r.type === "Vision").map((r) => r.name)),
+    armorClass: figures.armorClass,
+    armor: figures.armor,
+    attacks: figures.attacks,
+    attackModes: figures.attackModes,
+    equipment: sheetEquipment(inventory.data, catalog.data.byId, facts, itemTexts),
+    itemCards: sheetItemCards(inventory.data, catalog.data.byId, itemTexts),
+    items: sheetItems(inventory.data, catalog.data.byId, itemTexts).map((i) => ({
+      ...i,
+      spells: (itemSpellRefs.get(i.entryId) ?? []).flatMap((ref) => {
+        const entry = itemSpellTexts.data?.entries.find((e) => e.id === ref.spellId);
+        return entry ? [{ ...ref, spell: spellFromEntry(entry, i.name) }] : [];
+      }),
+    })),
+    rageDamage: stat("barbarian-rage:damage") ?? 0,
+    companions: companionsOf(
+      [...new Map(all.map((r) => entries.get(r.associatedElementId)).filter((e): e is BatchEntry => !!e).map((e) => [e.id, e] as const)).values()],
+      stat,
+    ),
+    spellBonus,
+    unarmedBonus: unarmedBonus(
+      stats.data.statistics,
+      sheetItems(inventory.data, catalog.data.byId, itemTexts).map((i) => {
+        const r = resolve(inventory.data!.items.find((e) => e.id === i.entryId)!, catalog.data!.byId);
+        return { ...i, enhancement: r.item?.magic?.enhancement ?? null, weaponOrArmor: !!(r.weapon || r.armor) };
+      }),
+    ),
+    unarmedFightingDie: stat("unarmed-fighting:size") || undefined,
+    spellPages,
+    cardSpells,
+    proficiencySummary: owned,
+    proficienciesInOrder: summarizeProficiencies(registrations.data?.registrations ?? [], "gained"),
+    attacksPerAction: figures.attacksPerAction,
+    defenses: defenses.data ?? { resistances: [], immunities: [], vulnerabilities: [] },
+    classLevels: classDice.map((c) => ({ name: c.name, level: c.level })),
+    hitDice: multiclass ? classDice.map((c) => `${c.level}d${c.die}`).join(" + ") : hitDie ? `${level}d${hitDie}` : "",
+    hitDie,
+    hitDicePools: [...classDice.reduce((m, c) => m.set(c.die, (m.get(c.die) ?? 0) + c.level), new Map<number, number>())]
+      .map(([sides, count]) => ({ sides, count }))
+      .sort((a, b) => b.sides - a.sides),
+    edition: classEntry?.rules ?? rulesOf(classEntry?.source),
+    hitPoints: figures.hitPoints,
+    proficiencies: { armor: unique(proficiencies.armor), weapons: unique(proficiencies.weapons), tools: unique(proficiencies.tools) },
+    languages: unique(all.filter((r) => r.type === "Language").map((r) => r.name)),
+    speciesTraits: dedupe(
+      all
+        .filter((r) => r.type === "Species Feature" && ancestors(r).some((a) => a.type === "Species" || a.type === "Race"))
+        .map(feature)
+        .filter((f): f is SheetFeature => f !== null),
+    ),
+    features: dedupe(featureList((t) => FEATURE_TYPES.has(t))),
+    backgroundFeature: background ? feature(background) : null,
+    spellcasting: casters.map((c) => c.casting),
+    otherSpells,
+    story: story.data?.fields ?? {},
+  };
   return {
     isLoading: false,
     error: null,
     explain: (key: string) => traceSheetFigure(figureInput, key),
-    data: {
-      name: details.data.character.name,
-      player: details.data.character.playerName ?? "",
-      portraitUrl: details.data.character.portraitUrl,
-      level,
-      classLine: `Level ${level} ${top("Species")} ${multiclass ? classDice.map((c) => `${c.name} ${c.level}`).join(" / ") : (primary?.name ?? "")}${subclass ? `, ${subclass}` : ""}`.replace(/\s+/g, " ").trim(),
-      background: top("Background"),
-      alignment: top("Alignment"),
-      deity: top("Deity"),
-      subclass: subclass ?? "",
-      proficiencyBonus,
-      abilities: abilities.data.abilityScores,
-      saves: marked.saves,
-      skills: skillList,
-      passivePerception: figures.passivePerception,
-      initiative: figures.initiative,
-      speeds: figures.speeds,
-      vision: unique(all.filter((r) => r.type === "Vision").map((r) => r.name)),
-      armorClass: figures.armorClass,
-      armor: figures.armor,
-      attacks: figures.attacks,
-      attackModes: figures.attackModes,
-      equipment: sheetEquipment(inventory.data, catalog.data.byId, facts, itemTexts),
-      itemCards: sheetItemCards(inventory.data, catalog.data.byId, itemTexts),
-      items: sheetItems(inventory.data, catalog.data.byId, itemTexts).map((i) => ({
-        ...i,
-        spells: (itemSpellRefs.get(i.entryId) ?? []).flatMap((ref) => {
-          const entry = itemSpellTexts.data?.entries.find((e) => e.id === ref.spellId);
-          return entry ? [{ ...ref, spell: spellFromEntry(entry, i.name) }] : [];
-        }),
-      })),
-      rageDamage: stat("barbarian-rage:damage") ?? 0,
-      spellPages,
-      cardSpells,
-      proficiencySummary: owned,
-      proficienciesInOrder: summarizeProficiencies(registrations.data?.registrations ?? [], "gained"),
-      attacksPerAction: figures.attacksPerAction,
-      defenses: defenses.data ?? { resistances: [], immunities: [], vulnerabilities: [] },
-      classLevels: classDice.map((c) => ({ name: c.name, level: c.level })),
-      hitDice: multiclass ? classDice.map((c) => `${c.level}d${c.die}`).join(" + ") : hitDie ? `${level}d${hitDie}` : "",
-      hitDie,
-      hitDicePools: [...classDice.reduce((m, c) => m.set(c.die, (m.get(c.die) ?? 0) + c.level), new Map<number, number>())]
-        .map(([sides, count]) => ({ sides, count }))
-        .sort((a, b) => b.sides - a.sides),
-      edition: /\((2024|2025)\)/.test(classEntry?.source ?? "") ? "2024" : "2014",
-      hitPoints: figures.hitPoints,
-      proficiencies: { armor: unique(proficiencies.armor), weapons: unique(proficiencies.weapons), tools: unique(proficiencies.tools) },
-      languages: unique(all.filter((r) => r.type === "Language").map((r) => r.name)),
-      speciesTraits: dedupe(
-        all
-          .filter((r) => r.type === "Species Feature" && ancestors(r).some((a) => a.type === "Species" || a.type === "Race"))
-          .map(feature)
-          .filter((f): f is SheetFeature => f !== null),
-      ),
-      features: dedupe(featureList((t) => FEATURE_TYPES.has(t))),
-      backgroundFeature: background ? feature(background) : null,
-      spellcasting: casters.map((c) => c.casting),
-      otherSpells,
-      story: story.data?.fields ?? {},
-    },
+    data: { ...sheet, attacks: withUnarmedStrike(sheet) },
   };
+}
+
+/**
+ * The sheet's attacks with the Unarmed Strike row: first for a monk, Unarmed Fighting or an item that improves it,
+ * otherwise last (the printed sheet's four rows may then leave it out). Battle Action Simulator figures alike.
+ */
+export function withUnarmedStrike(sheet: SheetData): SheetAttackLine[] {
+  const mod = (a: string) => sheet.abilities.find((x) => x.abbreviation === a)?.calculatedModifier ?? 0;
+  const strike = unarmedStrike({
+    str: mod("STR"),
+    dex: mod("DEX"),
+    proficiencyBonus: sheet.proficiencyBonus,
+    features: sheet.features,
+    bonus: sheet.unarmedBonus,
+    unarmedFightingDie: sheet.unarmedFightingDie,
+    unarmored: sheet.armor ? !sheet.armor.armorKind && !sheet.armor.hasShield : undefined,
+  });
+  const row = unarmedStrikeRow(strike);
+  const weapons = sheet.attacks.filter((a) => !a.unarmed);
+  return unarmedStrikeLeads(strike) ? [row, ...weapons] : [...weapons, row];
 }
