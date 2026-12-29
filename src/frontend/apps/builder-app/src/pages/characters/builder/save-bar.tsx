@@ -90,15 +90,17 @@ export function SaveBar({ characterId, name }: { characterId: string; name: stri
   return (
     <>
       <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(0,0,0,0.15)] backdrop-blur">
-        <div className="container mx-auto flex flex-wrap items-center gap-2 px-4 py-2.5">
-          <p className="min-w-0 flex-1 text-sm">
+        <div className="container mx-auto flex flex-wrap items-center justify-end gap-2 px-4 py-2.5">
+          {/* nothing to say when nothing changed: the line stays for screen readers only. On a phone the warning takes
+              its own line, so the buttons never squeeze it */}
+          <p className={changed ? "w-full min-w-0 text-sm sm:w-auto sm:flex-1" : "sr-only"}>
             {changed ? (
               <>
                 <span className="font-medium text-[var(--warning)]">{t("builder.save.unsaved")}</span>
                 <span className="text-muted-foreground">{t("builder.save.unsavedSince", { time: since })}</span>
               </>
             ) : (
-              <span className="text-muted-foreground">{t("builder.save.noUnsaved")}</span>
+              t("builder.save.noUnsaved")
             )}
           </p>
           <Button variant="outline" size="sm" disabled={!changed || busy} onClick={() => setConfirming(true)}>
