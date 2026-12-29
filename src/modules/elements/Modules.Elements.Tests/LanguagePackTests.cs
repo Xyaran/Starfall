@@ -16,15 +16,19 @@ public class LanguagePackTests
               "elements": {
                 "ID_WOTC_PHB_CLASS_WIZARD": { "name": " Magicien ", "description": "Un érudit." },
                 "ID_WOTC_PHB_CLASS_ROGUE": { "name": "Roublard" },
+                "ID_WOTC_PHB_CLASS_SORCERER": { "name": "Ensorceleur", "choices": { "Skill Proficiency (Sorcerer)": " Compétences (Ensorceleur) ", "Tool Proficiency (Sorcerer)": "" } },
                 "ID_WOTC_PHB_CLASS_MONK": { "name": "  ", "description": "sans nom : ignoré" },
               }
             }
             """);
 
         pack.Attribution.Should().Be("Noms : vocabulaire d'aidedd.org");
-        pack.Elements.Should().HaveCount(2);
+        pack.Elements.Should().HaveCount(3);
         pack.Elements!["ID_WOTC_PHB_CLASS_WIZARD"].Should().Be(new LanguagePackText("Magicien", "Un érudit."));
         pack.Elements["ID_WOTC_PHB_CLASS_ROGUE"].Description.Should().BeNull();
+        pack.Elements["ID_WOTC_PHB_CLASS_ROGUE"].Choices.Should().BeNull();
+        // a choice without a name says nothing
+        pack.Elements["ID_WOTC_PHB_CLASS_SORCERER"].Choices.Should().BeEquivalentTo(new Dictionary<string, string> { ["Skill Proficiency (Sorcerer)"] = "Compétences (Ensorceleur)" });
     }
 
     [TestMethod]

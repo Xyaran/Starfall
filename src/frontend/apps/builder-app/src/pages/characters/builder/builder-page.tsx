@@ -1,4 +1,5 @@
 import { ArrowDownIcon, ArrowLeftIcon, CheckIcon, ChurchIcon, CircleAlertIcon, CircleCheckIcon, FileTextIcon, ImageIcon, InfoIcon, MinusIcon, PencilIcon, PlusIcon, ScaleIcon, ScrollTextIcon, SparklesIcon, SwordsIcon, Trash2Icon, UserIcon, UsersIcon, XIcon } from "lucide-react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useContentNames } from "@/i18n/content-names";
 import { useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
@@ -605,6 +606,8 @@ function ChoiceRow({
   const u = useUnits();
   const { t } = useTranslation();
   const names = useContentNames();
+  // the books name a choice in English; the pack may give it in the reader's language (shown only: comparisons keep choice.name)
+  const choiceName = names.choice(choice.parentElementId, choice.name);
   const [open, setOpen] = useState(false);
   const optionsQuery = useChoiceOptions(characterId, choice.ruleId, open);
   const pickChoice = usePickChoice(characterId);
@@ -640,7 +643,7 @@ function ChoiceRow({
   const meta = [
     choice.slots > 1 ? t("builder.page.slotOf", { slot: choice.slot, slots: choice.slots }) : null,
     choice.level > 0 ? t("builder.page.levelLower", { level: choice.level }) : null,
-    choice.depth > 0 && !choice.name.includes(choice.parentName) ? t("builder.page.from", { name: choice.parentName }) : null,
+    choice.depth > 0 && !choice.name.includes(choice.parentName) ? t("builder.page.from", { name: names.name(choice.parentElementId, choice.parentName) }) : null,
   ].filter(Boolean);
 
   if (choice.type === "Spell") return <SpellChoice characterId={characterId} choice={choice} />;
@@ -660,8 +663,8 @@ function ChoiceRow({
     >
       {!hideLabel && (
         <div className="min-w-0 shrink-0 sm:w-60">
-          <div className="flex items-center gap-1.5 text-sm font-medium" title={choice.name}>
-            <span className="truncate">{choice.name}</span>
+          <div className="flex items-center gap-1.5 text-sm font-medium" title={choiceName}>
+            <span className="truncate">{choiceName}</span>
             {todo && (
               <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500 px-1.5 text-[11px] font-semibold text-black">
                 <span className="size-1.5 animate-pulse rounded-full bg-black/70" /> {t("builder.page.toChoose")}
@@ -679,7 +682,7 @@ function ChoiceRow({
           options={options}
           facets={facets}
           loading={optionsQuery.isLoading}
-          placeholder={t("builder.page.choose", { what: /^Improvement Option\b/i.test(choice.name) ? t("builder.page.asiOrFeat") : placeholderOf(choice) })}
+          placeholder={t("builder.page.choose", { what: /^Improvement Option\b/i.test(choice.name) ? t("builder.page.asiOrFeat") : placeholderOf(choice, choiceName, t) })}
           disabled={busy}
           onOpenChange={(next) => {
             setOpen(next);
@@ -690,11 +693,11 @@ function ChoiceRow({
             onPicked(elementId);
             pickChoice.mutate(
               { choice, elementId },
-              { onError: (e) => toast.error(t("builder.page.pickFailed", { name: choice.name }), { description: e.message }) },
+              { onError: (e) => toast.error(t("builder.page.pickFailed", { name: choiceName }), { description: e.message }) },
             );
           }}
           onClear={() =>
-            clearChoice.mutate(choice, { onError: (e) => toast.error(t("builder.page.clearFailed", { name: choice.name }), { description: e.message }) })
+            clearChoice.mutate(choice, { onError: (e) => toast.error(t("builder.page.clearFailed", { name: choiceName }), { description: e.message }) })
           }
         />
         {busy ? (
@@ -804,9 +807,13 @@ function PortraitEditor({ characterId, url }: { characterId: string; url?: strin
   );
 }
 
-/** What a choice asks for, in words: its kind ("proficiency", "sub race"), or its own name when the kind says nothing ("a list"). */
-function placeholderOf(choice: BuilderChoice): string {
-  if (/^Improvement Option\b/i.test(choice.name)) return "ability score improvement or feat";
+/**
+ * What a choice asks for, in words: its kind ("proficiency", "sub race"), or its own (shown) name when the kind says nothing ("a list").
+ * The kind is translated from builder.page.choiceTypes; a kind without a key stays as the books write it.
+ */
+function placeholderOf(choice: BuilderChoice, shownName: string, t: TFunction): string {
   const generic = /^(list|option|grants|information|support)$/i.test(choice.type);
-  return (generic ? choice.name.replace(/\s*\([^)]*\)\s*$/, "") : choice.type).toLowerCase();
+  if (generic) return shownName.replace(/\s*\([^)]*\)\s*$/, "").toLowerCase();
+  const slug = choice.type.trim().toLowerCase().replace(/\s+/g, "-");
+  return t(`builder.page.choiceTypes.${slug}`, { defaultValue: choice.type.toLowerCase() });
 }

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useContentNames } from "@/i18n/content-names";
 import { toast } from "sonner";
 import { SpellBrowser, SpellCard } from "@/components/spells/spell-browser";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import { groupSpellOptions, spellPrintingKey, spellComparisonIds } from "@/lib/r
 
 export function SpellChoice({ characterId, choice }: { characterId: string; choice: BuilderChoice }) {
   const { t } = useTranslation();
+  const names = useContentNames();
   const [open, setOpen] = useState(false);
   const [printings, setPrintings] = useState<Record<string, string>>({});
   const options = useChoiceOptions(characterId, choice.ruleId, open);
@@ -34,9 +36,9 @@ export function SpellChoice({ characterId, choice }: { characterId: string; choi
     <section className="surface spell-browser p-3 sm:p-4" data-open-choice={(!choice.optional && !choice.selected) || undefined}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h4 className="font-semibold">{choice.name}</h4>
+          <h4 className="font-semibold">{names.choice(choice.parentElementId, choice.name)}</h4>
           <p className="text-sm text-muted-foreground">
-            {choice.parentName} · {t("builder.spell.level", { level: choice.level || 1 })} · {t("builder.spell.selection", { slot: choice.slot, slots: choice.slots })}
+            {names.name(choice.parentElementId, choice.parentName)} · {t("builder.spell.level", { level: choice.level || 1 })} · {t("builder.spell.selection", { slot: choice.slot, slots: choice.slots })}
             {choice.optional ? ` · ${t("builder.spell.optional")}` : ""}
           </p>
         </div>

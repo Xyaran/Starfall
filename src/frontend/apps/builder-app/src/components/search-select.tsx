@@ -1,5 +1,6 @@
 import { CheckIcon, ChevronsUpDownIcon, InfoIcon, SearchIcon, SlidersHorizontalIcon, XIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
 import { facetValues, filterOptions, toggleFacet, type Facet, type FacetSelection } from "@/lib/rules/option-filters";
@@ -34,7 +35,7 @@ export function SearchSelect({
   valueHint,
   options,
   loading,
-  placeholder = "Choose…",
+  placeholder,
   disabled,
   className,
   onOpenChange,
@@ -58,6 +59,7 @@ export function SearchSelect({
   /** Filter groups for its options (spells: level, school, casting, tags); chips show for the groups that tell them apart. */
   facets?: Facet[];
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -153,7 +155,7 @@ export function SearchSelect({
                 {valueHint && <span className="text-muted-foreground"> · {valueHint}</span>}
               </>
             ) : (
-              <span className="text-muted-foreground">{placeholder}</span>
+              <span className="text-muted-foreground">{placeholder ?? t("select.choose")}</span>
             )}
           </span>
           <ChevronsUpDownIcon className="size-4 shrink-0 opacity-50" />
@@ -179,7 +181,7 @@ export function SearchSelect({
               setActive(0);
             }}
             onKeyDown={onKeyDown}
-            placeholder="Search…"
+            placeholder={t("select.search")}
             className="h-9 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
           />
           {hasFilters && (
@@ -262,7 +264,7 @@ export function SearchSelect({
             <Spinner className="size-5" />
           </div>
         ) : shown.length === 0 ? (
-          <p className="p-4 text-center text-sm text-muted-foreground">{ticked > 0 || query ? "Nothing matches; change the filters or the search." : "No options"}</p>
+          <p className="p-4 text-center text-sm text-muted-foreground">{ticked > 0 || query ? t("select.nothingMatches") : t("select.noOptions")}</p>
         ) : (
           <ul ref={listRef} role="listbox" className="max-h-72 min-h-36 flex-1 overflow-y-auto py-1 max-sm:min-h-24">
             {shown.map((option, i) => (
@@ -289,7 +291,7 @@ export function SearchSelect({
                   // on a phone a tap picks, so the details have their own button
                   <button
                     type="button"
-                    aria-label={`Details of ${option.name}`}
+                    aria-label={t("select.details", { name: option.name })}
                     onClick={(e) => {
                       e.stopPropagation();
                       setActive(i);

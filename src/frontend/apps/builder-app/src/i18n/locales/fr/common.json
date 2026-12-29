@@ -779,7 +779,31 @@
       "change": "Changer",
       "removePortrait": "Retirer le portrait",
       "remove": "Retirer",
-      "dropIt": "Déposez-la"
+      "dropIt": "Déposez-la",
+      "choiceTypes": {
+        "proficiency": "maîtrise",
+        "subclass": "sous-classe",
+        "archetype": "sous-classe",
+        "class": "$t(terms.class, lower)",
+        "class-feature": "aptitude de classe",
+        "species": "$t(terms.species, lower)",
+        "race": "$t(terms.species, lower)",
+        "sub-race": "sous-espèce",
+        "race-variant": "variante",
+        "racial-trait": "trait d’espèce",
+        "background": "$t(terms.background, lower)",
+        "background-feature": "aptitude d’historique",
+        "alignment": "alignement",
+        "deity": "divinité",
+        "language": "langue",
+        "feat": "don",
+        "companion": "compagnon",
+        "ability-score-improvement": "amélioration de caractéristique",
+        "spell": "sort",
+        "item": "objet",
+        "weapon": "arme",
+        "armor": "armure"
+      }
     }
   },
   "coins": {
@@ -2607,5 +2631,12 @@
         "chooseClass": "Choisir la classe…"
       }
     }
+  },
+  "select": {
+    "choose": "Choisir…",
+    "search": "Rechercher…",
+    "nothingMatches": "Rien ne correspond : changez les filtres ou la recherche.",
+    "noOptions": "Aucune option",
+    "details": "Détails : {{name}}"
   }
 }

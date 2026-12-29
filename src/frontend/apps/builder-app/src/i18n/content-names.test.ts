@@ -43,6 +43,17 @@ describe("the books' names from a language pack", () => {
     expect(names.inText("Barbarian 3, Path of the Totem Warrior")).toBe("Barbarian 3, Voie du guerrier totem");
     expect(names.inText("Rogues and Thieves' Cant")).toBe("Rogues and Thieves' Cant");
   });
+
+  it("name a choice by the element that offers it, then by its English name alone, else leave it in English", () => {
+    const withChoices = contentNames([
+      ...PACK,
+      { ...entry("00000000-0000-5000-8000-000000000007", "Class", "Sorcerer", "Ensorceleur"), choices: { "Skill Proficiency (Sorcerer)": "Compétences (Ensorceleur)" } },
+    ]);
+    expect(withChoices.choice("00000000-0000-5000-8000-000000000007", "Skill Proficiency (Sorcerer)")).toBe("Compétences (Ensorceleur)");
+    expect(withChoices.choice(null, "Skill Proficiency (Sorcerer)")).toBe("Compétences (Ensorceleur)");
+    expect(withChoices.choice("00000000-0000-5000-8000-000000000002", "Skill Proficiency (Rogue)")).toBe("Skill Proficiency (Rogue)");
+    expect(NO_NAMES.choice("00000000-0000-5000-8000-000000000007", "Skill Proficiency (Sorcerer)")).toBe("Skill Proficiency (Sorcerer)");
+  });
 });
 
 /**

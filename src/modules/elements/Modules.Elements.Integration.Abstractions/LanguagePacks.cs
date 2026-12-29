@@ -22,15 +22,24 @@ public static class LanguagePacks
         return code is not null && LanguageCode.IsMatch(code) ? code : null;
     }
 
-    /// <summary>The pack's file as written: its attribution, and each Aurora id's name and short description.</summary>
+    /// <summary>The pack's file as written: its attribution, and each Aurora id's name, short description and choices.</summary>
     public static LanguagePackFile Parse(string json)
     {
         var file = JsonSerializer.Deserialize<LanguagePackFile>(json, Options) ?? new LanguagePackFile();
         // an entry without a name says nothing: the English name stays
         var elements = (file.Elements ?? [])
             .Where(e => !string.IsNullOrWhiteSpace(e.Key) && !string.IsNullOrWhiteSpace(e.Value?.Name))
-            .ToDictionary(e => e.Key.Trim(), e => new LanguagePackText(e.Value.Name!.Trim(), string.IsNullOrWhiteSpace(e.Value.Description) ? null : e.Value.Description!.Trim()));
+            .ToDictionary(e => e.Key.Trim(), e => new LanguagePackText(e.Value.Name!.Trim(), string.IsNullOrWhiteSpace(e.Value.Description) ? null : e.Value.Description!.Trim(), CleanChoices(e.Value.Choices)));
         return file with { Elements = elements };
+    }
+
+    /// <summary>the element's choices (its Aurora &lt;select&gt;s, which have no id) by their English name; null without any</summary>
+    private static Dictionary<string, string>? CleanChoices(Dictionary<string, string>? choices)
+    {
+        var clean = (choices ?? [])
+            .Where(c => !string.IsNullOrWhiteSpace(c.Key) && !string.IsNullOrWhiteSpace(c.Value))
+            .ToDictionary(c => c.Key.Trim(), c => c.Value.Trim());
+        return clean.Count == 0 ? null : clean;
     }
 
     private static readonly JsonSerializerOptions Options = new() { PropertyNameCaseInsensitive = true, ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
@@ -47,5 +56,9 @@ public sealed record LanguagePackFile
     public Dictionary<string, LanguagePackText>? Elements { get; init; }
 }
 
-/// <summary>An element's name and, if the pack has one, a short description (plain text).</summary>
-public sealed record LanguagePackText(string? Name, string? Description);
+/// <summary>
+/// An element's name and, if the pack has them, a short description (plain text) and the names of the choices it
+/// offers: Aurora's &lt;select&gt; rules have no id, so a choice is named by its English name inside its element
+/// ("Skill Proficiency (Sorcerer)" in ID_WOTC_PHB_CLASS_SORCERER).
+/// </summary>
+public sealed record LanguagePackText(string? Name, string? Description, Dictionary<string, string>? Choices = null);

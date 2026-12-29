@@ -22,7 +22,7 @@ public sealed record LanguagePackRequest
 }
 
 /// <summary>One element the pack names: its id, type and English name as imported, and its text in the language.</summary>
-public sealed record LanguagePackEntry(Guid Id, string AuroraId, string Type, string English, string Name, string? Description);
+public sealed record LanguagePackEntry(Guid Id, string AuroraId, string Type, string English, string Name, string? Description, Dictionary<string, string>? Choices);
 
 /// <param name="Missing">Aurora ids in the pack that this server has not imported (a typo, or a book not brought in).</param>
 public sealed record LanguagePackResponse(string Language, string? Attribution, List<LanguagePackEntry> Elements, List<string> Missing);
@@ -87,7 +87,7 @@ public sealed class LanguagePackEndpoint : Endpoint<LanguagePackRequest, Languag
         var elements = await _persistence.GetRepository<IElementsRepository>().GetElementsByIdsAsync(byId.Keys.ToList());
         var entries = elements
             .Select(element => (element, pack: byId[element.Id]))
-            .Select(e => new LanguagePackEntry(e.element.Id, e.pack.AuroraId, e.element.Type, e.element.Name, e.pack.Text.Name!, e.pack.Text.Description))
+            .Select(e => new LanguagePackEntry(e.element.Id, e.pack.AuroraId, e.element.Type, e.element.Name, e.pack.Text.Name!, e.pack.Text.Description, e.pack.Text.Choices))
             .OrderBy(e => e.AuroraId, StringComparer.Ordinal)
             .ToList();
         var found = entries.Select(e => e.AuroraId).ToHashSet();

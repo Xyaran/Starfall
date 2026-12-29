@@ -774,7 +774,31 @@
       "change": "Change",
       "removePortrait": "Remove the portrait",
       "remove": "Remove",
-      "dropIt": "Drop it"
+      "dropIt": "Drop it",
+      "choiceTypes": {
+        "proficiency": "proficiency",
+        "subclass": "subclass",
+        "archetype": "subclass",
+        "class": "$t(terms.class, lower)",
+        "class-feature": "class feature",
+        "species": "$t(terms.species, lower)",
+        "race": "$t(terms.species, lower)",
+        "sub-race": "subspecies",
+        "race-variant": "variant",
+        "racial-trait": "species trait",
+        "background": "$t(terms.background, lower)",
+        "background-feature": "background feature",
+        "alignment": "alignment",
+        "deity": "deity",
+        "language": "language",
+        "feat": "feat",
+        "companion": "companion",
+        "ability-score-improvement": "ability score improvement",
+        "spell": "spell",
+        "item": "item",
+        "weapon": "weapon",
+        "armor": "armor"
+      }
     }
   },
   "coins": {
@@ -2579,5 +2603,12 @@
         "chooseClass": "Choose the class…"
       }
     }
+  },
+  "select": {
+    "choose": "Choose…",
+    "search": "Search…",
+    "nothingMatches": "Nothing matches; change the filters or the search.",
+    "noOptions": "No options",
+    "details": "Details of {{name}}"
   }
 }

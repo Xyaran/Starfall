@@ -22,6 +22,8 @@ export interface LanguagePackEntry {
   name: string;
   /** a short description, plain text */
   description: string | null;
+  /** the choices the element offers (Aurora's <select>s, which have no id), by their English name */
+  choices?: Record<string, string> | null;
 }
 
 export interface LanguagePack {
@@ -32,7 +34,7 @@ export interface LanguagePack {
 }
 
 /** element types whose names may appear inside a line the server wrote ("Wizard (3) / Rogue (2)", "Rogue, Thief") */
-const LINE_TYPES = new Set(["Class", "SubClass", "Archetype"]);
+const LINE_TYPES = new Set(["Class", "SubClass", "Archetype", "Race"]);
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -41,22 +43,27 @@ export interface ContentNames {
   name: (id: string | null | undefined, english: string) => string;
   /** an element's short description in the language, if the pack has one */
   description: (id: string | null | undefined) => string | null;
-  /** the class and subclass names inside a line the server wrote in English */
+  /** a choice's name ("Skill Proficiency (Sorcerer)"): by the element offering it, else by its English name alone */
+  choice: (parentId: string | null | undefined, english: string) => string;
+  /** the class, subclass and species names inside a line the server wrote in English */
   inText: (text: string) => string;
 }
 
-export const NO_NAMES: ContentNames = { name: (_id, english) => english, description: () => null, inText: (text) => text };
+export const NO_NAMES: ContentNames = { name: (_id, english) => english, description: () => null, choice: (_id, english) => english, inText: (text) => text };
 
 export function contentNames(entries: LanguagePackEntry[] | undefined): ContentNames {
   if (!entries?.length) return NO_NAMES;
   const byId = new Map(entries.map((e) => [e.id.toLowerCase(), e]));
   const byEnglish = new Map(entries.map((e) => [e.english, e]));
+  // the same choice in another printing of the element (2024, a reprint) has the same English name
+  const choicesByEnglish = new Map(entries.flatMap((e) => Object.entries(e.choices ?? {})));
   // longest first, so "Path of the Totem Warrior" wins over a shorter name inside it; whole words only
   const lineNames = [...new Set(entries.filter((e) => LINE_TYPES.has(e.type)).map((e) => e.english))].sort((a, b) => b.length - a.length);
   const words = lineNames.length ? new RegExp(`(?<![\\w'’])(${lineNames.map(escape).join("|")})(?![\\w'’])`, "g") : null;
   return {
     name: (id, english) => (id && byId.get(id.toLowerCase())?.name) || byEnglish.get(english)?.name || english,
     description: (id) => (id && byId.get(id.toLowerCase())?.description) || null,
+    choice: (parentId, english) => (parentId && byId.get(parentId.toLowerCase())?.choices?.[english]) || choicesByEnglish.get(english) || english,
     inText: (text) => (words && text ? text.replace(words, (word) => byEnglish.get(word)?.name ?? word) : text),
   };
 }
