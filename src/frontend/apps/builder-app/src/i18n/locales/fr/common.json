@@ -309,6 +309,7 @@
       "unsavedSince": " depuis {{time}} : rien n’est conservé tant que vous n’enregistrez pas.",
       "noUnsaved": "Aucune modification non enregistrée.",
       "discardChanges": "Annuler les modifications",
+      "discardShort": "Annuler",
       "save": "Enregistrer",
       "discard": "Annuler",
       "keepEditing": "Continuer la modification",

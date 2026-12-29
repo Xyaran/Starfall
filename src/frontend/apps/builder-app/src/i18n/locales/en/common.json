@@ -307,6 +307,7 @@
       "unsavedSince": " since {{time}}: nothing is kept for good until you save.",
       "noUnsaved": "No unsaved changes.",
       "discardChanges": "Discard changes",
+      "discardShort": "Discard changes",
       "save": "Save",
       "discard": "Discard",
       "keepEditing": "Keep editing",
