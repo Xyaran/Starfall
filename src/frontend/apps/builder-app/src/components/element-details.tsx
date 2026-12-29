@@ -9,7 +9,7 @@ import { useItemCatalog } from "@/lib/api/items";
 import { entryHtml } from "@/lib/entry-html";
 import type { ItemInfo } from "@/lib/rules/items";
 import { cn } from "@/lib/utils";
-import { useContentNames } from "@/i18n/content-names";
+import { useContentNames, useContentText } from "@/i18n/content-names";
 
 import { useUnits } from "@/components/units-provider";
 const ORDINAL = ["Cantrip", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th"];
@@ -82,6 +82,7 @@ function Details({ id, compact, onOpen }: { id: string; compact: boolean; onOpen
   const spells = useSpellIndex();
   // the name and a short description in the language shown, when the language pack has them (the rules text stays as imported)
   const names = useContentNames();
+  const translated = useContentText(id);
 
   // sanitized, with spell names written in italics turned into links to their own card
   const html = useMemo(() => {
@@ -160,9 +161,11 @@ function Details({ id, compact, onOpen }: { id: string; compact: boolean; onOpen
 
       {item && <ItemFigures item={item} />}
 
-      {names.description(id) && <p className="text-sm">{names.description(id)}</p>}
+      {!translated && names.description(id) && <p className="text-sm">{names.description(id)}</p>}
 
-      {html ? (
+      {translated ? (
+        <p className={cn("whitespace-pre-line text-sm leading-relaxed", compact && "max-h-72 overflow-y-auto pr-1")}>{translated}</p>
+      ) : html ? (
         <DescriptionProseSection
           className={cn(
             "prose-sm [&_.element-link]:cursor-pointer [&_.element-link]:underline [&_.element-link]:decoration-dotted [&_table]:block [&_table]:overflow-x-auto [&_td]:pr-3 [&_thead_td]:font-semibold",

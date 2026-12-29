@@ -33,6 +33,15 @@ public static class LanguagePacks
         return file with { Elements = elements };
     }
 
+    /// <summary>
+    /// The full descriptions (&lt;code&gt;.textes.json, plain text by Aurora id): a file of their own, generated, and
+    /// read one element at a time.
+    /// </summary>
+    public static Dictionary<Guid, string> ParseTexts(string json) =>
+        (JsonSerializer.Deserialize<LanguageTextsFile>(json, Options)?.Elements ?? [])
+            .Where(e => !string.IsNullOrWhiteSpace(e.Key) && !string.IsNullOrWhiteSpace(e.Value))
+            .ToDictionary(e => AuroraIds.ToGuid(e.Key.Trim()), e => e.Value.Trim());
+
     /// <summary>the element's choices (its Aurora &lt;select&gt;s, which have no id) by their English name; null without any</summary>
     private static Dictionary<string, string>? CleanChoices(Dictionary<string, string>? choices)
     {
@@ -43,6 +52,12 @@ public static class LanguagePacks
     }
 
     private static readonly JsonSerializerOptions Options = new() { PropertyNameCaseInsensitive = true, ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
+}
+
+public sealed record LanguageTextsFile
+{
+    /// <summary>By Aurora id.</summary>
+    public Dictionary<string, string>? Elements { get; init; }
 }
 
 public sealed record LanguagePackFile

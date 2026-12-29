@@ -32,6 +32,15 @@ public class LanguagePackTests
     }
 
     [TestMethod]
+    public void Full_descriptions_are_read_by_the_id_characters_store()
+    {
+        var texts = LanguagePacks.ParseTexts("""{ "elements": { "ID_WOTC_PHB_CLASS_DRUID": " Un druide. ", "ID_WOTC_PHB_CLASS_MONK": "  " } }""");
+
+        texts.Should().ContainSingle();
+        texts[Guid.Parse("52f0bc43-7d61-595f-a0bc-94ba334d9f85")].Should().Be("Un druide.");
+    }
+
+    [TestMethod]
     public void A_pack_points_at_the_ids_characters_store()
     {
         // the id a character keeps for the Druid class (seen in a real character)

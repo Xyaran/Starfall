@@ -2,6 +2,7 @@ import { ArrowLeftIcon, LibraryBigIcon, SearchIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import DescriptionProseSection from "@/components/description-section";
+import { useContentText } from "@/i18n/content-names";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
@@ -149,6 +150,7 @@ export function CompendiumPage() {
 
 function EntryDetail({ id, onBack, onOpen }: { id: string | null; onBack: () => void; onOpen: (id: string) => void }) {
   const { data, isLoading, error } = useCompendiumEntry(id);
+  const translated = useContentText(id);
   const html = useMemo(() => (data ? entryHtml(data.description, 2) : ""), [data]);
 
   if (!id) {
@@ -184,7 +186,9 @@ function EntryDetail({ id, onBack, onOpen }: { id: string | null; onBack: () => 
         {data.supports.length > 0 && <p className="text-xs text-muted-foreground">Supports: {data.supports.join(", ")}</p>}
       </div>
 
-      {html && (
+      {translated ? (
+        <p className="whitespace-pre-line text-sm leading-relaxed">{translated}</p>
+      ) : html && (
         <DescriptionProseSection className="prose-sm [&_table]:block [&_table]:overflow-x-auto [&_td]:pr-3 [&_thead_td]:font-semibold">
           <div dangerouslySetInnerHTML={{ __html: html }} />
         </DescriptionProseSection>

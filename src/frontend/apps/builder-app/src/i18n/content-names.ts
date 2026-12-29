@@ -81,6 +81,20 @@ export function useLanguagePack(language: string) {
   });
 }
 
+/** An element's full description in the language shown (plain text), or null: then the English one is shown. */
+export function useContentText(id: string | null): string | null {
+  const { i18n } = useTranslation();
+  const lng = i18n.language;
+  const text = useQuery({
+    queryKey: ["language-text", lng, id],
+    queryFn: () => apiClient.get<{ text: string | null }>(`/api/elements/language/${encodeURIComponent(lng)}/text/${encodeURIComponent(id ?? "")}`),
+    enabled: !!id && lng !== SOURCE_LANGUAGE,
+    staleTime: Infinity,
+    retry: false,
+  });
+  return lng === SOURCE_LANGUAGE ? null : (text.data?.text ?? null);
+}
+
 /** The books' names in a language (by default the one shown: the character's own on its pages, else the app's). */
 export function useContentNames(language?: string): ContentNames {
   const { i18n } = useTranslation();
